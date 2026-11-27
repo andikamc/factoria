@@ -1,0 +1,110 @@
+# Publish one @factoria/* package to the Factoria registry (ADR 0015). The fallback for release.yml: every package
+# shares one version (ADR 0017), and release.yml publishes them all; this workflow republishes a single one.
+# Each tag `@factoria/<name>@<version>` publishes exactly that package, on the dist-tag its version implies.
+#
+# Token: store a token with publish rights on the Factoria registry as the repository secret NPM_TOKEN.
+#
+# - Tag push `@factoria/*@*` publishes that package for real. Run it by hand (workflow_dispatch) with a tag name and
+#   dry_run=true to rehearse.
+# - `pnpm publish` fails on a version that already exists, so the step checks the registry first and skips it:
+#   a re-run is safe.
+name: Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Release tag to (re)publish, e.g. @factoria/http@1.7.0'
+        required: true
+      dry_run:
+        description: 'Rehearse only: pack the package, upload nothing'
+        default: 'true'
+  push:
+    tags: ['@factoria/*@*']
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  FORCE_COLOR: '0'
+  NO_COLOR: '1'
+  # Over HTTPS: a token sent to an http:// URL that redirects to HTTPS does not survive the redirect.
+  REGISTRY_HOST: registry.factoria.id
+  REGISTRY_PATH: /
+
+jobs:
+  publish:
+    name: Build and publish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - name: Check published version
+        id: published
+        env:
+          DRY_RUN: ${{ github.event_name == 'push' && 'false' || inputs.dry_run }}
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+          REGISTRY_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$REGISTRY_TOKEN" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::error::The repository secret NPM_TOKEN is not set (a token with the write:package scope)."
+            exit 1
+          fi
+          out="$(node scripts/release-channel.ts "$RELEASE_TAG")"
+          read -r name tag dir <<EOF
+          $out
+          EOF
+          version="${RELEASE_TAG##*@}"
+          echo "package: $name, version: $version, dist-tag: $tag, dry run: $DRY_RUN"
+          url="https://${REGISTRY_HOST}${REGISTRY_PATH}$(printf '%s' "$name" | sed 's#/#%2f#')"
+          if [ "$DRY_RUN" != "true" ] && curl -fsS -H "authorization: Bearer $REGISTRY_TOKEN" "$url" 2>/dev/null | V="$version" node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{process.exit(JSON.parse(d).versions?.[process.env.V]?0:1)}catch{process.exit(1)}})"; then
+            echo "already_published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "already_published=false" >> "$GITHUB_OUTPUT"
+          fi
+      - run: pnpm install --frozen-lockfile
+        if: steps.published.outputs.already_published != 'true'
+      - name: Build
+        if: steps.published.outputs.already_published != 'true'
+        # @factoria/http and @factoria/testing are optional peers of each other (a deliberate cycle), and pnpm
+        # refuses to order the build of a cycle unless told to. Scoped to this step: pnpm-workspace.yaml is untouched.
+        # (pnpm 12 reads PNPM_CONFIG_* or --config.*, not NPM_CONFIG_*; checked on a two-package cycle.)
+        env:
+          PNPM_CONFIG_IGNORE_WORKSPACE_CYCLES: 'true'
+        run: pnpm build
+      - name: Publish
+        if: steps.published.outputs.already_published != 'true'
+        env:
+          DRY_RUN: ${{ github.event_name == 'push' && 'false' || inputs.dry_run }}
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.release_tag }}
+          REGISTRY_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          rc="$(mktemp)"
+          trap 'rm -f "$rc"' EXIT
+          printf '%s\n' \
+            "@factoria:registry=https://${REGISTRY_HOST}${REGISTRY_PATH}" \
+            "//${REGISTRY_HOST}${REGISTRY_PATH}:_authToken=${REGISTRY_TOKEN}" > "$rc"
+          # The tag names the package and its version; the version decides the dist-tag: 1.7.0 → latest,
+          # 1.7.0-beta.0 → beta. pnpm puts every version on `latest` without --tag, prereleases included.
+          out="$(node scripts/release-channel.ts "$RELEASE_TAG")"
+          read -r name tag dir <<EOF
+          $out
+          EOF
+          version="${RELEASE_TAG##*@}"
+          echo "package: $name, version: $version, dist-tag: $tag, dry run: $DRY_RUN"
+          flags="--no-git-checks --access public"
+          [ "$DRY_RUN" = "true" ] && flags="$flags --dry-run"
+          (cd "$dir" && NPM_CONFIG_USERCONFIG="$rc" pnpm publish $flags --tag "$tag")
+          # A stable release also moves each of this package's prerelease tags (alpha, beta, rc) that points at an
+          # older version, so `@beta` never installs something older than `latest`. A tag already ahead is left alone.
+          if [ "$tag" = "latest" ] && [ "$DRY_RUN" != "true" ]; then
+            NPM_CONFIG_USERCONFIG="$rc" REGISTRY="https://${REGISTRY_HOST}${REGISTRY_PATH}" node scripts/release-channel.ts --catch-up "$name"
+          fi

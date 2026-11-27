@@ -1,0 +1,30 @@
+{
+  "contextFileName": [
+    "GEMINI.md",
+    "AGENTS.md"
+  ],
+  "hooks": {
+    "BeforeTool": [
+      {
+        "matcher": "read_file|read_many_files|list_directory|glob|grep_search|search_file_content|run_shell_command",
+        "hooks": [
+          {
+            "type": "command",
+            "name": "factoria-docs-guard",
+            "command": "node .agents/factoria-docs-guard.mjs --agent gemini",
+            "timeout": 10000
+          }
+        ]
+      }
+    ]
+  },
+  "mcpServers": {
+    "factoria": {
+      "command": "npx",
+      "args": [
+        "fct",
+        "docs:mcp"
+      ]
+    }
+  }
+}

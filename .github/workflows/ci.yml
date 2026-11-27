@@ -1,0 +1,647 @@
+# CI for Factoria on GitHub Actions (andikamc/factoria), on GitHub-hosted ubuntu-24.04 runners (ADR 0015).
+# pnpm comes from pnpm/action-setup (version from package.json packageManager) and Node from actions/setup-node
+# (version from .node-version). Every action is pinned to a full commit SHA, with its version in a comment.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  # Nightly at 18:00 UTC (01:00 WIB): the Docker jobs below run only here and on a manual run.
+  schedule:
+    - cron: '0 18 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: '0'
+  NO_COLOR: '1'
+
+# Layout: `checks` is static analysis. The `test-*` jobs run every package's tests without database servers
+# (FCT_DOCKER=0), one step per package, in parallel, on every push and pull request. The `engines-*`, `websocket`
+# and `coverage` jobs need Docker and take about 25 minutes, so they run only on the nightly schedule and on a
+# manual run (Actions → CI → Run workflow). They run one after another (`needs`): the runners share one Docker
+# daemon and the last step of each removes leftover test containers, so parallel jobs would disturb each other.
+# scripts/ci-tests.test.ts fails when a package with tests has no step here.
+jobs:
+  checks:
+    name: Typecheck, lint, licences, code owners, budgets
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # The whole history, so the forbidden-word check sees every commit.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - name: Copyleft licence check
+        run: node scripts/license-check.ts
+      - name: Third-party runtime dependencies stay allow-listed
+        run: node scripts/dependency-guard.ts
+      - name: Every file has a code owner
+        run: node scripts/codeowners-check.ts
+      - name: No new export without a doc comment (fct docs shows them to agents)
+        run: node scripts/doc-coverage.ts
+      - name: No forbidden words in files, paths or history
+        run: node scripts/check-words.ts --history
+      - name: The offline docs index (llms.txt) is up to date
+        run: node scripts/build-llms-index.ts --check
+      - name: The guides shipped in @factoria/console match docs/
+        run: node scripts/sync-guides.ts --check
+      - name: Type-check budget (ADR 0008)
+        run: pnpm typecheck:budget
+      - name: Startup metric
+        run: node scripts/startup-metric.ts --check
+      - name: Export benchmark (200k rows under 8 s)
+        run: node --no-warnings scripts/export-benchmark.ts --check
+      - name: Benchmark and SBOM, printed to the log
+                run: |
+          node scripts/benchmark.ts --seconds 3 --concurrency 32
+          pnpm sbom --sbom-format cyclonedx > sbom.cdx.json
+          echo "SBOM: $(wc -c < sbom.cdx.json) bytes, $(node -p "require('./sbom.cdx.json').components.length") components"
+
+  test-foundation:
+    name: Tests · foundation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FCT_DOCKER: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: core
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/core/test/**/*.test.ts"
+      - name: validator
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/validator/test/**/*.test.ts"
+      - name: dto
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/dto/test/**/*.test.ts"
+      - name: collect
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/collect/test/**/*.test.ts"
+      - name: env-crypt
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/env-crypt/test/**/*.test.ts"
+      - name: i18n
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/i18n/test/**/*.test.ts"
+      - name: flags
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/flags/test/**/*.test.ts"
+      - name: testing
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/testing/test/**/*.test.ts"
+      - name: console
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/console/test/**/*.test.ts"
+      - name: lsp
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/lsp/test/**/*.test.ts"
+      - name: mcp
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/mcp/test/**/*.test.ts"
+
+  test-web:
+    name: Tests · HTTP and web
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FCT_DOCKER: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: http
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/http/test/**/*.test.ts"
+      - name: http-client
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/http-client/test/**/*.test.ts"
+      - name: fastify
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/fastify/test/**/*.test.ts"
+      - name: hono
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/hono/test/**/*.test.ts"
+      - name: session
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/session/test/**/*.test.ts"
+      - name: security
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/security/test/**/*.test.ts"
+      - name: form-trap
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/form-trap/test/**/*.test.ts"
+      - name: auth
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/auth/test/**/*.test.ts"
+      - name: access
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/access/test/**/*.test.ts"
+      - name: webhooks
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/webhooks/test/**/*.test.ts"
+      - name: openapi
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/openapi/test/**/*.test.ts"
+      - name: graphql
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/graphql/test/**/*.test.ts"
+      - name: grpc
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/grpc/test/**/*.test.ts"
+      - name: health
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/health/test/**/*.test.ts"
+      - name: sentry
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/sentry/test/**/*.test.ts"
+      - name: ignition
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/ignition/test/**/*.test.ts"
+      - name: inspector
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/inspector/test/**/*.test.ts"
+      - name: page-cache
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/page-cache/test/**/*.test.ts"
+      - name: sitemap
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/sitemap/test/**/*.test.ts"
+
+  test-views:
+    name: Tests · views
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FCT_DOCKER: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: view
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/view/test/**/*.test.ts"
+      - name: template
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/template/test/**/*.test.ts"
+      - name: vite
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/vite/test/**/*.test.ts"
+      - name: inertia
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/inertia/test/**/*.test.ts"
+      - name: vue
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/vue/test/**/*.test.ts"
+      - name: admin
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/admin/test/**/*.test.ts"
+
+  test-data:
+    name: Tests · data and features
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FCT_DOCKER: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: database
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/database/test/**/*.test.ts"
+      - name: orm
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/orm/test/**/*.test.ts"
+      - name: cache
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/cache/test/**/*.test.ts"
+      - name: queue
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/queue/test/**/*.test.ts"
+      - name: scheduler
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/scheduler/test/**/*.test.ts"
+      - name: search
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/search/test/**/*.test.ts"
+      - name: tenancy
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/tenancy/test/**/*.test.ts"
+      - name: taggable
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/taggable/test/**/*.test.ts"
+      - name: activity-log
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/activity-log/test/**/*.test.ts"
+      - name: reports
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/reports/test/**/*.test.ts"
+      - name: spreadsheet
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/spreadsheet/test/**/*.test.ts"
+      - name: storage
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/storage/test/**/*.test.ts"
+      - name: image-optimizer
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/image-optimizer/test/**/*.test.ts"
+      - name: mail
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/mail/test/**/*.test.ts"
+      - name: notifications
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/notifications/test/**/*.test.ts"
+      - name: broadcast
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/broadcast/test/**/*.test.ts"
+      - name: payment
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/payment/test/**/*.test.ts"
+
+  test-drivers:
+    name: Tests · optional drivers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FCT_DOCKER: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: libsql
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/libsql/test/**/*.test.ts"
+      - name: mongodb
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/mongodb/test/**/*.test.ts"
+      - name: mssql
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/mssql/test/**/*.test.ts"
+      - name: oracle
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/oracle/test/**/*.test.ts"
+      - name: meilisearch
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/meilisearch/test/**/*.test.ts"
+      - name: typesense
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/typesense/test/**/*.test.ts"
+      - name: opensearch
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/opensearch/test/**/*.test.ts"
+
+  test-scripts:
+    name: Tests · scripts and documentation examples
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      FCT_DOCKER: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: scripts
+        run: node --no-warnings --test --test-timeout=300000 "scripts/**/*.test.ts"
+
+  # Server engines in containers. Without a Docker daemon the job says so and skips its engine steps; set the
+  # repository variable FCT_REQUIRE_DOCKER to 1 to fail instead.
+  engines-sql:
+    name: Engines · MySQL, MariaDB, PostgreSQL
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docker on this runner
+        id: docker
+        run: |
+          if docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"; echo "Docker $(docker info --format '{{.ServerVersion}}')"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Docker daemon on this runner: the engine suites are skipped (set FCT_REQUIRE_DOCKER=1 to fail instead)."
+            [ "${{ vars.FCT_REQUIRE_DOCKER }}" = "1" ] && exit 1 || true
+          fi
+      - name: database
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=300000 "packages/database/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: orm
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=300000 "packages/orm/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: No container left behind
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          left=$(docker ps -aq --filter name=factoria-conformance)
+          if [ -n "$left" ]; then docker rm -f $left; echo "::error::conformance containers were left running"; exit 1; fi
+
+  engines-features:
+    name: Engines · queue, search, tenancy, reports, storage, console
+    needs: engines-sql
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docker on this runner
+        id: docker
+        run: |
+          if docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"; echo "Docker $(docker info --format '{{.ServerVersion}}')"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Docker daemon on this runner: the engine suites are skipped (set FCT_REQUIRE_DOCKER=1 to fail instead)."
+            [ "${{ vars.FCT_REQUIRE_DOCKER }}" = "1" ] && exit 1 || true
+          fi
+      - name: queue
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=300000 "packages/queue/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: search
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=300000 "packages/search/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: tenancy
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=300000 "packages/tenancy/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: reports
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/reports/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: storage (MinIO)
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/storage/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: console (image build)
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/console/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: No container left behind
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          left=$(docker ps -aq --filter name=factoria-conformance)
+          if [ -n "$left" ]; then docker rm -f $left; echo "::error::conformance containers were left running"; exit 1; fi
+
+  engines-drivers:
+    name: Engines · libSQL, MongoDB, SQL Server, Oracle
+    needs: engines-features
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docker on this runner
+        id: docker
+        run: |
+          if docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"; echo "Docker $(docker info --format '{{.ServerVersion}}')"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Docker daemon on this runner: the engine suites are skipped (set FCT_REQUIRE_DOCKER=1 to fail instead)."
+            [ "${{ vars.FCT_REQUIRE_DOCKER }}" = "1" ] && exit 1 || true
+          fi
+      - name: libsql
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/libsql/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: mongodb
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/mongodb/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: mssql
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/mssql/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: oracle
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/oracle/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: No container left behind
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          left=$(docker ps -aq --filter name=factoria-conformance)
+          if [ -n "$left" ]; then docker rm -f $left; echo "::error::conformance containers were left running"; exit 1; fi
+
+  engines-search:
+    name: Engines · Meilisearch, Typesense, OpenSearch
+    needs: engines-drivers
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docker on this runner
+        id: docker
+        run: |
+          if docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"; echo "Docker $(docker info --format '{{.ServerVersion}}')"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Docker daemon on this runner: the engine suites are skipped (set FCT_REQUIRE_DOCKER=1 to fail instead)."
+            [ "${{ vars.FCT_REQUIRE_DOCKER }}" = "1" ] && exit 1 || true
+          fi
+      - name: meilisearch
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/meilisearch/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: typesense
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/typesense/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: opensearch
+        if: always() && steps.docker.outputs.available == 'true'
+        run: node --no-warnings --test --test-timeout=900000 "packages/opensearch/test/**/*.test.ts"
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: No container left behind
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          left=$(docker ps -aq --filter name=factoria-conformance)
+          if [ -n "$left" ]; then docker rm -f $left; echo "::error::conformance containers were left running"; exit 1; fi
+
+  websocket:
+    name: WebSocket · Autobahn TestSuite
+    needs: engines-search
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docker on this runner
+        id: docker
+        run: |
+          if docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"; echo "Docker $(docker info --format '{{.ServerVersion}}')"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Docker daemon on this runner: the engine suites are skipped (set FCT_REQUIRE_DOCKER=1 to fail instead)."
+            [ "${{ vars.FCT_REQUIRE_DOCKER }}" = "1" ] && exit 1 || true
+          fi
+      # The test only inspects the image; pull it so a runner that never had it does not skip the suite.
+      - name: Autobahn WebSocket TestSuite
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          docker pull --quiet "$FCT_AUTOBAHN_IMAGE"
+          node --no-warnings --test --test-timeout=900000 packages/http/test/autobahn.test.ts
+        env:
+          FCT_AUTOBAHN: '1'
+          FCT_AUTOBAHN_IMAGE: crossbario/autobahn-testsuite:latest
+      - name: No container left behind
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          left=$(docker ps -aq --filter name=factoria-conformance)
+          if [ -n "$left" ]; then docker rm -f $left; echo "::error::conformance containers were left running"; exit 1; fi
+
+  coverage:
+    name: Coverage · core, http, database, orm, spreadsheet ≥ 85 % lines
+    needs: websocket
+    if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1 (version from package.json packageManager)
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Docker on this runner
+        id: docker
+        run: |
+          if docker info --format '{{.ServerVersion}}' > /dev/null 2>&1; then
+            echo "available=true" >> "$GITHUB_OUTPUT"; echo "Docker $(docker info --format '{{.ServerVersion}}')"
+          else
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No Docker daemon on this runner: the engine suites are skipped (set FCT_REQUIRE_DOCKER=1 to fail instead)."
+            [ "${{ vars.FCT_REQUIRE_DOCKER }}" = "1" ] && exit 1 || true
+          fi
+      # With FCT_REQUIRE_DOCKER=1 the http tests include the Autobahn suite, which fails when its image is missing.
+      - name: Coverage with server engines
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          docker pull --quiet crossbario/autobahn-testsuite:latest
+          node scripts/coverage-check.ts
+        env:
+          FCT_REQUIRE_DOCKER: '1'
+      - name: Coverage without server drivers
+        if: always() && steps.docker.outputs.available != 'true'
+        run: node scripts/coverage-check.ts
+      - name: No container left behind
+        if: always() && steps.docker.outputs.available == 'true'
+        run: |
+          left=$(docker ps -aq --filter name=factoria-conformance)
+          if [ -n "$left" ]; then docker rm -f $left; echo "::error::conformance containers were left running"; exit 1; fi

@@ -1,0 +1,7 @@
+# @factoria/page-cache
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria page cache: full-response caching for GET and HEAD routes, per user, with tag invalidation (inspired by spatie/laravel-responsecache).

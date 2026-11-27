@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Read|Grep|Glob|Bash|PowerShell|Monitor",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"${CLAUDE_PROJECT_DIR}/.agents/factoria-docs-guard.mjs\" --agent claude",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Read(./node_modules/@factoria/**)",
+      "Read(./node_modules/.pnpm/@factoria+*/**)"
+    ],
+    "allow": [
+      "Bash(npx fct docs:*)",
+      "Bash(npx fct explain:*)",
+      "mcp__factoria__docs_search",
+      "mcp__factoria__docs_read",
+      "mcp__factoria__api_lookup",
+      "mcp__factoria__explain_error"
+    ]
+  }
+}

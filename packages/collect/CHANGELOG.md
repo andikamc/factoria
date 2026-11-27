@@ -1,0 +1,7 @@
+# @factoria/collect
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria collect: pure array and iterable helpers (chunkBy, eachCons, keyBy, paginate, sectionBy, …) inspired by spatie/laravel-collection-macros.

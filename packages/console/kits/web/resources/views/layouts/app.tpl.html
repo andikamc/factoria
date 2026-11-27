@@ -1,0 +1,30 @@
+{{-- The page frame every view uses: @layout('layouts.app') and fill the 'content' section. --}}
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>@yield('title', 'Factoria')</title>
+    {{-- Inline so the starter needs no asset build. With @factoria/vite, replace it by @vite('resources/app.css'). --}}
+    <style>
+      body { font: 16px/1.5 system-ui, sans-serif; margin: 0; color: #1d2433; }
+      .bar { display: flex; gap: 1rem; align-items: center; padding: .75rem 1.5rem; border-bottom: 1px solid #e3e7ee; }
+      .bar nav { display: flex; gap: 1rem; }
+      .brand { font-weight: 600; text-decoration: none; color: inherit; }
+      main { max-width: 42rem; margin: 2rem auto; padding: 0 1.5rem; }
+      .field { display: flex; flex-direction: column; gap: .25rem; }
+      .field input, .field textarea { font: inherit; padding: .4rem .5rem; border: 1px solid #c8cfda; border-radius: 6px; }
+      [aria-invalid="true"] { border-color: #b42318; }
+      .error { color: #b42318; font-size: .9rem; }
+      .note { color: #5b6475; }
+    </style>
+  </head>
+  <body>
+    <header class="bar">
+      <a href="/" class="brand">{{ appName }}</a>
+      <nav><a href="/posts">Posts</a> <a href="/posts/new">New post</a></nav>
+    </header>
+    <main>@yield('content')</main>
+    <script src="/app.js" defer></script>
+  </body>
+</html>

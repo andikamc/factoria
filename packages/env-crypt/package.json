@@ -1,0 +1,47 @@
+{
+  "name": "@factoria/env-crypt",
+  "version": "1.0.0",
+  "description": "Factoria env-crypt: fct env:encrypt and env:decrypt",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@factoria/console": "workspace:^",
+    "@factoria/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@factoria/console": "workspace:*",
+    "@factoria/core": "workspace:*",
+    "@factoria/testing": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/env-crypt"
+  }
+}

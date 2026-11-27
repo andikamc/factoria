@@ -1,0 +1,6 @@
+{{-- <x-field name="title" label="Title" :value="old.title" :error="errors.title" />: a labelled input with its error. --}}
+<p class="field">
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" value="{{ value ?? '' }}" @if(error) aria-invalid="true" @endif>
+  @if(error)<span class="error">{{ error }}</span>@endif
+</p>

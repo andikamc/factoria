@@ -1,0 +1,34 @@
+# Code owners (ADR 0013). GitHub requests a review from the owner of every path a pull request touches;
+# the last matching pattern wins.
+#
+# GitHub syntax: gitignore-style patterns (`*`, `**`, a leading `/` anchors at the root, a trailing `/` means a
+# directory). Owners are @user, @org/team or an e-mail of a GitHub account.
+#
+# One maintainer for now; AI agents review as the second pair of eyes (docs/adr/0013). When a second
+# maintainer joins, add them to every line, starting with this file's own line.
+
+# Everything
+*                                              @andikamc
+
+# Packages (before the contract rules below, so those still win for contracts.ts: the last match wins)
+/packages/reports/                             @andikamc
+/packages/sentry/                              @andikamc
+/packages/spreadsheet/                         @andikamc
+
+# Contracts and the plugin API: changes start as a proposed ADR
+/packages/*/src/contracts.ts                   @andikamc
+/packages/core/                                @andikamc
+/packages/http/src/conformance/                @andikamc
+/packages/database/src/conformance/            @andikamc
+
+# Releases, compatibility and supply chain (design §15)
+/docs/design/15-releases-and-compatibility.md  @andikamc
+/.changeset/                                   @andikamc
+/pnpm-workspace.yaml                           @andikamc
+/pnpm-lock.yaml                                @andikamc
+/.github/workflows/                            @andikamc
+/SECURITY.md                                   @andikamc
+/LICENSE                                       @andikamc
+
+# This file has an owner too
+/.github/CODEOWNERS                            @andikamc

@@ -1,0 +1,47 @@
+{
+  "name": "@factoria/mcp",
+  "version": "1.0.0",
+  "description": "Factoria AI-agent server: an MCP server (stdio) exposing app info, routes, schema, config and the last error",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@factoria/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@factoria/console": "workspace:*",
+    "@factoria/core": "workspace:*",
+    "@factoria/database": "workspace:*",
+    "@factoria/http": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/mcp"
+  }
+}

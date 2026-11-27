@@ -1,0 +1,57 @@
+{
+  "name": "@factoria/sentry",
+  "version": "1.0.0",
+  "description": "Factoria Sentry: reports server faults (5xx and unexpected throws) with route, request id and path, never query strings, headers or bodies",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./contracts": {
+      "types": "./src/contracts.ts",
+      "default": "./src/contracts.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./contracts": {
+        "types": "./dist/contracts.d.ts",
+        "default": "./dist/contracts.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@factoria/core": "workspace:^",
+    "@factoria/http": "workspace:^",
+    "@sentry/node": "^11.16.0"
+  },
+  "devDependencies": {
+    "@factoria/core": "workspace:*",
+    "@factoria/http": "workspace:*",
+    "@factoria/validator": "workspace:*",
+    "@sentry/node": "11.16.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/sentry"
+  }
+}

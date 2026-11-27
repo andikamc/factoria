@@ -1,0 +1,12 @@
+@layout('layouts.app')
+@section('title'){{ title }}@endsection
+@section('content')
+  <h1>{{ title }}</h1>
+  @each(post in posts)
+    <article>
+      <h2><a href="/posts/{{ post.slug }}">{{ post.title }}</a></h2>
+    </article>
+  @empty
+    <p>No posts yet. <a href="/posts/new">Write the first one</a>.</p>
+  @endeach
+@endsection

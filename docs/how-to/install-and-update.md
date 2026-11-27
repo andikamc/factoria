@@ -1,0 +1,98 @@
+# How to install and update Factoria in an app
+
+`@factoria/*` comes from the Factoria registry, `registry.factoria.id`. It is public: no account or token is needed to install.
+
+## A new app
+
+```sh
+fct new my-app && cd my-app     # web kit; add --api for a JSON-only app
+pnpm install
+```
+
+Add `--queue` for background jobs: the app gets `@factoria/queue`, its tables as a migration, an example job and `bin/worker.ts`, which `pnpm worker` runs next to the server.
+
+`fct new` writes everything pnpm needs:
+
+- `.npmrc` points `@factoria/*` at the registry. Never put a token in it: pnpm ignores credentials in a project `.npmrc`.
+- `pnpm-workspace.yaml` keeps pnpm's one-day delay for new third-party releases (`minimumReleaseAge: 1440`) but excludes `@factoria/*`, so a fresh framework release installs at once.
+
+## Update to the latest release
+
+```sh
+pnpm update "@factoria/*" --latest
+```
+
+Each `@factoria/*` package has its own version. `pnpm update "@factoria/*"` updates them within their ranges, and `fct doctor` warns when an installed package's `@factoria/*` peer is out of the range it needs.
+
+## "Already up to date" but an old version stays installed
+
+Open `pnpm-workspace.yaml`. If it lists exact versions such as:
+
+```yaml
+minimumReleaseAgeExclude:
+  - '@factoria/console@1.0.0'
+  - '@factoria/core@1.0.0'
+```
+
+pnpm wrote them itself: the project was created before the scope-wide exclusion existed, and every `@factoria/*` version was younger than one day at install time, so pnpm pinned the oldest one it found. Replace the list with the scope:
+
+```yaml
+minimumReleaseAge: 1440
+minimumReleaseAgeExclude:
+  - '@factoria/*'
+```
+
+then run `pnpm update "@factoria/*" --latest` again.
+
+## `fct` fails with `Cannot find module …/dist/bin/fct.js`
+
+That is `@factoria/console@1.0.0`, whose `fct` entry was never built. It has been removed from the registry; follow the section above to move to the latest release.
+
+## Is it really from the registry?
+
+`pnpm-lock.yaml` records where each package came from, with its `sha512` integrity:
+
+```yaml
+'@factoria/core@1.0.3':
+  resolution: {integrity: sha512-…, tarball: https://registry.factoria.id/…}
+```
+
+The path in an error such as `node_modules/.pnpm/@factoria+console@…/node_modules/@factoria/console` is the copy pnpm downloaded into the app's own `node_modules`, not a link to a local checkout of the framework. To start clean: delete `node_modules` and `pnpm-lock.yaml`, then `pnpm install`.
+
+## AI coding agents
+
+`fct new` writes `AGENTS.md` (and `CLAUDE.md` and `GEMINI.md`, which point to it). It tells an agent to look things up in this order and to stop at the first step that answers:
+
+1. the package README in `node_modules/@factoria/<package>/README.md` (offline, the installed version);
+2. the docs site, `https://docs.factoria.id` (guides, how-tos, package pages, `/api/<package>`);
+3. the app itself: `npx fct explain <code>`, `fct route:list`, `fct config:show`, and `fct mcp` for an MCP client;
+4. only then the framework's code, type declarations (`dist/*.d.ts`) before the compiled `.js`.
+
+For an app created without the agent setup, run `npx fct agents:install`, which writes `AGENTS.md` and the agent setup (see the AI agents guide).
+
+## In Docker and CI
+
+Nothing to configure for the public registry: the generated `Dockerfile` copies `.npmrc` and `pnpm-workspace.yaml` and runs `pnpm install`. If the registry is ever made private, pass a registry token with read access as `FACTORIA_NPM_TOKEN` (a CI secret, or `docker build --secret id=FACTORIA_NPM_TOKEN`); an empty or wrong token makes the registry answer 401 even when it is public, so set it only when it is needed.
+
+The starter's `.github/workflows/ci.yml` runs `pnpm typecheck`, `pnpm fct check`, `pnpm fct env:example --check` and `pnpm test`.
+
+## Pre-commit git hooks
+
+Install the repository's pre-commit hook with:
+
+```sh
+pnpm fct hooks:install        # pass --force to replace an existing .githooks/pre-commit
+```
+
+This writes an executable POSIX `sh` script at `.githooks/pre-commit` that inspects staged changes and runs the project's `typecheck`, `lint` (when defined in `package.json`) and `test` scripts, and sets `git config core.hooksPath .githooks` when run at the root of a git repository. It refuses to overwrite an existing hook without `--force` (`FCT_E099`).
+
+## Keeping `.env.example` in sync
+
+Generate or verify `.env.example` from `defineEnv()` in `factoria.config.ts`:
+
+```sh
+pnpm fct env:example --include-core          # also write APP_ENV, APP_DEBUG, APP_KEY, APP_PREVIOUS_KEYS under # ── App ──
+pnpm fct env:example --include-core --check  # exit 1 when any declared key is missing
+```
+
+Secret rules (`Env.secret()`, `APP_KEY`, `APP_PREVIOUS_KEYS`) are always written without values. Pass `--force` to overwrite an existing `.env.example`, or `--stdout` to preview it.

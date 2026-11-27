@@ -1,0 +1,16 @@
+@layout('layouts.app')
+@section('title'){{ title }}@endsection
+@section('content')
+  <h1>{{ title }}</h1>
+  <form method="post" action="/posts" data-confirm="Save this post?">
+    @csrf
+    <x-field name="title" label="Title" :value="old.title" :error="errors.title" />
+    <p class="field">
+      <label for="body">Body</label>
+      <textarea id="body" name="body" rows="8">{{ old.body ?? '' }}</textarea>
+      @if(errors.body)<span class="error">{{ errors.body }}</span>@endif
+    </p>
+    <p><label><input type="checkbox" name="publish" value="1" @if(old.publish) checked @endif> Publish now</label></p>
+    <button type="submit">Save</button>
+  </form>
+@endsection

@@ -1,0 +1,7 @@
+# @factoria/mssql
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria database driver for Microsoft SQL Server (tedious via mssql).

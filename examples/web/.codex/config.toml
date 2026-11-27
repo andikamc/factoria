@@ -1,0 +1,4 @@
+# Factoria framework docs for the installed version (fct agents:install).
+[mcp_servers.factoria]
+command = "npx"
+args = ["fct", "docs:mcp"]

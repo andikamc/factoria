@@ -1,0 +1,7 @@
+# @factoria/image-optimizer
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria image optimizer: shrinks JPEG, PNG, GIF, WebP and SVG files with the external optimizer binaries installed on the machine, without a shell (inspired by spatie/image-optimizer).

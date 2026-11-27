@@ -1,0 +1,50 @@
+{
+  "name": "factoria-templates",
+  "displayName": "Factoria templates",
+  "description": "Completion, hover, diagnostics and go-to-file for Factoria .tpl.html templates",
+  "version": "1.0.0",
+  "publisher": "andikamc",
+  "private": true,
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:factoria-template"
+  ],
+  "main": "./extension.cjs",
+  "contributes": {
+    "languages": [
+      {
+        "id": "factoria-template",
+        "aliases": [
+          "Factoria template"
+        ],
+        "extensions": [
+          ".tpl.html"
+        ]
+      }
+    ],
+    "configuration": {
+      "title": "Factoria templates",
+      "properties": {
+        "factoria.lsp.command": {
+          "type": "string",
+          "default": "",
+          "description": "Path to factoria-lsp; empty uses node_modules/.bin/factoria-lsp of the workspace"
+        }
+      }
+    }
+  },
+  "dependencies": {
+    "vscode-languageclient": "^9.0.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/lsp/vscode"
+  }
+}

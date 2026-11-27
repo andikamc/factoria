@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "factoria": {
+      "command": "npx",
+      "args": [
+        "fct",
+        "docs:mcp"
+      ]
+    }
+  }
+}

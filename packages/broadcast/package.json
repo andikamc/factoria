@@ -1,0 +1,64 @@
+{
+  "name": "@factoria/broadcast",
+  "version": "1.0.0",
+  "description": "Factoria broadcast: relays SSE and WebSocket messages between instances through a database driver",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./redis": {
+      "types": "./src/redis.ts",
+      "default": "./src/redis.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./redis": {
+        "types": "./dist/redis.d.ts",
+        "default": "./dist/redis.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@factoria/cache": "workspace:^",
+    "@factoria/core": "workspace:^",
+    "@factoria/database": "workspace:^",
+    "@factoria/http": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@factoria/cache": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@factoria/cache": "workspace:*",
+    "@factoria/core": "workspace:*",
+    "@factoria/database": "workspace:*",
+    "@factoria/http": "workspace:*",
+    "@factoria/testing": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/broadcast"
+  }
+}

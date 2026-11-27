@@ -1,0 +1,14 @@
+packages:
+  - packages/*
+  - playground
+
+# Supply-chain settings (design §15). pnpm reads these only from this file.
+engineStrict: true
+trustPolicy: no-downgrade
+minimumReleaseAge: 1440
+strictDepBuilds: true
+blockExoticSubdeps: true
+
+# oracledb runs in thin mode (pure JavaScript); its install script only builds the optional thick-mode binary.
+allowBuilds:
+  oracledb: false

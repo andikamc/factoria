@@ -1,0 +1,11 @@
+@layout('layouts.app')
+@section('title'){{ post.title }}@endsection
+@section('content')
+  <article>
+    <h1>{{ post.title }}</h1>
+    {{-- {{ }} escapes HTML, so text a user typed can never become markup. --}}
+    <p>{{ post.body }}</p>
+    @if(!post.publishedAt)<p class="note">Draft: only visible by its link.</p>@endif
+  </article>
+  <p><a href="/posts">All posts</a></p>
+@endsection

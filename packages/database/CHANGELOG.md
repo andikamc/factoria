@@ -1,0 +1,7 @@
+# @factoria/database
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria database: connection manager, query builder, schema builder, migrations, seeders; PostgreSQL, MySQL (and MariaDB) and SQLite drivers.

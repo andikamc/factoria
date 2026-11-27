@@ -1,0 +1,58 @@
+{
+  "name": "@factoria/dto",
+  "version": "1.0.0",
+  "description": "Factoria typed data objects: validated, mapped, hidden-field-aware DTOs that are route schemas (inspired by spatie/laravel-data)",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./contracts": {
+      "types": "./src/contracts.ts",
+      "default": "./src/contracts.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./contracts": {
+        "types": "./dist/contracts.d.ts",
+        "default": "./dist/contracts.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@factoria/core": "workspace:^",
+    "@factoria/validator": "workspace:^"
+  },
+  "devDependencies": {
+    "@factoria/core": "workspace:*",
+    "@factoria/database": "workspace:*",
+    "@factoria/http": "workspace:*",
+    "@factoria/orm": "workspace:*",
+    "@factoria/testing": "workspace:*",
+    "@factoria/validator": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/dto"
+  }
+}

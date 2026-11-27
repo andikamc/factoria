@@ -1,0 +1,7 @@
+# @factoria/mail
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria mail: mailables, SMTP (node:net/tls), log and fake transports.

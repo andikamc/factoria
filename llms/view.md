@@ -1,0 +1,100 @@
+# @factoria/view
+
+- **Version**: `1.0.0`
+- **Directory**: `packages/view`
+- **Description**: Factoria view layer: the ViewEngine contract, engine registry and ctx.view
+
+## README
+
+# @factoria/view
+
+The view contract: one `ViewEngine` interface, an engine registry and `ctx.view`. No runtime dependencies.
+
+| Engine | Package |
+|---|---|
+| `.tpl.html` templates | `@factoria/template` |
+| Vue server rendering | `@factoria/vue` |
+| Inertia root view | `@factoria/inertia` (renders through the template engine) |
+
+## Set up
+
+Install `view()` first, then an engine plugin.
+
+```ts
+import { http } from '@factoria/http'
+import { template } from '@factoria/template'
+import { view } from '@factoria/view'
+
+export const plugins = [http(), view(), template()]
+```
+
+`view({ engine: 'vue' })` picks the active engine when several are installed. Without it, the first engine registered is used.
+
+`view({ helpers })` adds app-wide values to every render, such as a formatter a template calls as `@money(price)`. Data given to `render()` and `ctx.view.share()` override a helper of the same name. The names `vite`, `csrfToken`, `assetVersion` and `formTrap` belong to the built-in services and are refused at setup with `FCT_E024`.
+
+```ts
+import { http } from '@factoria/http'
+import { view } from '@factoria/view'
+
+export const plugins = [http(), view({ helpers: { money: (cents: number) => (cents / 100).toFixed(2) } })]
+```
+
+## Render from a handler
+
+```ts
+import type { Router } from '@factoria/http'
+
+export function routes(router: Router): void {
+  router.get('/users', async (ctx) => {
+    ctx.view.share('appName', 'Factoria')
+    return ctx.view.render('users.index', { title: 'Users' }, { status: 200 })
+  })
+}
+```
+
+- `ctx.view.render(name, data, init?)` returns a `Response` with `content-type: text/html; charset=utf-8`.
+- `ctx.view.share(key, value)` adds data for this request only. Data given to `render` wins over shared data.
+- Every render is published on the `factoria:view.render` tracing channel.
+- Rendering without an installed engine, or with an unknown one, is `FCT_E109`.
+
+## Write an engine
+
+```ts
+import type { ViewEngine } from '@factoria/view'
+
+export const upper: ViewEngine = {
+  async render(name, data) {
+    return `${name}: ${JSON.stringify(data)}`.toUpperCase()
+  },
+}
+```
+
+Register it from a plugin with `container.make('view.registry').register('upper', upper)`.
+The `render` third argument carries the request (`ctx.http`) so an engine can read the CSRF token.
+
+<!-- no-test -->
+```ts
+import { definePlugin } from '@factoria/core'
+import { upper } from './upper.ts'
+
+export const upperPlugin = definePlugin({
+  name: 'upper-engine',
+  requires: { plugins: ['@factoria/view'] },
+  boot: ({ container }) => container.make('view.registry').register('upper', upper),
+})
+```
+
+## Public entry point
+
+`packages/view/src/index.ts`
+
+```ts
+/**
+ * Public API of `@factoria/view`: the `ViewEngine` contract, an engine registry and the
+ * `ctx.view` API. `@factoria/template`, `@factoria/vue` and `@factoria/inertia` plug into it.
+ */
+export type * from './contracts.ts'
+export { createViewContext, createViewRegistry } from './registry.ts'
+export { view } from './plugin.ts'
+export type { ViewOptions } from './plugin.ts'
+```

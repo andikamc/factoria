@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": ".*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node .agents/factoria-docs-guard.mjs --agent codex",
+            "timeout": 10,
+            "statusMessage": "Factoria docs guard"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+# @factoria/webhooks
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria webhooks: verified incoming deliveries and signed outgoing events.

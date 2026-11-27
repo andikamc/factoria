@@ -1,0 +1,7 @@
+# @factoria/search
+
+## 1.0.0
+
+### Major Changes
+
+- First release as part of Factoria 1.0.0. Factoria search: searchable ORM models with a built-in database driver (SQLite FTS5, PostgreSQL tsvector, MySQL FULLTEXT), an outbox for index updates, and a conformance suite.

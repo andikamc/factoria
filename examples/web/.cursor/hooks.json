@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "hooks": {
+    "beforeReadFile": [
+      {
+        "command": "node .agents/factoria-docs-guard.mjs --agent cursor"
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node .agents/factoria-docs-guard.mjs --agent cursor"
+      }
+    ]
+  }
+}
