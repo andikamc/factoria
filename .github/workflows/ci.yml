@@ -69,7 +69,7 @@ jobs:
       - name: Export benchmark (200k rows under 8 s)
         run: node --no-warnings scripts/export-benchmark.ts --check
       - name: Benchmark and SBOM, printed to the log
-                run: |
+        run: |
           node scripts/benchmark.ts --seconds 3 --concurrency 32
           pnpm sbom --sbom-format cyclonedx > sbom.cdx.json
           echo "SBOM: $(wc -c < sbom.cdx.json) bytes, $(node -p "require('./sbom.cdx.json').components.length") components"
