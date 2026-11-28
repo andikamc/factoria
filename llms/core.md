@@ -12,7 +12,7 @@
 
 ## 1. Install
 
-Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is the internal-use license in [`LICENSE`](https://github.com/andikamc/factoria/blob/main/LICENSE).
 
 ## 2. Container and `inject()`
 

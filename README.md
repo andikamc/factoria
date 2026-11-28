@@ -1,87 +1,260 @@
+<div align="center">
+
 # Factoria
 
-A **TypeScript** backend framework as complete as Laravel: a fixed project structure, a generator CLI, and common features built in. Everything is typed end to end, and every part can be swapped through a package. It also ships the primitives an AI inference gateway needs: idle-timeout streaming, a bootstrap SSE buffer for failover, per-request SOCKS5/HTTP proxies, Redis/Valkey stores and a single-flight coalescer.
+A TypeScript backend framework for Node.js 26 — a fixed project structure, a generator CLI, and the features a real service needs, typed end to end.
 
-> **Status:** 1.0.0. Every package shares one version. Packages are `@factoria-js/*` on npmjs (`pnpm add @factoria-js/core`, no token), mirrored to GitHub Packages, or linked from this workspace.
-> - **How to use it:** [`docs/`](docs/README.md) (tutorial, how-to guides, package references).
-> - **How it works:** [`docs/design/`](docs/design/README.md).
-> - **Why:** [`docs/adr/`](docs/adr/README.md).
+![npm version](https://img.shields.io/npm/v/@factoria-js/core?label=%40factoria-js%2Fcore)
+![license](https://img.shields.io/badge/license-MIT-blue)
+![node](https://img.shields.io/badge/node-%3E%3D26.13-339933?logo=node.js&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
+![CI](https://github.com/andikamc/factoria/actions/workflows/ci.yml/badge.svg)
 
-## At a glance
+[Docs](docs/guide/getting-started.md) · [Quick start](#quick-start) · [Packages](#packages) · [Contributing](CONTRIBUTING.md)
 
-| Area | Built in | Through an optional package |
-|---|---|---|
-| HTTP server | `node:http` | Fastify, Hono |
-| Database | PostgreSQL, MySQL/MariaDB, SQLite | SQL Server, Oracle, libSQL/Turso, MongoDB |
-| View | — (API only) | Template engine (Blade-like), template + Inertia, Vue |
-| Features | Container, plugin system, config, env, validator, ORM, `fct` CLI, SSE and WebSocket | Auth, session, security, multi-tenancy, cache, queue, scheduler, mail, notifications, storage, webhooks, payments (Midtrans, Xendit), broadcast, search, i18n, feature flags, OpenAPI, health, inspector, admin panel, MCP server for AI agents |
-| Other APIs | — | GraphQL, gRPC |
-| Search engines | `database` driver (FTS5, tsvector, FULLTEXT) | Meilisearch, Typesense, OpenSearch |
+</div>
+
+## Overview
+
+Factoria gives a Node.js backend the shape a mature framework gives a long-lived application: one fixed project structure, a generator CLI that works, and the subsystems a real service needs — HTTP, database, ORM, auth, sessions, queue, cache, mail, search, storage — instead of a router and a promise. Everything is typed end to end, and every subsystem sits behind a driver contract that a conformance suite verifies, so replacing a driver is a supported operation rather than a fork.
+
+It runs TypeScript directly on Node in development: `fct serve --watch` has no build step, and `fct build` emits `dist/` when you deploy. It also ships the primitives an AI inference gateway is built from — idle-aware streaming timeouts, a bootstrap SSE buffer for failover, per-request proxies, Redis/Valkey stores and a single-flight coalescer.
+
+## Why Factoria
+
+- **A fixed structure, not a blank file.** `fct new` produces a project with routing, migrations, tests, configuration and a dev server already wired together, so a new service looks like the last one.
+- **TypeScript with no build step in development.** Node 26 runs the source directly; the code uses erasable syntax only. `fct build` produces `dist/` for production and `fct build --docker` adds a multi-stage, non-root Dockerfile.
+- **Drivers are a contract.** Each subsystem — HTTP, database, search, view, cache — is defined by an interface, and a conformance suite runs against every implementation. Fastify, Hono, PostgreSQL, MySQL, SQLite, Meilisearch and the rest are interchangeable behind it.
+- **Explicit, not magic.** Dependency injection uses `inject()` tokens, and request context lives in `AsyncLocalStorage` — no decorators, no request-scoped containers, no `eval` or `new Function` anywhere in the framework.
+- **Node built-ins first.** Most packages have no third-party runtime dependency, so an installation is small and an audit is short.
+- **Errors you can look up.** Failures are RFC 9457 Problem Details with stable codes from `FCT_E001` to `FCT_E999`, and `fct explain FCT_E042` prints the explanation offline.
+
+## Quick start
 
 ```bash
-fct new my-app           # the web starter kit (pages + a reference feature); --api for JSON only
-cd my-app
-fct serve --watch        # dev server; restarts on file changes
-fct migrate              # once @factoria-js/database is registered
-fct build --docker       # dist/ plus a multi-stage, non-root Dockerfile
+npm i -g pnpm@12                        # Node 26 no longer bundles Corepack
+npx @factoria-js/console new my-app     # web starter: pages + a reference feature; add --api for JSON only
+cd my-app && cp .env.example .env
+pnpm install && pnpm fct migrate && pnpm test && pnpm dev
 ```
 
-Optional packages are added by hand for now: install the package, then register its plugin in `factoria.config.ts`. `fct add` works for `http`, `validator` and `testing`; the other packages do not ship a recipe yet.
+Once the project is running, the CLI covers the rest of the day:
 
-## Requirements
+| Command | What it does |
+|---|---|
+| `fct serve --watch` | Development server, restarted on file changes, no build step |
+| `fct route:list` | Every registered route, its method, path and middleware |
+| `fct check --deploy` | Pre-deployment checks on configuration and environment |
+| `fct build --docker` | Builds `dist/` and writes a multi-stage, non-root Dockerfile |
+| `fct docs "<query>"` | Searches the documentation offline |
+| `fct docs:mcp` | Serves the documentation to an AI agent over MCP |
+| `fct agents:install` | Installs the agent instructions for this project |
 
-- **Node.js 26 LTS (≥ 26.13.0).** Older versions are not supported, and there are no polyfills or compatibility paths. The version is pinned in `.node-version`; `devEngines.runtime` in `package.json` makes `npm install` and `pnpm install` fail on older Node.
-- **pnpm 12** (`packageManager` in `package.json`). Node 26 no longer bundles Corepack, so install pnpm yourself, e.g. `npm i -g pnpm@12`.
+## A first route
+
+The smallest app is two files. `factoria.config.ts` names the app and registers the HTTP plugin; `app/routes.ts` declares the routes.
+
+**`factoria.config.ts`**
+
+<!-- no-test -->
+```ts
+import { defineConfig } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+
+export default defineConfig({
+  name: 'my-app',
+  plugins: [http({ port: Number(process.env.PORT ?? 3000), routes: [() => import('./app/routes.ts')] })],
+})
+```
+
+**`app/routes.ts`**
+
+<!-- no-test -->
+```ts
+import { defineRoutes } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
+
+export default defineRoutes((router) => {
+  router.get('/ping', () => 'pong')
+  router.post('/notes', { body: schema.object({ title: schema.string().min(1) }) }, (ctx) => ctx.response.created(ctx.body, '/notes/1'))
+})
+```
+
+A route schema is not a decoration: the validator checks the request before the handler runs, the handler receives a typed `ctx.body`, and a rejected body becomes an RFC 9457 Problem Detail with an error code. `ctx.response.created()` returns `201` with a `Location` header.
 
 ## Packages
 
-| Group | Packages |
+All 60 packages are published under the `@factoria-js` scope on npmjs — installing needs no token — and mirrored to GitHub Packages. Every package shares one version, currently `1.0.0`. Each name below links to that package's reference.
+
+### Core
+
+| Package | What it provides |
 |---|---|
-| Core | `core`, `validator`, `console` (`fct`), `testing` |
-| HTTP | `http` (node driver, SSE, WebSocket), `fastify`, `hono`, `http-client`, `openapi`, `graphql`, `grpc` |
-| Data | `database`, `orm`, `search`, `mssql`, `oracle`, `libsql`, `mongodb`, `meilisearch`, `typesense`, `opensearch` |
-| Security | `security`, `session`, `auth`, `tenancy` |
-| Features | `cache`, `queue`, `scheduler`, `mail`, `notifications`, `storage`, `webhooks`, `payment`, `broadcast`, `i18n`, `flags`, `env-crypt`, `health`, `inspector`, `admin`, `mcp` |
-| Views | `view`, `template`, `vite`, `inertia`, `vue`, `lsp` |
+| [`core`](packages/core/README.md) | Container, `inject()`, providers, plugins, hooks, lifecycle, config, env, logger, errors, hashing and encryption |
+| [`validator`](packages/validator/README.md) | Typed schemas implementing Standard Schema v1 |
+| [`console`](packages/console/README.md) | The `fct` CLI, `defineCommand`, inspection commands and `fct check` |
+| [`testing`](packages/testing/README.md) | `createTestApp`, an in-process HTTP client, fake time, event fakes and hook recording |
+| [`collect`](packages/collect/README.md) | Pure array and iterable helpers: `chunkBy`, `eachCons`, `keyBy`, `paginate`, `sectionBy` |
+| [`dto`](packages/dto/README.md) | Validated, mapped, hidden-field-aware data objects that are also route schemas |
+| [`env-crypt`](packages/env-crypt/README.md) | `fct env:encrypt` and `fct env:decrypt` for deployment secrets |
+| [`i18n`](packages/i18n/README.md) | `Intl` formatting, locale negotiation and MessageFormat 2 translations |
 
-- Architecture, one file per section: [`docs/design/`](docs/design/README.md).
-- Decisions already made, with context and consequences: [`docs/adr/`](docs/adr/README.md).
+### HTTP and APIs
 
-## Current repository layout
+| Package | What it provides |
+|---|---|
+| [`http`](packages/http/README.md) | Kernel, router, controllers, middleware, Problem Details, security headers, the Node driver, SSE and WebSocket |
+| [`fastify`](packages/fastify/README.md) | HTTP driver on Fastify: Fastify owns the server lifecycle, the Factoria kernel owns every request |
+| [`hono`](packages/hono/README.md) | The same driver contract on Hono, through `@hono/node-server` |
+| [`http-client`](packages/http-client/README.md) | Outgoing HTTP with retries, timeouts, a concurrency pool, fakes and SSRF protection |
+| [`openapi`](packages/openapi/README.md) | An OpenAPI 3.1 document from route schemas, a development-only `/docs`, a typed client generator and a breaking-change check |
+| [`graphql`](packages/graphql/README.md) | Depth, count and cost limits, per-object rate limits, batching control, introspection off outside local |
+| [`grpc`](packages/grpc/README.md) | gRPC, gRPC-Web and the Connect protocol from one service definition |
+| [`webhooks`](packages/webhooks/README.md) | Verified incoming deliveries and signed outgoing events |
+| [`security`](packages/security/README.md) | CSRF guard on Fetch Metadata and tokens, CORS, rate limiting |
+| [`health`](packages/health/README.md) | Liveness and readiness endpoints with pluggable checks and shutdown-aware readiness |
+| [`ignition`](packages/ignition/README.md) | The development error page, with source, request and environment detail |
+| [`sentry`](packages/sentry/README.md) | Reports server faults with route, request id and path — never query strings, headers or bodies |
 
-```text
-.
-├── README.md
-├── CHANGELOG.md       # project history (Keep a Changelog)
-├── CONTRIBUTING.md    # workflow, commit and documentation style
-├── SECURITY.md        # supported versions, vulnerability reporting
-├── LICENSE            # MIT
-├── package.json       # root workspace (private); engines node >=26.13.0
-├── pnpm-workspace.yaml
-├── .changeset/        # release notes and versioning (one fixed version for all packages)
-├── .github/           # GitHub Actions (CI, release, publish), code owners, pull request template
-├── llms.txt, llms/    # offline docs index for AI agents (pnpm build:llms)
-├── .env.example       # optional switches for the framework's own test suites
-├── examples/web/      # the project `fct new` generates (the default web kit; kept in sync by a test)
-├── examples/api/      # the project `fct new --api` generates (kept in sync by a test)
-├── packages/          # one directory per @factoria-js/* package
-├── scripts/           # CI checks: licences, coverage, budgets, doc examples
-└── docs/
-    ├── design/        # architecture design, one file per section (start at README.md)
-    ├── adr/           # architecture decision records
-    ├── tutorial/      # learn by building one app
-    ├── how-to/        # task guides
-    └── guide/         # getting started
-```
+### Data
 
-## Versioning
+| Package | What it provides |
+|---|---|
+| [`database`](packages/database/README.md) | Connection manager, query builder, schema builder, migrations, seeders; PostgreSQL, MySQL/MariaDB and SQLite drivers |
+| [`orm`](packages/orm/README.md) | Schema-first models, relations, eager loading, mass-assignment and lazy-loading guards, factories, schema diff |
+| [`tenancy`](packages/tenancy/README.md) | Tenant resolution, tenant-scoped queries, prefixed cache keys, per-tenant databases and PostgreSQL row level security |
+| [`taggable`](packages/taggable/README.md) | Polymorphic, typed, slugged tags with optional translated names |
+| [`search`](packages/search/README.md) | Searchable ORM models with a built-in database driver and an outbox for index updates |
+| [`libsql`](packages/libsql/README.md) | libSQL and Turso driver: sqld over HTTP, SQLite dialect |
+| [`mongodb`](packages/mongodb/README.md) | A typed document ODM with injection-safe queries and transactions |
+| [`mssql`](packages/mssql/README.md) | Microsoft SQL Server driver |
+| [`oracle`](packages/oracle/README.md) | Oracle Database driver in thin mode |
+| [`meilisearch`](packages/meilisearch/README.md) | Meilisearch search driver over REST, no runtime dependency |
+| [`opensearch`](packages/opensearch/README.md) | OpenSearch search driver over REST, no runtime dependency |
+| [`typesense`](packages/typesense/README.md) | Typesense search driver over REST, no runtime dependency |
 
-The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every package under `packages/` shares one version, managed by Changesets as one fixed group: "Factoria 1.0" names one exact set of packages, and one release publishes them all to npmjs and the GitHub Packages mirror ([ADR 0017](docs/adr/0017-lockstep-package-versions.md)) ([release guide](docs/how-to/release.md)). See [`CHANGELOG.md`](CHANGELOG.md) and the compatibility promise in [`docs/design/15-releases-and-compatibility.md`](docs/design/15-releases-and-compatibility.md).
+### Auth and access
 
-## Contributing and security
+| Package | What it provides |
+|---|---|
+| [`auth`](packages/auth/README.md) | Session and API-token guards, OIDC sign-in with authorization code and PKCE, policies |
+| [`access`](packages/access/README.md) | Database-backed roles and permissions with guards, route middleware and `ctx.auth.can` |
+| [`session`](packages/session/README.md) | Server-side session store, secure cookies, id regeneration, flash data |
+| [`activity-log`](packages/activity-log/README.md) | An explicit, human-readable log of business events with causer, subject and properties |
+| [`form-trap`](packages/form-trap/README.md) | Honeypot field and minimum fill time against form spam bots |
 
-- How to contribute: [`CONTRIBUTING.md`](CONTRIBUTING.md).
-- How to report a vulnerability: [`SECURITY.md`](SECURITY.md).
+### Async and realtime
+
+| Package | What it provides |
+|---|---|
+| [`cache`](packages/cache/README.md) | Memory, database and failover stores, cross-process locks |
+| [`page-cache`](packages/page-cache/README.md) | Full-response caching for GET and HEAD routes, per user, with tag invalidation |
+| [`queue`](packages/queue/README.md) | Jobs, retries, a database driver using SKIP LOCKED, a transactional outbox and workers |
+| [`scheduler`](packages/scheduler/README.md) | Cron tasks, overlap protection and one-server locks |
+| [`broadcast`](packages/broadcast/README.md) | Relays SSE and WebSocket messages between instances through a database driver |
+| [`flags`](packages/flags/README.md) | OpenFeature-compatible feature flag evaluation with a database provider |
+
+### Features
+
+| Package | What it provides |
+|---|---|
+| [`mail`](packages/mail/README.md) | Mailables, SMTP over `node:net` and `node:tls`, log and fake transports |
+| [`notifications`](packages/notifications/README.md) | Mail and database channels, optional queueing, a channel registry |
+| [`storage`](packages/storage/README.md) | Local and S3 (SigV4) disks with safe uploads |
+| [`payment`](packages/payment/README.md) | One driver per gateway: Midtrans and Xendit |
+| [`spreadsheet`](packages/spreadsheet/README.md) | Streaming XLSX writer and reader with flat memory use |
+| [`reports`](packages/reports/README.md) | Tracked exports, staged imports with resume and rollback, a filter DSL and the datatable protocol |
+| [`admin`](packages/admin/README.md) | Server-rendered list, show, create, edit and delete screens for ORM models, policy-checked and audited |
+| [`sitemap`](packages/sitemap/README.md) | Sitemap XML from your data, sitemap index and splitting, robots.txt helpers |
+| [`image-optimizer`](packages/image-optimizer/README.md) | Shrinks JPEG, PNG, GIF, WebP and SVG with the optimizer binaries installed on the machine, without a shell |
+| [`inspector`](packages/inspector/README.md) | Records requests, queries, jobs, mail and exceptions in development, behind a gate elsewhere |
+| [`mcp`](packages/mcp/README.md) | An MCP server over stdio exposing app info, routes, schema, config and the last error |
+
+### Views
+
+| Package | What it provides |
+|---|---|
+| [`view`](packages/view/README.md) | The `ViewEngine` contract, the engine registry and `ctx.view` |
+| [`template`](packages/template/README.md) | `.tpl.html` templates compiled to ES modules, no eval |
+| [`lsp`](packages/lsp/README.md) | Template language server: completion, hover, diagnostics and go-to-file |
+| [`vite`](packages/vite/README.md) | `@vite` tags, manifest reader and hashed asset serving |
+| [`inertia`](packages/inertia/README.md) | Inertia protocol v2: `ctx.inertia`, partial reloads, shared props, SSR hook |
+| [`vue`](packages/vue/README.md) | Server-side rendering of Vue components with the state needed for hydration |
+
+## Built for AI gateways
+
+An inference gateway has requirements ordinary web frameworks do not: streams that outlive a fixed timeout, a 200 that can still be taken back, and a proxy per request. Those primitives ship in the framework:
+
+- **`singleFlight(key, fn, { signal })`** in `core` collapses concurrent identical calls into one upstream request and shares the result.
+- **`timeoutMode: 'idle' | 'total'`** in `http`, set per server, group or route, so a long stream stays alive while chunks flow and still gives up on a stalled upstream.
+- **`createBootstrapSseBuffer({ maxFrames, maxBytes })`** in `http` holds the handshake frames of an SSE response before the `200` is committed, so a provider that fails at the first frame can be replaced by the next one.
+- **`proxyUrl` with `http`, `https`, `socks5` and `socks5h`, plus `noProxy` and per-proxy pools** in `http-client`, so traffic can be pinned per provider or per tenant.
+- **`redisStore()` and `valkeyStore()`** in `cache`, with `@factoria-js/broadcast/redis` for pub/sub, so gateway instances share locks, counters and streams.
+
+Development-time support for agents is part of the same idea: `fct docs:mcp` serves the documentation over MCP, the `mcp` package exposes app information to an agent, and `llms.txt` plus `llms/` carry an offline index.
+
+## Quality and conformance
+
+The gates below run in CI: the static checks, the typecheck budget and the unit tests on every push and pull request, and the suites that need real database, search and WebSocket servers in Docker every night and before each release. They are the reason a driver can be replaced without reading its source, and the reason a documented example cannot drift from the code.
+
+| Gate | What it proves |
+|---|---|
+| HTTP driver conformance | One 29-case suite runs against the Node, Fastify and Hono drivers; all three behave identically at the edge |
+| WebSocket conformance | An RFC 6455 server checked with the Autobahn TestSuite: 301 cases. permessage-deflate rows 12.* and 13.* are excluded because compression is not implemented |
+| Database conformance | One suite over SQLite, PostgreSQL and MySQL/MariaDB, plus the MSSQL, Oracle, libSQL and MongoDB drivers |
+| Search conformance | One suite over SQLite FTS5, PostgreSQL, MySQL, Meilisearch, OpenSearch and Typesense |
+| Typecheck budget | A generated 200-route app must typecheck in ≤ 10 s and ≤ 2.5M instantiations; currently ~0.2 s and ~203k |
+| Line coverage | ≥ 85% for `core`, `http`, `database`, `orm` and `spreadsheet` |
+| Licence check | No copyleft dependency enters the tree |
+| Dependency allow-list | Runtime dependencies are approved one by one |
+| Documentation examples | TypeScript blocks in package references and guides are type-checked against the real exports |
+| Test suite | About 3,000 tests across packages and repository scripts |
+
+## Security
+
+Security is implemented in the request path rather than left to each application:
+
+- Raw path traversal and encoded separators are rejected with `400` before routing.
+- Body limits are enforced on streaming and chunked bodies, which fail with `413` and `FCT_E043` instead of exhausting memory.
+- Internal headers (`x-factoria-*`, `x-middleware-subrequest`) are stripped on ingress and on WebSocket upgrade, so they cannot be forged from outside.
+- Redirects are safe by default, and responses carry CSP, `X-Frame-Options`, `Referrer-Policy` and, over TLS, HSTS.
+- `redact()` removes secrets from logs at any depth.
+- The HTTP client and the database connection registry reject SSRF and DNS rebinding.
+- API tokens are hashed with SHA-256 and compared in constant time.
+- Impersonation fails closed, and multi-tenancy fails closed, with PostgreSQL row level security underneath.
+
+## Requirements
+
+- **Node.js 26 LTS, `>= 26.13.0`.** There are no polyfills or compatibility paths for older versions.
+- **pnpm 12** for a project generated by `fct new`. Node 26 no longer bundles Corepack, so install it yourself: `npm i -g pnpm@12`.
+
+The repository itself is a pnpm workspace and pins the runtime in `.node-version`.
+
+## Documentation
+
+- **[Getting started](docs/guide/getting-started.md)** — install, configure and run a project.
+- **[Tutorial: your first app](docs/tutorial/first-app.md)** — build one application end to end.
+- **[How-to guides](docs/how-to/ai-agents.md)** — [AI agents](docs/how-to/ai-agents.md), [API tokens](docs/how-to/api-tokens.md), [database engine](docs/how-to/database-engine.md), [deploy with Docker](docs/how-to/deploy-docker.md), [install and update](docs/how-to/install-and-update.md), [OIDC sign-in](docs/how-to/oidc-sign-in.md), [release](docs/how-to/release.md), [secure a browser app](docs/how-to/secure-browser-app.md).
+- **[Design](docs/design/README.md)** — how the framework is built, one file per subsystem.
+- **[Architecture decisions](docs/adr/README.md)** — every decision with its context and consequences.
+- **Package references** — each package's `README.md` under [`packages/`](packages/).
+- **Offline index** — [`llms.txt`](llms.txt) and `llms/`, for AI agents and `fct docs`.
+
+## Versioning and support
+
+Factoria follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). All packages share one version, released together by Changesets as a single fixed group, so "Factoria 1.0" names one exact set of packages ([ADR 0017](docs/adr/0017-lockstep-package-versions.md), [release guide](docs/how-to/release.md)).
+
+The support window the project targets is 18 months of bug fixes and 2 years of security fixes per major version. Changes are recorded in [`CHANGELOG.md`](CHANGELOG.md).
+
+## Contributing
+
+Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the workflow, commit and documentation style, and the checks a pull request has to pass; the [code of conduct](CODE_OF_CONDUCT.md) applies to every interaction.
+
+The repository is a pnpm workspace: `packages/` holds one directory per package, `docs/` holds the tutorial, guides, design notes and ADRs, `examples/web` and `examples/api` are exactly what `fct new` generates (kept in sync by a test), and `scripts/` holds the CI checks.
+
+## Security reporting
+
+Do not open a public issue for a vulnerability. [`SECURITY.md`](SECURITY.md) lists the supported versions and the private channel to report through.
 
 ## License
 

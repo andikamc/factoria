@@ -6,7 +6,7 @@
 
 ## Context
 
-Internal reporting apps export and import XLSX files of hundreds of thousands of rows with ExcelJS 4.4.0. Its streaming writer never waits for the output (`StreamBuf.write()` is `async` and returns `true`), so memory grows with the row count: 1 118 MB at 230 000 rows × 20 columns, still growing at 600 000 **(tested)**. A pilot service replaced it with its own SpreadsheetML writer: 3.7 s and 172 MB for 230 000 rows, 16.2 s and 171 MB for 1 000 000 **(tested, synthetic cursor)**. Details: [design §20](../design/20-spreadsheet.md), [spreadsheet PRD](../prd/spreadsheet.md).
+Reporting apps export and import XLSX files of hundreds of thousands of rows with ExcelJS 4.4.0. Its streaming writer never waits for the output (`StreamBuf.write()` is `async` and returns `true`), so memory grows with the row count: 1 118 MB at 230 000 rows × 20 columns, still growing at 600 000 **(tested)**. A purpose-built SpreadsheetML writer does far better: 3.7 s and 172 MB for 230 000 rows, 16.2 s and 171 MB for 1 000 000 **(tested, synthetic cursor)**.
 
 `@factoria-js/reports` ships CSV and NDJSON writers and tells apps to bring their own XLSX writer. Its `ExportWriter` is synchronous: `start`, `row` and `end` return bytes. `writeRows` already awaits every write and the file stream's `drain` **(tested)**. An XLSX writer cannot return finished bytes per row: each row goes through deflate and a ZIP container whose central directory is only known at the end.
 

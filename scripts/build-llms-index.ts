@@ -32,6 +32,26 @@ interface DocEntry {
 
 const titleOf = (markdown: string, fallback: string): string => /^#\s+(.+)$/m.exec(markdown)?.[1]?.trim() ?? fallback
 const read = (path: string): string => readFileSync(join(root, path), 'utf8')
+const REPO_BLOB = 'https://github.com/andikamc/factoria/blob/main'
+
+/**
+ * A package README copied into `llms/<dir>.md` sits one folder away from the original, so its relative links
+ * would point at the wrong place. Each one is rewritten to the file's absolute URL in the repository.
+ */
+function absoluteLinks(markdown: string, fromDir: string): string {
+  // Code blocks are left alone: `t[column.type](column.name)` is code, not a link.
+  return markdown
+    .split(/(^```[\s\S]*?^```)/m)
+    .map((part, index) =>
+      index % 2 === 1
+        ? part
+        : part.replace(/\]\(((?!https?:|mailto:|#)[^)\s#]+)(#[^)\s]*)?\)/g, (_match, target: string, hash: string | undefined) => {
+            const resolved = posix.normalize(posix.join(fromDir, target)).replace(/\/$/, '')
+            return `](${REPO_BLOB}/${resolved}${hash ?? ''})`
+          }),
+    )
+    .join('')
+}
 
 function docsUnder(dir: string): DocEntry[] {
   if (!existsSync(join(root, dir))) return []
@@ -61,7 +81,7 @@ export function buildIndex(): Map<string, string> {
     const index = posix.join('packages', dir, 'src', 'index.ts')
     const lines = [`# ${entry.name}`, '', `- **Version**: \`${entry.version}\``, `- **Directory**: \`packages/${dir}\``]
     if (entry.description !== '') lines.push(`- **Description**: ${entry.description}`)
-    if (existsSync(join(root, readme))) lines.push('', '## README', '', read(readme).trim())
+    if (existsSync(join(root, readme))) lines.push('', '## README', '', absoluteLinks(read(readme).trim(), posix.join('packages', dir)))
     if (existsSync(join(root, index))) lines.push('', '## Public entry point', '', `\`${index}\``, '', '```ts', read(index).trim(), '```')
     files.set(entry.doc, `${lines.join('\n')}\n`)
   }

@@ -1,0 +1,47 @@
+name: Bug report
+description: Something in a @factoria-js/* package does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. **Do not report security vulnerabilities here**: use
+        [private vulnerability reporting](../security/advisories/new) instead (see SECURITY.md).
+  - type: input
+    id: package
+    attributes:
+      label: Package and version
+      description: Output of `pnpm list "@factoria-js/*"` for the packages involved.
+      placeholder: "@factoria-js/http 1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: Runtime
+      description: Node.js version, pnpm version and operating system.
+      placeholder: "Node 26.13.0, pnpm 12.16.1, Ubuntu 24.04"
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: The smallest code or repository that shows the problem.
+      render: ts
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the full error, the `FCT_E*` code if there is one, and `fct explain <code>` output.
+      render: text
+    validations:
+      required: true

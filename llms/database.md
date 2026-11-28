@@ -8,15 +8,15 @@
 
 # @factoria-js/database
 
-Connections, a query builder, transactions, a schema builder, and migrations for Factoria ([design §8](../../docs/design/08-database.md) to).
+Connections, a query builder, transactions, a schema builder, and migrations for Factoria ([design §8](https://github.com/andikamc/factoria/blob/main/docs/design/08-database.md) to).
 
 | Engine | Factory | Client library | Notes |
 |---|---|---|---|
 | **SQLite** (default) | `sqlite({ file })` | built-in `node:sqlite` | No server needed. `:memory:` for tests, WAL for files |
-| MySQL (and MariaDB) | `mysql({ url })` | `mysql2` (install in the app) | One name for both servers ([ADR 0012](../../docs/adr/0012-one-name-for-mysql-and-mariadb.md)); conformance on MySQL 8.4 and MariaDB 11.4. No RETURNING, so inserts report `insertId` |
+| MySQL (and MariaDB) | `mysql({ url })` | `mysql2` (install in the app) | One name for both servers ([ADR 0012](https://github.com/andikamc/factoria/blob/main/docs/adr/0012-one-name-for-mysql-and-mariadb.md)); conformance on MySQL 8.4 and MariaDB 11.4. No RETURNING, so inserts report `insertId` |
 | PostgreSQL | `postgres({ url })` | `pg` (install in the app) | `lock_timeout` for migrations, `CONCURRENTLY` indexes |
 
-SQLite is the default engine ([ADR 0011](../../docs/adr/0011-sqlite-default-engine.md)). It needs no server, no container and no client library. MySQL (also for MariaDB servers) and PostgreSQL are full alternatives. Each runs the same 48-case conformance suite on a real engine in CI. A driver is imported the first time its connection runs a query, so an app that only uses SQLite never loads `pg` or `mysql2` **(tested)**.
+SQLite is the default engine ([ADR 0011](https://github.com/andikamc/factoria/blob/main/docs/adr/0011-sqlite-default-engine.md)). It needs no server, no container and no client library. MySQL (also for MariaDB servers) and PostgreSQL are full alternatives. Each runs the same 48-case conformance suite on a real engine in CI. A driver is imported the first time its connection runs a query, so an app that only uses SQLite never loads `pg` or `mysql2` **(tested)**.
 
 ## 1. Configure connections
 
@@ -430,7 +430,7 @@ it('queries a fresh temporary database', async () => {
 })
 ```
 
-`@factoria-js/database/conformance` runs 48 cases over connections, the query builder, pagination, transactions, types, constraints, migrations, streaming, and cancellation. The engines are real: SQLite in memory, `mysql` against MySQL 8.4 and MariaDB 11.4 servers, and PostgreSQL 17, in containers started with the docker CLI ([ADR 0009](../../docs/adr/0009-database-engines-through-docker-cli.md)). Without Docker the engine suites are skipped. With `FCT_REQUIRE_DOCKER=1` they fail instead.
+`@factoria-js/database/conformance` runs 48 cases over connections, the query builder, pagination, transactions, types, constraints, migrations, streaming, and cancellation. The engines are real: SQLite in memory, `mysql` against MySQL 8.4 and MariaDB 11.4 servers, and PostgreSQL 17, in containers started with the docker CLI ([ADR 0009](https://github.com/andikamc/factoria/blob/main/docs/adr/0009-database-engines-through-docker-cli.md)). Without Docker the engine suites are skipped. With `FCT_REQUIRE_DOCKER=1` they fail instead.
 
 <!-- no-test -->
 ```ts

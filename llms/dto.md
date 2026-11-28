@@ -15,7 +15,7 @@ Typed data objects. Each field in a data class is a schema. One data class can b
 - **the response shape.** `toJSON()` drops hidden fields such as `password`.
 - **the front-end type.** `toTypeScript()` writes `export interface …` declarations.
 
-There are no runtime dependencies. Fields are [`@factoria-js/validator`](../validator/README.md) schemas, or any Standard Schema.
+There are no runtime dependencies. Fields are [`@factoria-js/validator`](https://github.com/andikamc/factoria/blob/main/packages/validator/README.md) schemas, or any Standard Schema.
 
 ```ts
 import { defineData } from '@factoria-js/dto'
@@ -44,7 +44,7 @@ export const register = post('/users', { body: UserData }, ({ body, response }) 
 
 ## From a model
 
-`from()` reads only the declared fields, each with a plain property read. It never spreads the input, walks its prototype or calls `toJSON()` on it. That makes it safe to pass an [`@factoria-js/orm`](../orm/README.md) model instance:
+`from()` reads only the declared fields, each with a plain property read. It never spreads the input, walks its prototype or calls `toJSON()` on it. That makes it safe to pass an [`@factoria-js/orm`](https://github.com/andikamc/factoria/blob/main/packages/orm/README.md) model instance:
 
 - **Column attributes** are read as they are, so `Temporal` values reach your schemas unchanged.
 - **A relation** is read only when the data class declares it. Load it with `with()` first.

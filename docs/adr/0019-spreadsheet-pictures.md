@@ -6,14 +6,16 @@
 
 ## Context
 
-`@factoria-js/spreadsheet` 1.6.0 cannot write a picture: its README lists images under "Not included". The pilot service must export reports with a photo in each row, and today it writes a text link where the service it replaces showed a thumbnail. The [pictures PRD](../prd/spreadsheet-images.md) defines the feature as requirements SPR-P01 to SPR-P26 and holds the evidence. This record covers its decisions D1 to D6, the names of the new public types, and one point the PRD leaves open: which component owns the picture files on disk.
+> **Note:** "the PRD" and the requirement ids `SPR-P01`–`SPR-P26` below refer to the requirements document this decision was made against. It is a planning document and is not published in this repository; every requirement the code implements is restated here.
+
+`@factoria-js/spreadsheet` could not write a picture: its README listed images under "Not included". Reports that need a photo in each row could only write a text link where a thumbnail was expected. This record covers the decisions D1 to D6 for adding pictures, the names of the new public types, and which component owns the picture files on disk.
 
 The forces:
 
 - The writer streams. A sheet's ZIP entry is closed when the next sheet starts, long before a slow photo host has answered.
 - Photos come from URLs found in data. Downloads fail, and one failed photo must not lose a report.
 - The licence gate refuses LGPL (`scripts/license-check.ts`), and the PRD records that libvips, which sharp uses, is LGPL. The package cannot resize pixels.
-- The replaced service shows two ways this goes wrong (PRD §1): one engine held every photo in memory, the other rewrote the whole archive after the export and placed no picture above 10 000 photos.
+- Existing engines show two ways this goes wrong (PRD §1): one held every photo in memory, the other rewrote the whole archive after the export and placed no picture above 10 000 photos.
 
 ## Decision
 

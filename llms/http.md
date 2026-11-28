@@ -12,7 +12,7 @@
 
 ## 1. Install
 
-Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, `@factoria-js/http` is a workspace package. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, `@factoria-js/http` is a workspace package. The license is the internal-use license in [`LICENSE`](https://github.com/andikamc/factoria/blob/main/LICENSE).
 
 ## 2. Quick start
 
@@ -186,7 +186,7 @@ const config: ServerConfig = {
 export const plugin = http(config)
 ```
 
-For the Ignition UI instead of this page, add [`@factoria-js/ignition`](../ignition/README.md). An `http:response` filter can replace the page with any other one; `parseStack` and `prefersHtml` (below) are exported for that.
+For the Ignition UI instead of this page, add [`@factoria-js/ignition`](https://github.com/andikamc/factoria/blob/main/packages/ignition/README.md). An `http:response` filter can replace the page with any other one; `parseStack` and `prefersHtml` (below) are exported for that.
 
 ## 9. Security defaults
 

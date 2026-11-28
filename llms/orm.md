@@ -8,7 +8,7 @@
 
 # @factoria-js/orm
 
-Schema-first models for Factoria ([design §8](../../docs/design/08-database.md) to). It is built on `@factoria-js/database` and works on SQLite, PostgreSQL and MySQL **(tested)**.
+Schema-first models for Factoria ([design §8](https://github.com/andikamc/factoria/blob/main/docs/design/08-database.md) to). It is built on `@factoria-js/database` and works on SQLite, PostgreSQL and MySQL **(tested)**.
 
 ## 1. Define models
 
