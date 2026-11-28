@@ -76,7 +76,7 @@ describe('make:plugin command', () => {
     const result = await execFileAsync(process.execPath, ['--test', testFile], { env: childEnv })
     assert.match(result.stdout, /ℹ pass 1/)
     assert.match(result.stdout, /ℹ fail 0/)
-    assert.match(readFileSync(testFile, 'utf8'), /from '@factoria\/testing'/)
+    assert.match(readFileSync(testFile, 'utf8'), /from '@factoria-js\/testing'/)
   })
 
   it('rejects names that are not npm package names, so nothing is written outside --dir', async () => {

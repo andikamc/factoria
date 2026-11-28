@@ -1,11 +1,11 @@
-# @factoria/env-crypt
+# @factoria-js/env-crypt
 
-`fct env:encrypt` and `fct env:decrypt`: keep an encrypted copy of your `.env` in git. The commands are added by a plugin, so `@factoria/console` stays unchanged. No runtime dependencies; encryption is AES-256-GCM from `@factoria/core`.
+`fct env:encrypt` and `fct env:decrypt`: keep an encrypted copy of your `.env` in git. The commands are added by a plugin, so `@factoria-js/console` stays unchanged. No runtime dependencies; encryption is AES-256-GCM from `@factoria-js/core`.
 
 ## Set up
 
 ```ts
-import { envCrypt } from '@factoria/env-crypt'
+import { envCrypt } from '@factoria-js/env-crypt'
 
 export const plugin = envCrypt()
 ```
@@ -38,7 +38,7 @@ The key is read from `FACTORIA_ENV_KEY` (`base64:` followed by 32 random bytes).
 ## From code
 
 ```ts
-import { decryptEnv, encryptEnv, generateEnvKey } from '@factoria/env-crypt'
+import { decryptEnv, encryptEnv, generateEnvKey } from '@factoria-js/env-crypt'
 
 const key = generateEnvKey()
 const original = '# secrets\nDB_PASSWORD="p@ss word"   # prod\n'

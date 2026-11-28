@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 /**
- * The version of every public `@factoria/*` package, read from the workspace manifests in `packagesDir`.
+ * The version of every public `@factoria-js/*` package, read from the workspace manifests in `packagesDir`.
  * Each package has its own version (Changesets without a `fixed` group), so this is a map, not one number.
  */
 export function workspaceVersions(packagesDir: string): Record<string, string> {

@@ -1,5 +1,5 @@
-/** Types of `@factoria/inertia` (Inertia protocol v2). */
-import type { HttpContext } from '@factoria/core'
+/** Types of `@factoria-js/inertia` (Inertia protocol v2). */
+import type { HttpContext } from '@factoria-js/core'
 
 /** The page object sent to the client: first as `data-page`, later as the JSON body. */
 export interface InertiaPage {
@@ -28,7 +28,7 @@ export interface InertiaOptions {
   readonly engine?: string
   /** Id of the root element. Default `app`. */
   readonly id?: string
-  /** The asset version. Default: a hash of the Vite manifest when `@factoria/vite` is installed, else `''`. */
+  /** The asset version. Default: a hash of the Vite manifest when `@factoria-js/vite` is installed, else `''`. */
   readonly version?: string | (() => string | Promise<string>)
   /** Props shared with every page, computed per request. */
   readonly share?: (ctx: HttpContext) => Readonly<Record<string, unknown>> | Promise<Readonly<Record<string, unknown>>>

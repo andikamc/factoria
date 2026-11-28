@@ -1,5 +1,5 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { VerifyInput, WebhookEvent } from './contracts.ts'
 
 const DEFAULT_TOLERANCE_SECONDS = 300

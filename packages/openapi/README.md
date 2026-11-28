@@ -1,13 +1,13 @@
-# @factoria/openapi
+# @factoria-js/openapi
 
 An OpenAPI 3.1 document built from the route schemas you already have, a strict-CSP HTML reference renderer, a typed client generator, and a check that a release does not break clients.
 
 ## 1. Use it
 
 ```ts
-import { createApp } from '@factoria/core'
-import { http } from '@factoria/http'
-import { openapi } from '@factoria/openapi'
+import { createApp } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { openapi } from '@factoria-js/openapi'
 
 export const app = createApp({
   name: 'billing',
@@ -27,17 +27,17 @@ export const app = createApp({
 
 - `/docs` and `/docs/openapi.json` are served only when the app runs in `local`, unless `serveInProduction: true`.
 - Parameters come from `params` and `query` schemas, bodies from `body`, responses from `response`, plus RFC 9457 problem responses (`422` for validation, `default` for errors).
-- Validator schemas are described with `toJsonSchema()` from `@factoria/validator`. Use `.describe(text)` for property descriptions and pass `schemas: { Name: Schema }` in `OpenApiOptions` to emit `$ref`s into `components.schemas`. Custom `refine()` checks and `transform()`s cannot be expressed and are left out.
+- Validator schemas are described with `toJsonSchema()` from `@factoria-js/validator`. Use `.describe(text)` for property descriptions and pass `schemas: { Name: Schema }` in `OpenApiOptions` to emit `$ref`s into `components.schemas`. Custom `refine()` checks and `transform()`s cannot be expressed and are left out.
 
 ## 2. Route metadata, exclusions, and HTML reference
 
 Attach `RouteDocs` under `meta.docs` on any route for summaries, descriptions, tags, per-route `security` overrides, multiple status codes (`201`/`202`/`204`), non-JSON responses (`text/csv`, `application/octet-stream`), `multipart/form-data` request bodies, or per-route deprecation/exclusion. Alias routes (`RouteOptions.aliases`) are skipped by default unless `includeAliases: true`. Use `exclude` with path strings/globs, `RegExp` patterns, or a predicate to omit internal routes.
 
 ```ts
-import { createRouter } from '@factoria/http'
-import { buildOpenApi, renderOpenApiHtml } from '@factoria/openapi'
-import type { RouteDocs } from '@factoria/openapi'
-import { schema } from '@factoria/validator'
+import { createRouter } from '@factoria-js/http'
+import { buildOpenApi, renderOpenApiHtml } from '@factoria-js/openapi'
+import type { RouteDocs } from '@factoria-js/openapi'
+import { schema } from '@factoria-js/validator'
 
 const Invoice = schema.object({ id: schema.string().describe('Invoice id') })
 const router = createRouter()

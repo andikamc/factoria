@@ -11,9 +11,9 @@
  * - Savepoints are `save transaction` / `rollback transaction <name>`; SQL Server has no release.
  * - Cancellation sends a TDS attention (`request.cancel()`); the connection stays in the pool.
  */
-import { FactoriaError } from '@factoria/core'
-import { toInteger } from '@factoria/database'
-import type { ColumnType, ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { toInteger } from '@factoria-js/database'
+import type { ColumnType, ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type * as Mssql from 'mssql'
 import { mssqlDialect } from './dialect.ts'
 

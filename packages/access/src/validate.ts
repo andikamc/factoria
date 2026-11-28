@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { AccessOptions, Names, Subject } from './contracts.ts'
 
 const NAME = /^[A-Za-z0-9_][A-Za-z0-9_.:/-]*$/

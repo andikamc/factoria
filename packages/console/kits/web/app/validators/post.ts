@@ -1,5 +1,5 @@
-import { schema } from '@factoria/validator'
-import type { Infer } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
+import type { Infer } from '@factoria-js/validator'
 
 /**
  * What the post form may send. A field not listed here is dropped, so a request cannot set `id` or

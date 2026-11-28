@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/security",
+  "name": "@factoria-js/security",
   "version": "1.0.0",
   "description": "Factoria security: CSRF guard (Fetch Metadata + tokens), CORS, rate limiting",
   "license": "MIT",
@@ -39,13 +39,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/cache": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

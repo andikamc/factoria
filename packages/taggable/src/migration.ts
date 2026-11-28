@@ -1,6 +1,6 @@
-import type { Migration, SchemaBuilder } from '@factoria/database/contracts'
+import type { Migration, SchemaBuilder } from '@factoria-js/database/contracts'
 
-/** The two tables of `@factoria/taggable`. */
+/** The two tables of `@factoria-js/taggable`. */
 export const TAG_TABLES = Object.freeze({
   /** Tags: `id`, `name`, `slug`, `type` (nullable), `names` (JSON, nullable), `sort_order`, `created_at`; unique on (`slug`, `type`). */
   tags: 'tags',

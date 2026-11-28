@@ -5,7 +5,7 @@
 No decorators (Node 26 cannot run them without a build, see [§14.6](14-lessons-from-other-frameworks.md#146-node-platform-and-web-standards)). Dependencies are taken through `inject()` in a field: explicit and fully typed.
 
 ```ts
-import { inject } from '@factoria/core'
+import { inject } from '@factoria-js/core'
 
 export class UserService {
   private db = inject(Database)
@@ -31,7 +31,7 @@ The container validates the dependency graph at boot:
 - **Captive dependencies** are rejected: a singleton may not hold a transient service that has `dispose()`.
 - Services with `dispose()` or `[Symbol.asyncDispose]` are cleaned up automatically at shutdown, in reverse creation order.
 
-**Command definitions.** `defineCommand()` and its types live in `@factoria/core`, so app code can define commands without depending on the CLI package; `@factoria/console` re-exports them.
+**Command definitions.** `defineCommand()` and its types live in `@factoria-js/core`, so app code can define commands without depending on the CLI package; `@factoria-js/console` re-exports them.
 
 **Process roles.** `createApp({ role })` sets `AppInfo.role` to `'web'` (the default), `'worker'` or `'task'`; background web-process loops can use this to avoid starting in workers and tasks. Queue jobs run inside `container.run()`, so `inject()` works in job handlers; inline workers run only for the `'web'` role.
 

@@ -1,11 +1,11 @@
 <!-- Copied from docs/how-to/ by scripts/sync-guides.ts. Edit the original, then run it. -->
 # How to issue API tokens
 
-The `token` guard of `@factoria/auth` gives each machine client its own token with a list of abilities.
+The `token` guard of `@factoria-js/auth` gives each machine client its own token with a list of abilities.
 
 <!-- no-test -->
 ```ts
-import { auth, ormUserProvider, requireAbility, tokenGuard } from '@factoria/auth'
+import { auth, ormUserProvider, requireAbility, tokenGuard } from '@factoria-js/auth'
 import { User } from './app/models/user.ts'
 
 const api = tokenGuard({ provider: ormUserProvider(User) })

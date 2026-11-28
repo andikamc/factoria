@@ -1,14 +1,14 @@
-# @factoria/page-cache
+# @factoria-js/page-cache
 
-Caches whole responses of `GET` and `HEAD` routes on `@factoria/cache`, so a busy page is rendered once and
+Caches whole responses of `GET` and `HEAD` routes on `@factoria-js/cache`, so a busy page is rendered once and
 replayed from the cache. The cache is **per user**, and anything that could be personal is never stored.
 
-No runtime dependencies beyond `@factoria/cache`. Works on every HTTP driver (node, Fastify, Hono).
+No runtime dependencies beyond `@factoria-js/cache`. Works on every HTTP driver (node, Fastify, Hono).
 
 ```ts
-import { cache, defineCacheConfig, memoryStore } from '@factoria/cache'
-import { http } from '@factoria/http'
-import { pageCache } from '@factoria/page-cache'
+import { cache, defineCacheConfig, memoryStore } from '@factoria-js/cache'
+import { http } from '@factoria-js/http'
+import { pageCache } from '@factoria-js/page-cache'
 
 export const plugins = [
   http(),
@@ -17,11 +17,11 @@ export const plugins = [
 ]
 ```
 
-The plugin requires `@factoria/cache`, binds the `pageCache` service and registers the named middleware
+The plugin requires `@factoria-js/cache`, binds the `pageCache` service and registers the named middleware
 `pageCache`. Put it on the routes to cache. After `auth`, so the page is keyed to the signed-in user:
 
 ```ts
-import { get } from '@factoria/http'
+import { get } from '@factoria-js/http'
 
 export const posts = get('/posts', { use: ['pageCache'] }, () => ({ posts: [] }))
 ```
@@ -35,8 +35,8 @@ came from the cache. A response that was not stored carries neither.
 route option, and what it leaves out comes from the plugin.
 
 ```ts
-import { cachePage } from '@factoria/page-cache'
-import { get } from '@factoria/http'
+import { cachePage } from '@factoria-js/page-cache'
+import { get } from '@factoria-js/http'
 
 export const post = get('/posts/:id', { use: [cachePage({ ttlMs: 5 * 60_000, tags: ['posts'] })] }, (ctx) => ({ id: ctx.params.id }))
 ```
@@ -46,8 +46,8 @@ export const post = get('/posts/:id', { use: [cachePage({ ttlMs: 5 * 60_000, tag
 The `pageCache` service is bound in the container:
 
 ```ts
-import type { Application } from '@factoria/core'
-import type { PageCache } from '@factoria/page-cache'
+import type { Application } from '@factoria-js/core'
+import type { PageCache } from '@factoria-js/page-cache'
 
 export async function afterPostSaved(app: Application) {
   const pages: PageCache = app.container.make('pageCache')
@@ -90,7 +90,7 @@ security headers) are added by the kernel to every response as usual.
 | `enabled`        | `true`            | `false` turns caching off (a route cannot turn it back on).                                          |
 | `ttlMs`          | `3_600_000`       | Lifetime of a stored page. A route's `ttlMs` wins.                                                   |
 | `tags`           | none              | Tags for every page. Route tags are added.                                                           |
-| `store`          | cache default     | Name of the `@factoria/cache` store.                                                                  |
+| `store`          | cache default     | Name of the `@factoria-js/cache` store.                                                                  |
 | `key`            | path + query      | `(ctx) => string` for the method-independent part of the key. The user is always added.             |
 | `shouldCache`    | none              | `(ctx, response) => boolean` last say before a page is stored.                                       |
 | `maxBytes`       | `1_048_576`       | Largest body stored.                                                                                 |
@@ -114,5 +114,5 @@ Invalid options throw `FCT_E024` when the plugin or `cachePage()` is created.
 
 The idea and the shape of this package are inspired by
 [spatie/laravel-responsecache](https://github.com/spatie/laravel-responsecache) by [Spatie](https://spatie.be),
-the response cache for Laravel (MIT licence). `@factoria/page-cache` is a separate implementation written for
+the response cache for Laravel (MIT licence). `@factoria-js/page-cache` is a separate implementation written for
 Factoria: no code was copied.

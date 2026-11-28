@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import type { CacheStore } from '@factoria/cache'
+import type { CacheStore } from '@factoria-js/cache'
 
 /** Key of the generation that `clear()` bumps. */
 export const ALL_GENERATION = 'page-cache:gen:all'

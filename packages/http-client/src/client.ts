@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { RequestBody, FakeResponder, FakeTable, HttpClient, HttpClientOptions, RecordedRequest, RequestOptions, RetryOptions, TransportOptions } from './contracts.ts'
 import { parseProxyUrl, shouldBypassProxy } from './proxy.ts'
 import { assertUserUrlShape, defaultResolver, sanitizeUrl, vetUserUrl } from './ssrf.ts'

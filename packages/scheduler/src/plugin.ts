@@ -1,9 +1,9 @@
-import { definePlugin } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
 import type { Schedule } from './contracts.ts'
 import { createSchedule } from './schedule.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     schedule: Schedule
   }
@@ -45,7 +45,7 @@ interface SchedulerCommand {
 }
 
 const schedulerPlugin = definePlugin<SchedulerConfig>({
-  name: '@factoria/scheduler',
+  name: '@factoria-js/scheduler',
   register({ container, config }) {
     container.singleton('schedule', () => {
       // `cache` is optional: it is only resolved when a task uses onOneServer/withoutOverlapping.
@@ -103,7 +103,7 @@ const schedulerPlugin = definePlugin<SchedulerConfig>({
   },
 })
 
-/** The `@factoria/scheduler` plugin: binds `'schedule'` and adds `schedule:run` and `schedule:list`. */
+/** The `@factoria-js/scheduler` plugin: binds `'schedule'` and adds `schedule:run` and `schedule:list`. */
 export function scheduler(config: SchedulerConfig) {
   return schedulerPlugin(config)
 }

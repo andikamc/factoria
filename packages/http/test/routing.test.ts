@@ -90,7 +90,7 @@ describe('routing', () => {
     const { defineRoutes } = await import('../src/index.ts')
     const file = defineRoutes((router) => router.get('/ping', () => 'pong'))
     const { createHttpKernel } = await import('../src/index.ts')
-    const { createApp } = await import('@factoria/core')
+    const { createApp } = await import('@factoria-js/core')
     const app = createApp({ environment: 'test', processEnv: {}, loggerInstance: (await createTestServer()).logs.logger })
     await app.run()
     const kernel = await createHttpKernel(app, { routes: [() => Promise.resolve({ default: file })] })

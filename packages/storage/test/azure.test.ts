@@ -5,7 +5,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { azure } from '../src/index.ts'
 import type { AzureDiskOptions } from '../src/azure.ts'
 

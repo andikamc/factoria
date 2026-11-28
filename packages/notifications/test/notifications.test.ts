@@ -3,11 +3,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { fake as fakeMail, mail } from '@factoria/mail'
-import { queue } from '@factoria/queue'
-import { createTestApp } from '@factoria/testing'
+import { isFactoriaError } from '@factoria-js/core'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { fake as fakeMail, mail } from '@factoria-js/mail'
+import { queue } from '@factoria-js/queue'
+import { createTestApp } from '@factoria-js/testing'
 import { defineNotification, notifications } from '../src/index.ts'
 import type { Notifiable } from '../src/index.ts'
 
@@ -116,7 +116,7 @@ describe('notifications', () => {
     assert.deepEqual(delivered, [[1, { hello: 'Ada' }]])
   })
 
-  it('queue: true delivers through @factoria/queue, and survives a worker that starts later', async () => {
+  it('queue: true delivers through @factoria-js/queue, and survives a worker that starts later', async () => {
     const transport = fakeMail()
     const queued = defineNotification<User>({
       type: 'invoice.queued',

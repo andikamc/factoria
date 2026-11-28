@@ -1,4 +1,4 @@
-# @factoria/core
+# @factoria-js/core
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/core`
@@ -6,13 +6,13 @@
 
 ## README
 
-# @factoria/core
+# @factoria-js/core
 
-`@factoria/core` provides the application lifecycle and shared runtime primitives: dependency injection, plugins and providers, request context, hooks, validated environment and configuration, logging, cryptography, and framework errors. Its public API is the package entry point (`@factoria/core`). Requires Node.js ≥ 26.13.0 and ESM. The examples below are checked against the public exports and types (**tested**).
+`@factoria-js/core` provides the application lifecycle and shared runtime primitives: dependency injection, plugins and providers, request context, hooks, validated environment and configuration, logging, cryptography, and framework errors. Its public API is the package entry point (`@factoria-js/core`). Requires Node.js ≥ 26.13.0 and ESM. The examples below are checked against the public exports and types (**tested**).
 
 ## 1. Install
 
-Install from the Factoria registry: an app from `fct new` already has `@factoria:registry=https://registry.factoria.id/` in its `.npmrc`, and no token is needed. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is the internal-use license in [`LICENSE`](../../LICENSE).
 
 ## 2. Container and `inject()`
 
@@ -23,7 +23,7 @@ The core services bound by `createApp()` (`LoggerToken`, `ConfigToken`, `HooksTo
 `inject()` is for class field initializers resolved by the container, or code running within `container.run()`. It is not a general constructor-parameter injector.
 
 ```ts
-import { createContainer, inject } from '@factoria/core'
+import { createContainer, inject } from '@factoria-js/core'
 
 class Database {}
 class Users {
@@ -54,7 +54,7 @@ FactoriaError [FCT_E001]: Dependency cycle: A → B → C → A
 `createRequestContext()` creates a context with a request ID, start time, and `locals` map. `runWithContext(context, fn)` runs work inside its asynchronous context; `currentContext()` reads the active context. The HTTP package also supplies `ctx.signal`, which is aborted on disconnect or timeout. Use the context helpers where request-local data must follow asynchronous work rather than storing it in singleton services.
 
 ```ts
-import { createRequestContext, currentContext, runWithContext } from '@factoria/core'
+import { createRequestContext, currentContext, runWithContext } from '@factoria-js/core'
 
 const requestContext = createRequestContext({ requestId: 'req-1' })
 await runWithContext(requestContext, async () => {
@@ -69,7 +69,7 @@ await runWithContext(requestContext, async () => {
 Outside a request context (a queue worker between jobs, a script, a boot hook) `memo` **does not cache**: it just computes, so nothing leaks from one user to the next. A computation that rejects is forgotten, so a later call in the same request tries again.
 
 ```ts
-import { createRequestContext, memo, runWithContext } from '@factoria/core'
+import { createRequestContext, memo, runWithContext } from '@factoria-js/core'
 
 let queries = 0
 const canEdit = (userId: number): Promise<boolean> =>
@@ -91,10 +91,10 @@ console.log(queries) // 3: no context, no caching
 
 ### Actor
 
-`setActor({ id, type?, name? })` records who is acting in the current request (it throws `FCT_E005` outside one); `currentActor()` reads it back, or returns `undefined`. Only `id`, `type` and `name` are kept, as a frozen copy, so the actor stays serializable: `@factoria/queue` stores it with every job dispatched in the request and restores it in the worker, so audit columns stay filled in background jobs. `createRequestContext({ actor })` starts a context with an actor already set.
+`setActor({ id, type?, name? })` records who is acting in the current request (it throws `FCT_E005` outside one); `currentActor()` reads it back, or returns `undefined`. Only `id`, `type` and `name` are kept, as a frozen copy, so the actor stays serializable: `@factoria-js/queue` stores it with every job dispatched in the request and restores it in the worker, so audit columns stay filled in background jobs. `createRequestContext({ actor })` starts a context with an actor already set.
 
 ```ts
-import { createRequestContext, currentActor, runWithContext, setActor } from '@factoria/core'
+import { createRequestContext, currentActor, runWithContext, setActor } from '@factoria-js/core'
 
 await runWithContext(createRequestContext(), async () => {
   setActor({ id: 42, type: 'user', name: 'Ana' })
@@ -108,7 +108,7 @@ console.log(currentActor()) // undefined: no context
 Providers use `defineProvider({ name, register, boot, start, ready, shutdown })`. The application lifecycle is `register → boot → start → ready → shutdown`. Register services during `register`; resolving another binding at that stage is rejected. Shutdown runs in reverse registration order and disposes the container.
 
 ```ts
-import { createApp, defineProvider, InjectionToken } from '@factoria/core'
+import { createApp, defineProvider, InjectionToken } from '@factoria-js/core'
 
 const metricsEnabled = new InjectionToken<boolean>('metrics.enabled')
 const metrics = defineProvider({
@@ -130,7 +130,7 @@ Pass `role` to `createApp({ role })` to declare the process role (`'web'`, `'wor
 
 | Role | In-process loops started | Typical use |
 |---|---|---|
-| `'web'` (default) | HTTP server and web-process loops (e.g. `@factoria/queue`'s `inlineWorker`) | Web / API server |
+| `'web'` (default) | HTTP server and web-process loops (e.g. `@factoria-js/queue`'s `inlineWorker`) | Web / API server |
 | `'worker'` | None (dedicated worker entrypoint runs its own loop, e.g. `runWorker(app)`) | Queue worker (`bin/worker.ts`) |
 | `'task'` | None | One-off CLI commands, migrations, scheduled task runs (`fct schedule:run`), tests |
 
@@ -139,7 +139,7 @@ Pass `role` to `createApp({ role })` to declare the process role (`'web'`, `'wor
 `definePlugin()` creates a plugin factory. Register plugin instances explicitly through `createApp({ plugins: [...] })` or the application configuration. `requires` expresses Factoria API and plugin dependencies. The optional Standard Schema config validates options before `register`; lifecycle hooks receive only the public `PluginContext` (`container`, `hooks`, `extend`, `config`, `logger`, `app`). Do not resolve services during `register`.
 
 ```ts
-import { createApp, definePlugin } from '@factoria/core'
+import { createApp, definePlugin } from '@factoria-js/core'
 
 class AuditLog {
   readonly entries: string[] = []
@@ -170,7 +170,7 @@ await app.shutdown()
 
 <!-- no-test -->
 ```ts
-import { createApp, defineEnv, Env } from '@factoria/core'
+import { createApp, defineEnv, Env } from '@factoria-js/core'
 
 const app = createApp({
   env: defineEnv({ AUDIT: Env.boolean({ default: false }) }),
@@ -215,9 +215,9 @@ Every rule accepts optional `description` (one line) and `group` (a section head
 `defineConfig()` types an application config object. Config files under `config/*.ts` are loaded when `createApp` is given a root directory (unless disabled); inline `config` merges over them. `config(path)` reads the current application’s validated config; augment `Config` to type allowed paths.
 
 ```ts
-import { Env, config, createApp, defineEnv, env } from '@factoria/core'
+import { Env, config, createApp, defineEnv, env } from '@factoria-js/core'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface EnvValues {
     PORT: number
   }
@@ -242,7 +242,7 @@ void name
 `redact(value, extraPaths?, limits?)` returns the same redacted copy for any value. `limits` takes optional `maxDepth` (default 20), `maxArray` (keep the first N items) and `maxString` (cut longer strings to N characters followed by `…`); omitted limits keep the defaults. `redactText(text, { maxLength?, stripQuery?, secrets? })` masks sensitive `key=value` and `key: value` pairs and URL passwords in free text, optionally strips URL query strings (`stripQuery: true`) and masks exact `secrets` strings, and cuts the result to `maxLength` when given.
 
 ```ts
-import { createLogger } from '@factoria/core'
+import { createLogger } from '@factoria-js/core'
 
 const logger = createLogger({ level: 'info', redact: ['user.ssn'] })
 logger.info({ password: 'hidden', user: { ssn: 'hidden' } }, 'Sign-in')
@@ -253,7 +253,7 @@ logger.info({ password: 'hidden', user: { ssn: 'hidden' } }, 'Sign-in')
 `createEncrypter()` uses AES-256-GCM. Keys must be `base64:` followed by 32 random bytes; `purpose` is authenticated with the ciphertext. Decryption may try configured previous keys for rotation. `createHasher()` uses Argon2id and returns PHC strings; verification uses constant-time comparison and `verifyAndRehash()` can produce an updated hash.
 
 ```ts
-import { createEncrypter, createHasher } from '@factoria/core'
+import { createEncrypter, createHasher } from '@factoria-js/core'
 
 const key = `base64:${Buffer.alloc(32, 7).toString('base64')}`
 const encrypter = createEncrypter({ key })
@@ -272,7 +272,7 @@ void valid
 `FactoriaError` carries a stable `FCT_E*` code, status, optional cause and metadata. `isFactoriaError()` narrows framework errors, `explain()` returns the registered code description, `errorFields(error, { stack? })` returns a log-safe `{ name, message, code? }` summary (omitting `stack` unless `{ stack: true }`), and `toProblemDetails()` converts an error into the RFC 9457 Problem Details shape. HTTP responses use `application/problem+json` and omit internal error details unless the error is exposed or debug mode permits it.
 
 ```ts
-import { FactoriaError, toProblemDetails } from '@factoria/core'
+import { FactoriaError, toProblemDetails } from '@factoria-js/core'
 
 const error = new FactoriaError('FCT_E040', 'Record not found')
 const problem = toProblemDetails(error, { requestId: 'req-1' })
@@ -294,7 +294,7 @@ const problem = toProblemDetails(error, { requestId: 'req-1' })
 `containerMemoryBytes()` returns the container memory limit, or total memory when there is none (Node reports `constrainedMemory()` as 0 or above physical memory without a cgroup limit). `memoryLimitBytes()` also caps it by the V8 heap limit, and `availableCpus()` returns the CPUs the process may use. All three read the live values on every call, so a pod resize is picked up. `scaleFromBaseline()` scales a base value by a factor and clamps it to a range. Pass a `MemoryProbe` to any of them to test without the real process.
 
 ```ts
-import { availableCpus, containerMemoryBytes, memoryLimitBytes, scaleFromBaseline } from '@factoria/core'
+import { availableCpus, containerMemoryBytes, memoryLimitBytes, scaleFromBaseline } from '@factoria-js/core'
 
 const concurrency = scaleFromBaseline(4, availableCpus(), 1, 32)
 const rowBudget = Math.floor((memoryLimitBytes() * 0.25) / 4096)
@@ -306,7 +306,7 @@ const limit = containerMemoryBytes()
 `StallWatchdog` aborts its `signal` with `FCT_E138` when `touch()` has not been called for `stallMs`. Pass the signal to the work it guards (a query, an upload, a job); `touch(stage)` records progress and names the step in the error's `meta.stage`. Dispose it when the work ends.
 
 ```ts
-import { StallWatchdog } from '@factoria/core'
+import { StallWatchdog } from '@factoria-js/core'
 
 using dog = new StallWatchdog(30_000)
 const rows = [1, 2, 3]
@@ -325,7 +325,7 @@ for (const row of rows) {
 `mapConcurrent(items, limit, fn, { signal? })` runs `fn(item, index)` with at most `limit` items in flight and resolves with the results in input order. The first failure stops new items, waits for the ones in flight and rejects with that error. An abort stops new items and rejects with `signal.reason` at once. It throws a `RangeError` when `limit` is not a positive integer.
 
 ```ts
-import { mapConcurrent, withTempDir } from '@factoria/core'
+import { mapConcurrent, withTempDir } from '@factoria-js/core'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
@@ -342,11 +342,11 @@ export async function exportAll(ids: readonly number[]): Promise<string[]> {
 
 `sleep(ms, { signal? })` waits `ms` milliseconds and resolves early (never rejecting) if `signal` aborts. `batchAsync(iterable, size)` groups an async or sync iterable into arrays of up to `size` items.
 
-`defineCommand(name, definition)` defines a typed CLI command for plugins (`extend.command(...)`) and apps without requiring `@factoria/console` as a runtime dependency (`@factoria/console` re-exports the same helper and types).
+`defineCommand(name, definition)` defines a typed CLI command for plugins (`extend.command(...)`) and apps without requiring `@factoria-js/console` as a runtime dependency (`@factoria-js/console` re-exports the same helper and types).
 
 ## 12. Reference
 
-Value exports from `@factoria/core`:
+Value exports from `@factoria-js/core`:
 
 | Export | Purpose |
 |---|---|
@@ -422,7 +422,7 @@ Value exports from `@factoria/core`:
 
 ```ts
 /**
- * Public API of `@factoria/core`. Internals (`containerControl`, `withOwner`, `setCurrentEnv`,
+ * Public API of `@factoria-js/core`. Internals (`containerControl`, `withOwner`, `setCurrentEnv`,
  * `setCurrentConfig`, `listExtensions`, `validatePluginConfig`) are not exported.
  */
 export type * from './contracts.ts'

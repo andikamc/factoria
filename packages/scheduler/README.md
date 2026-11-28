@@ -1,4 +1,4 @@
-# @factoria/scheduler
+# @factoria-js/scheduler
 
 Define scheduled tasks in code and run them from one cron entry.
 
@@ -9,8 +9,8 @@ Define scheduled tasks in code and run them from one cron entry.
 ## Define tasks
 
 ```ts
-import { cache, defineCacheConfig, memoryStore } from '@factoria/cache'
-import { scheduler } from '@factoria/scheduler'
+import { cache, defineCacheConfig, memoryStore } from '@factoria-js/cache'
+import { scheduler } from '@factoria-js/scheduler'
 
 export const plugins = [
   cache(defineCacheConfig({ default: 'main', stores: { main: memoryStore() } })),
@@ -52,7 +52,7 @@ fct schedule:list   # name, cron, zone, next run
 ## Parsing and next run
 
 ```ts
-import { nextCronRun, parseCron } from '@factoria/scheduler'
+import { nextCronRun, parseCron } from '@factoria-js/scheduler'
 
 const cron = parseCron('0 9 * * 1-5')
 const next = nextCronRun(cron, Temporal.Now.instant(), 'Europe/Berlin')

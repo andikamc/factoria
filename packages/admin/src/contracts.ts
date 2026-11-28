@@ -1,9 +1,9 @@
 /**
- * Locked public contracts of `@factoria/admin`.
+ * Locked public contracts of `@factoria-js/admin`.
  * Changing an exported type here changes the admin API and needs an ADR.
  */
-import type { Policy } from '@factoria/auth'
-import type { ModelCtor } from '@factoria/orm'
+import type { Policy } from '@factoria-js/auth'
+import type { ModelCtor } from '@factoria-js/orm'
 
 /** The five actions every admin route is checked against before it reads or writes. */
 export type AdminAction = 'viewAny' | 'view' | 'create' | 'update' | 'delete'
@@ -17,7 +17,7 @@ export const MAX_PER_PAGE = 100
 /** Default page size of the list screen. */
 export const DEFAULT_PER_PAGE = 25
 
-/** Optional full-text search, shaped like `searchable(...)` from `@factoria/search`. */
+/** Optional full-text search, shaped like `searchable(...)` from `@factoria-js/search`. */
 export interface AdminSearch {
   /** Returns one page of records whose text matches `text`. */
   search(text: string): { paginate(page: number, perPage: number): Promise<{ readonly data: readonly unknown[]; readonly total: number }> }

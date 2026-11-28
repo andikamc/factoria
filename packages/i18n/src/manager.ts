@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { compileMessage, MessageSyntaxError } from './message.ts'
 import type { DateStyle, I18nConfig, I18nManager, ListStyle, MessageCatalog, MessageValues, NestedCatalog, Translator } from './contracts.ts'
 import { negotiateLocale } from './negotiate.ts'

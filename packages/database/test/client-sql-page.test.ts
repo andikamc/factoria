@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { compareRanges, copyRange, createDialect, deleteCopied, missingKeys, mysqlDialect, pageClientSql, postgresDialect, sqliteDialect } from '../src/index.ts'
 import type { Database, DbValue, Dialect, Row } from '../src/index.ts'
 import { tempSqliteDatabase } from '../src/conformance/temp-sqlite.ts'

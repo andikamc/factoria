@@ -1,6 +1,6 @@
 import { lookup } from 'node:dns/promises'
 import { isIP } from 'node:net'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { HostResolver, ResolvedAddress } from './contracts.ts'
 
 /** Default resolver: every A/AAAA record of the host, via `node:dns/promises`. */

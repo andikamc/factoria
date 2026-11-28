@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/mssql",
+  "name": "@factoria-js/mssql",
   "version": "1.0.0",
   "description": "Factoria database driver for Microsoft SQL Server (tedious via mssql)",
   "license": "MIT",
@@ -34,12 +34,12 @@
     "mssql": "12.8.0"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
     "@types/mssql": "12.3.0"
   },
   "repository": {

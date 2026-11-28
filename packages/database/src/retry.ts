@@ -3,7 +3,7 @@
  * a query that may have reached the server is never sent twice.
  */
 import { setTimeout as sleep } from 'node:timers/promises'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 export interface ConnectRetryOptions {
   /** Total connection attempts, the first one included. Default 5. */

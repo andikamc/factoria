@@ -1,14 +1,14 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
-import { view } from '@factoria/view'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
+import { view } from '@factoria-js/view'
 import { OLD_INPUT_KEY, flashInput, old, session, shareFlash } from '../src/index.ts'
 
 const cookieOf = (setCookie: string | null): string => (setCookie ?? '').split(';')[0] ?? ''
 
 describe('shareFlash option and middleware', () => {
-  it('shares configured flash keys with @factoria/view for the next render only', async () => {
+  it('shares configured flash keys with @factoria-js/view for the next render only', async () => {
     await using app = await createTestApp({
       plugins: [http(), view(), session({ store: 'memory', shareFlash: ['notice', 'errors'] })],
       routes: (router) => {
@@ -43,7 +43,7 @@ describe('shareFlash option and middleware', () => {
     assert.equal(second.fromSession, null)
   })
 
-  it('works cleanly when @factoria/view is not installed and renders via ctx.view.render()', async () => {
+  it('works cleanly when @factoria-js/view is not installed and renders via ctx.view.render()', async () => {
     await using noView = await createTestApp({
       plugins: [http(), session({ store: 'memory', shareFlash: ['notice'] })],
       routes: (router) => {

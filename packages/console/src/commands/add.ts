@@ -1,6 +1,6 @@
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { findConfigFile } from '../project.ts'
 import { builtinRecipes } from '../recipes/builtin.ts'
@@ -11,7 +11,7 @@ export const addCommand = defineCommand('add', {
   description: `Install and configure a package from its recipe (built-in: ${builtinRecipes()
     .map((recipe) => recipe.package)
     .join(', ')})`,
-  args: [{ name: 'name', description: 'Package name or built-in alias, e.g. http or @factoria/http', required: true }],
+  args: [{ name: 'name', description: 'Package name or built-in alias, e.g. http or @factoria-js/http', required: true }],
   flags: {
     yes: { type: 'boolean', short: 'y', description: 'Apply without asking (needed without a TTY)', default: false },
     dryRun: { type: 'boolean', description: 'Print the plan and diff; change nothing', default: false },

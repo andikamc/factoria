@@ -1,4 +1,4 @@
-import type { Database, DbValue } from '@factoria/database'
+import type { Database, DbValue } from '@factoria-js/database'
 import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from './contracts.ts'
 
 /** Words of the query: letters and digits only, so no engine sees query syntax from users. */

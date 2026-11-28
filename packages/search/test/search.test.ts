@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { beforeEach, it } from 'node:test'
-import { Model, col, useDatabase } from '@factoria/orm'
+import { Model, col, useDatabase } from '@factoria-js/orm'
 import { runSearchConformance } from '../src/conformance.ts'
 import { databaseSearchDriver, searchable, terms } from '../src/index.ts'
 import { forEachEngine } from './engines.ts'

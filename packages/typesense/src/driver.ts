@@ -1,5 +1,5 @@
 /**
- * `@factoria/typesense`: a `SearchDriver` that talks to Typesense over HTTP with the
+ * `@factoria-js/typesense`: a `SearchDriver` that talks to Typesense over HTTP with the
  * global `fetch`. No runtime dependencies.
  *
  * Collection layout: one collection per index. Text fields are stored as `t_<field>`, filters as
@@ -7,8 +7,8 @@
  * type prefix), so no stored value can ever contain a backtick, comma or bracket and break out of
  * a `filter_by` expression.
  */
-import { FactoriaError } from '@factoria/core'
-import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from '@factoria/search/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from '@factoria-js/search/contracts'
 
 export interface TypesenseOptions {
   /** Base URL, e.g. `http://127.0.0.1:8108`. */

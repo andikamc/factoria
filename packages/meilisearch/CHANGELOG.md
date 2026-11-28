@@ -1,4 +1,4 @@
-# @factoria/meilisearch
+# @factoria-js/meilisearch
 
 ## 1.0.0
 

@@ -1,4 +1,4 @@
-# @factoria/flags
+# @factoria-js/flags
 
 ## 1.0.0
 

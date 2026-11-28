@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { createRequestContext, runWithContext } from '@factoria/core'
+import { createRequestContext, runWithContext } from '@factoria-js/core'
 import { createDatabaseManager, defineDatabaseConfig, sqlite } from '../src/index.ts'
 import type { DatabaseManager } from '../src/index.ts'
 

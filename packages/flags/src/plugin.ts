@@ -1,10 +1,10 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import { createFlagClient } from './client.ts'
 import type { FlagsConfig } from './contracts.ts'
 import { createDatabaseFlagProvider } from './database-provider.ts'
 
 const flagsPlugin = definePlugin<FlagsConfig | undefined, FlagsConfig>({
-  name: '@factoria/flags',
+  name: '@factoria-js/flags',
   config: {
     '~standard': {
       version: 1,
@@ -22,7 +22,7 @@ const flagsPlugin = definePlugin<FlagsConfig | undefined, FlagsConfig>({
   },
 })
 
-/** The `@factoria/flags` plugin: binds `'flags'`. Without a `provider` it reads the `factoria_feature_flags` table of the `'db'` binding. */
+/** The `@factoria-js/flags` plugin: binds `'flags'`. Without a `provider` it reads the `factoria_feature_flags` table of the `'db'` binding. */
 export function flags(config?: FlagsConfig) {
   return flagsPlugin(config)
 }

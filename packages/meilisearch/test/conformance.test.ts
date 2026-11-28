@@ -1,5 +1,5 @@
 import { after, describe } from 'node:test'
-import { runSearchConformance } from '@factoria/search/conformance'
+import { runSearchConformance } from '@factoria-js/search/conformance'
 import { meilisearch } from '../src/index.ts'
 import { API_KEY, startEngine, unavailable } from './engine.ts'
 import type { Engine } from './engine.ts'

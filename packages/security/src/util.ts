@@ -1,6 +1,6 @@
-import type { HttpContext } from '@factoria/core'
-import type { FactoriaError } from '@factoria/core'
-import type { Middleware } from '@factoria/http'
+import type { HttpContext } from '@factoria-js/core'
+import type { FactoriaError } from '@factoria-js/core'
+import type { Middleware } from '@factoria-js/http'
 
 export type { Middleware }
 

@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
-import type { TestApp } from '@factoria/testing'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
+import type { TestApp } from '@factoria-js/testing'
 import { classifyDevice, hashSessionId, memorySessionStore, session } from '../src/index.ts'
 import type { DeviceLimitOptions, SessionRecord, SessionStore } from '../src/index.ts'
 

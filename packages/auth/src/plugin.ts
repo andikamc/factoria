@@ -1,4 +1,4 @@
-import { FactoriaError, definePlugin } from '@factoria/core'
+import { FactoriaError, definePlugin } from '@factoria-js/core'
 import type { AuthOptions, TokenGuard } from './contracts.ts'
 import { authenticate } from './middleware.ts'
 import { authOf } from './errors.ts'
@@ -16,7 +16,7 @@ import {
 } from './auth-token-command.ts'
 
 const authPlugin = definePlugin<AuthOptions>({
-  name: '@factoria/auth',
+  name: '@factoria-js/auth',
   boot({ container, extend, config, hooks }) {
     if (!Object.hasOwn(config.guards, config.default)) {
       throw new FactoriaError('FCT_E093', `auth: default guard "${config.default}" is not in guards (${Object.keys(config.guards).join(', ')}).`)
@@ -127,8 +127,8 @@ const authPlugin = definePlugin<AuthOptions>({
 })
 
 /**
- * The `@factoria/auth` plugin. Registers the named middleware `auth` (the default guard) and `auth:<guard>`
- * for each guard, plus the lazy `ctx.auth`. The session and OIDC guards need the `@factoria/session` plugin
+ * The `@factoria-js/auth` plugin. Registers the named middleware `auth` (the default guard) and `auth:<guard>`
+ * for each guard, plus the lazy `ctx.auth`. The session and OIDC guards need the `@factoria-js/session` plugin
  * and its middleware before `auth` (`use: ['session', 'auth']`); without it they fail with FCT_E090.
  * A token-only API does not need the session plugin.
  *

@@ -5,9 +5,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { after, before, describe, it, mock } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
-import { createTestApp } from '@factoria/testing'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
+import { createTestApp } from '@factoria-js/testing'
 import {
   cache,
   createCacheManager,

@@ -1,4 +1,4 @@
-import type { RouteEntry, Router } from '@factoria/http'
+import type { RouteEntry, Router } from '@factoria-js/http'
 import { defineCommand } from '../command.ts'
 
 export const routeListCommand = defineCommand('route:list', {
@@ -26,7 +26,7 @@ export const routeListCommand = defineCommand('route:list', {
     }
 
     if (!hasRouter) {
-      output.line('No HTTP router registered (install and configure @factoria/http).')
+      output.line('No HTTP router registered (install and configure @factoria-js/http).')
       return 0
     }
 

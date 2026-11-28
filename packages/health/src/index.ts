@@ -3,8 +3,8 @@
 // container bindings, request types) must be reachable from here. Without it the package builds in the root
 // project but not on its own, and publishing fails.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/database'
-import type {} from '@factoria/http'
+import type {} from '@factoria-js/database'
+import type {} from '@factoria-js/http'
 // oxlint-enable unicorn/require-module-specifiers
 export { checkReadiness, health } from './plugin.ts'
 export { directoryCheck } from './directory-check.ts'

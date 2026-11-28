@@ -1,4 +1,4 @@
-# @factoria/inspector
+# @factoria-js/inspector
 
 ## 1.0.0
 

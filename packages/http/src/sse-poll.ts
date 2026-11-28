@@ -1,5 +1,5 @@
-import type { HttpContext } from '@factoria/core'
-import { FactoriaError } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
+import { FactoriaError } from '@factoria-js/core'
 import { sse } from './sse.ts'
 import type { SseEvent } from './sse.ts'
 

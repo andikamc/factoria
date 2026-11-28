@@ -1,5 +1,5 @@
 import { stripTypeScriptTypes } from 'node:module'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { RecipeImport } from '../contracts.ts'
 
 /**

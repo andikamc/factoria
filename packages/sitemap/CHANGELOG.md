@@ -1,4 +1,4 @@
-# @factoria/sitemap
+# @factoria-js/sitemap
 
 ## 1.0.0
 

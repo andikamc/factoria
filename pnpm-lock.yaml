@@ -169,184 +169,184 @@ importers:
       '@changesets/cli':
         specifier: 3.0.3
         version: 3.0.3
-      '@factoria/access':
+      '@factoria-js/access':
         specifier: workspace:*
         version: link:packages/access
-      '@factoria/activity-log':
+      '@factoria-js/activity-log':
         specifier: workspace:*
         version: link:packages/activity-log
-      '@factoria/admin':
+      '@factoria-js/admin':
         specifier: workspace:*
         version: link:packages/admin
-      '@factoria/auth':
+      '@factoria-js/auth':
         specifier: workspace:*
         version: link:packages/auth
-      '@factoria/broadcast':
+      '@factoria-js/broadcast':
         specifier: workspace:*
         version: link:packages/broadcast
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:packages/cache
-      '@factoria/collect':
+      '@factoria-js/collect':
         specifier: workspace:*
         version: link:packages/collect
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:packages/console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:packages/core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:packages/database
-      '@factoria/dto':
+      '@factoria-js/dto':
         specifier: workspace:*
         version: link:packages/dto
-      '@factoria/env-crypt':
+      '@factoria-js/env-crypt':
         specifier: workspace:*
         version: link:packages/env-crypt
-      '@factoria/fastify':
+      '@factoria-js/fastify':
         specifier: workspace:*
         version: link:packages/fastify
-      '@factoria/flags':
+      '@factoria-js/flags':
         specifier: workspace:*
         version: link:packages/flags
-      '@factoria/form-trap':
+      '@factoria-js/form-trap':
         specifier: workspace:*
         version: link:packages/form-trap
-      '@factoria/graphql':
+      '@factoria-js/graphql':
         specifier: workspace:*
         version: link:packages/graphql
-      '@factoria/grpc':
+      '@factoria-js/grpc':
         specifier: workspace:*
         version: link:packages/grpc
-      '@factoria/health':
+      '@factoria-js/health':
         specifier: workspace:*
         version: link:packages/health
-      '@factoria/hono':
+      '@factoria-js/hono':
         specifier: workspace:*
         version: link:packages/hono
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:packages/http
-      '@factoria/http-client':
+      '@factoria-js/http-client':
         specifier: workspace:*
         version: link:packages/http-client
-      '@factoria/i18n':
+      '@factoria-js/i18n':
         specifier: workspace:*
         version: link:packages/i18n
-      '@factoria/ignition':
+      '@factoria-js/ignition':
         specifier: workspace:*
         version: link:packages/ignition
-      '@factoria/image-optimizer':
+      '@factoria-js/image-optimizer':
         specifier: workspace:*
         version: link:packages/image-optimizer
-      '@factoria/inertia':
+      '@factoria-js/inertia':
         specifier: workspace:*
         version: link:packages/inertia
-      '@factoria/inspector':
+      '@factoria-js/inspector':
         specifier: workspace:*
         version: link:packages/inspector
-      '@factoria/libsql':
+      '@factoria-js/libsql':
         specifier: workspace:*
         version: link:packages/libsql
-      '@factoria/lsp':
+      '@factoria-js/lsp':
         specifier: workspace:*
         version: link:packages/lsp
-      '@factoria/mail':
+      '@factoria-js/mail':
         specifier: workspace:*
         version: link:packages/mail
-      '@factoria/mcp':
+      '@factoria-js/mcp':
         specifier: workspace:*
         version: link:packages/mcp
-      '@factoria/meilisearch':
+      '@factoria-js/meilisearch':
         specifier: workspace:*
         version: link:packages/meilisearch
-      '@factoria/mongodb':
+      '@factoria-js/mongodb':
         specifier: workspace:*
         version: link:packages/mongodb
-      '@factoria/mssql':
+      '@factoria-js/mssql':
         specifier: workspace:*
         version: link:packages/mssql
-      '@factoria/notifications':
+      '@factoria-js/notifications':
         specifier: workspace:*
         version: link:packages/notifications
-      '@factoria/openapi':
+      '@factoria-js/openapi':
         specifier: workspace:*
         version: link:packages/openapi
-      '@factoria/opensearch':
+      '@factoria-js/opensearch':
         specifier: workspace:*
         version: link:packages/opensearch
-      '@factoria/oracle':
+      '@factoria-js/oracle':
         specifier: workspace:*
         version: link:packages/oracle
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:packages/orm
-      '@factoria/page-cache':
+      '@factoria-js/page-cache':
         specifier: workspace:*
         version: link:packages/page-cache
-      '@factoria/payment':
+      '@factoria-js/payment':
         specifier: workspace:*
         version: link:packages/payment
-      '@factoria/queue':
+      '@factoria-js/queue':
         specifier: workspace:*
         version: link:packages/queue
-      '@factoria/reports':
+      '@factoria-js/reports':
         specifier: workspace:*
         version: link:packages/reports
-      '@factoria/scheduler':
+      '@factoria-js/scheduler':
         specifier: workspace:*
         version: link:packages/scheduler
-      '@factoria/search':
+      '@factoria-js/search':
         specifier: workspace:*
         version: link:packages/search
-      '@factoria/security':
+      '@factoria-js/security':
         specifier: workspace:*
         version: link:packages/security
-      '@factoria/sentry':
+      '@factoria-js/sentry':
         specifier: workspace:*
         version: link:packages/sentry
-      '@factoria/session':
+      '@factoria-js/session':
         specifier: workspace:*
         version: link:packages/session
-      '@factoria/sitemap':
+      '@factoria-js/sitemap':
         specifier: workspace:*
         version: link:packages/sitemap
-      '@factoria/spreadsheet':
+      '@factoria-js/spreadsheet':
         specifier: workspace:*
         version: link:packages/spreadsheet
-      '@factoria/storage':
+      '@factoria-js/storage':
         specifier: workspace:*
         version: link:packages/storage
-      '@factoria/taggable':
+      '@factoria-js/taggable':
         specifier: workspace:*
         version: link:packages/taggable
-      '@factoria/template':
+      '@factoria-js/template':
         specifier: workspace:*
         version: link:packages/template
-      '@factoria/tenancy':
+      '@factoria-js/tenancy':
         specifier: workspace:*
         version: link:packages/tenancy
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:packages/testing
-      '@factoria/typesense':
+      '@factoria-js/typesense':
         specifier: workspace:*
         version: link:packages/typesense
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:packages/validator
-      '@factoria/view':
+      '@factoria-js/view':
         specifier: workspace:*
         version: link:packages/view
-      '@factoria/vite':
+      '@factoria-js/vite':
         specifier: workspace:*
         version: link:packages/vite
-      '@factoria/vue':
+      '@factoria-js/vue':
         specifier: workspace:*
         version: link:packages/vue
-      '@factoria/webhooks':
+      '@factoria-js/webhooks':
         specifier: workspace:*
         version: link:packages/webhooks
       '@types/node':
@@ -361,133 +361,133 @@ importers:
 
   packages/access:
     devDependencies:
-      '@factoria/auth':
+      '@factoria-js/auth':
         specifier: workspace:*
         version: link:../auth
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/session':
+      '@factoria-js/session':
         specifier: workspace:*
         version: link:../session
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/activity-log:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/admin:
     devDependencies:
-      '@factoria/auth':
+      '@factoria-js/auth':
         specifier: workspace:*
         version: link:../auth
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/security':
+      '@factoria-js/security':
         specifier: workspace:*
         version: link:../security
-      '@factoria/session':
+      '@factoria-js/session':
         specifier: workspace:*
         version: link:../session
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/auth:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/session':
+      '@factoria-js/session':
         specifier: workspace:*
         version: link:../session
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/broadcast:
     devDependencies:
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/cache:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/collect:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
 
   packages/console:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
@@ -495,13 +495,13 @@ importers:
 
   packages/database:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
       '@types/pg':
@@ -519,49 +519,49 @@ importers:
 
   packages/dto:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
 
   packages/env-crypt:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/fastify:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
       fastify:
@@ -570,31 +570,31 @@ importers:
 
   packages/flags:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/form-trap:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/template':
+      '@factoria-js/template':
         specifier: workspace:*
         version: link:../template
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/view':
+      '@factoria-js/view':
         specifier: workspace:*
         version: link:../view
 
@@ -604,16 +604,16 @@ importers:
         specifier: 16.14.2
         version: 16.14.2
     devDependencies:
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
@@ -629,43 +629,43 @@ importers:
         specifier: 2.3.0
         version: 2.3.0(@bufbuild/protobuf@2.17.0)(@connectrpc/connect@2.3.0(@bufbuild/protobuf@2.17.0))
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/health:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/hono:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
       '@hono/node-server':
@@ -677,13 +677,13 @@ importers:
 
   packages/http:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
       fast-check:
@@ -692,79 +692,79 @@ importers:
 
   packages/http-client:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/i18n:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/ignition:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/image-optimizer:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/inertia:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/template':
+      '@factoria-js/template':
         specifier: workspace:*
         version: link:../template
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/view':
+      '@factoria-js/view':
         specifier: workspace:*
         version: link:../view
 
   packages/inspector:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
@@ -774,52 +774,52 @@ importers:
         specifier: 0.17.4
         version: 0.17.4
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
 
   packages/lsp:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/template':
+      '@factoria-js/template':
         specifier: workspace:*
         version: link:../template
 
   packages/mail:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/mcp:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
 
   packages/meilisearch:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/search':
+      '@factoria-js/search':
         specifier: workspace:*
         version: link:../search
 
@@ -829,7 +829,7 @@ importers:
         specifier: 7.9.1
         version: 7.9.1
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
 
@@ -839,10 +839,10 @@ importers:
         specifier: 12.8.0
         version: 12.8.0
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
       '@types/mssql':
@@ -851,46 +851,46 @@ importers:
 
   packages/notifications:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/mail':
+      '@factoria-js/mail':
         specifier: workspace:*
         version: link:../mail
-      '@factoria/queue':
+      '@factoria-js/queue':
         specifier: workspace:*
         version: link:../queue
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/openapi:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
 
   packages/opensearch:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/search':
+      '@factoria-js/search':
         specifier: workspace:*
         version: link:../search
 
@@ -900,10 +900,10 @@ importers:
         specifier: 26.0.0
         version: 26.0.0
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
       '@types/oracledb':
@@ -912,100 +912,100 @@ importers:
 
   packages/orm:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
 
   packages/page-cache:
     devDependencies:
-      '@factoria/auth':
+      '@factoria-js/auth':
         specifier: workspace:*
         version: link:../auth
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/payment:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http-client':
+      '@factoria-js/http-client':
         specifier: workspace:*
         version: link:../http-client
-      '@factoria/webhooks':
+      '@factoria-js/webhooks':
         specifier: workspace:*
         version: link:../webhooks
 
   packages/queue:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/reports:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/queue':
+      '@factoria-js/queue':
         specifier: workspace:*
         version: link:../queue
-      '@factoria/storage':
+      '@factoria-js/storage':
         specifier: workspace:*
         version: link:../storage
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
 
   packages/scheduler:
     devDependencies:
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
       fast-check:
@@ -1014,46 +1014,46 @@ importers:
 
   packages/search:
     devDependencies:
-      '@factoria/console':
+      '@factoria-js/console':
         specifier: workspace:*
         version: link:../console
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/security:
     devDependencies:
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/sentry:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
       '@sentry/node':
@@ -1062,52 +1062,52 @@ importers:
 
   packages/session:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/sitemap:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/spreadsheet:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/queue':
+      '@factoria-js/queue':
         specifier: workspace:*
         version: link:../queue
-      '@factoria/reports':
+      '@factoria-js/reports':
         specifier: workspace:*
         version: link:../reports
-      '@factoria/storage':
+      '@factoria-js/storage':
         specifier: workspace:*
         version: link:../storage
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
       fast-check:
@@ -1116,46 +1116,46 @@ importers:
 
   packages/storage:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/taggable:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/template:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/security':
+      '@factoria-js/security':
         specifier: workspace:*
         version: link:../security
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/view':
+      '@factoria-js/view':
         specifier: workspace:*
         version: link:../view
       fast-check:
@@ -1164,97 +1164,97 @@ importers:
 
   packages/tenancy:
     devDependencies:
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/orm':
+      '@factoria-js/orm':
         specifier: workspace:*
         version: link:../orm
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/testing:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/validator':
+      '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
 
   packages/typesense:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/search':
+      '@factoria-js/search':
         specifier: workspace:*
         version: link:../search
 
   packages/validator:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
 
   packages/view:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 
   packages/vite:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/template':
+      '@factoria-js/template':
         specifier: workspace:*
         version: link:../template
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/view':
+      '@factoria-js/view':
         specifier: workspace:*
         version: link:../view
 
   packages/vue:
     devDependencies:
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
-      '@factoria/view':
+      '@factoria-js/view':
         specifier: workspace:*
         version: link:../view
-      '@factoria/vite':
+      '@factoria-js/vite':
         specifier: workspace:*
         version: link:../vite
       '@vue/server-renderer':
@@ -1269,22 +1269,22 @@ importers:
 
   packages/webhooks:
     devDependencies:
-      '@factoria/cache':
+      '@factoria-js/cache':
         specifier: workspace:*
         version: link:../cache
-      '@factoria/core':
+      '@factoria-js/core':
         specifier: workspace:*
         version: link:../core
-      '@factoria/database':
+      '@factoria-js/database':
         specifier: workspace:*
         version: link:../database
-      '@factoria/http':
+      '@factoria-js/http':
         specifier: workspace:*
         version: link:../http
-      '@factoria/http-client':
+      '@factoria-js/http-client':
         specifier: workspace:*
         version: link:../http-client
-      '@factoria/testing':
+      '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
 

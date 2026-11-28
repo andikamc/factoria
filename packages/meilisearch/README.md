@@ -1,12 +1,12 @@
-# @factoria/meilisearch
+# @factoria-js/meilisearch
 
-A [Meilisearch](https://www.meilisearch.com) driver for `@factoria/search`. It talks to Meilisearch over its REST API with the global `fetch`, so it has no runtime dependencies. It passes the `@factoria/search` conformance suite against a real Meilisearch container.
+A [Meilisearch](https://www.meilisearch.com) driver for `@factoria-js/search`. It talks to Meilisearch over its REST API with the global `fetch`, so it has no runtime dependencies. It passes the `@factoria-js/search` conformance suite against a real Meilisearch container.
 
 ## Use it
 
 ```ts
-import { meilisearch } from '@factoria/meilisearch'
-import type { SearchIndexDefinition } from '@factoria/search/contracts'
+import { meilisearch } from '@factoria-js/meilisearch'
+import type { SearchIndexDefinition } from '@factoria-js/search/contracts'
 
 const driver = meilisearch({ host: 'http://127.0.0.1:7700', apiKey: process.env['MEILI_MASTER_KEY'] })
 
@@ -24,7 +24,7 @@ export async function demo(): Promise<readonly string[]> {
 }
 ```
 
-Pass the driver wherever `@factoria/search` takes one (see that package for `searchable()`).
+Pass the driver wherever `@factoria-js/search` takes one (see that package for `searchable()`).
 
 | Option | Meaning |
 |---|---|

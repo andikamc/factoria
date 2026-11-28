@@ -1,7 +1,7 @@
-import type { StandardSchemaV1 } from '@factoria/core'
-import { describeRoutes } from '@factoria/http'
-import type { RouteDescription, Router } from '@factoria/http'
-import { isOptional, toJsonSchema } from '@factoria/validator'
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import { describeRoutes } from '@factoria-js/http'
+import type { RouteDescription, Router } from '@factoria-js/http'
+import { isOptional, toJsonSchema } from '@factoria-js/validator'
 import type {
   OpenApiDocument,
   OpenApiOperation,

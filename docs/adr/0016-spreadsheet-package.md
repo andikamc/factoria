@@ -8,15 +8,15 @@
 
 Internal reporting apps export and import XLSX files of hundreds of thousands of rows with ExcelJS 4.4.0. Its streaming writer never waits for the output (`StreamBuf.write()` is `async` and returns `true`), so memory grows with the row count: 1 118 MB at 230 000 rows × 20 columns, still growing at 600 000 **(tested)**. A pilot service replaced it with its own SpreadsheetML writer: 3.7 s and 172 MB for 230 000 rows, 16.2 s and 171 MB for 1 000 000 **(tested, synthetic cursor)**. Details: [design §20](../design/20-spreadsheet.md), [spreadsheet PRD](../prd/spreadsheet.md).
 
-`@factoria/reports` ships CSV and NDJSON writers and tells apps to bring their own XLSX writer. Its `ExportWriter` is synchronous: `start`, `row` and `end` return bytes. `writeRows` already awaits every write and the file stream's `drain` **(tested)**. An XLSX writer cannot return finished bytes per row: each row goes through deflate and a ZIP container whose central directory is only known at the end.
+`@factoria-js/reports` ships CSV and NDJSON writers and tells apps to bring their own XLSX writer. Its `ExportWriter` is synchronous: `start`, `row` and `end` return bytes. `writeRows` already awaits every write and the file stream's `drain` **(tested)**. An XLSX writer cannot return finished bytes per row: each row goes through deflate and a ZIP container whose central directory is only known at the end.
 
 Four questions were open: the package name, which package depends on which, whether to keep `yazl`/`yauzl`, and how much of ExcelJS's in-memory document model to copy.
 
 ## Decision
 
-1. **Name.** We will publish the package as `@factoria/spreadsheet`, a functional name as [§3](../design/03-component-names.md) and [ADR 0004](0004-plain-names-and-fct-cli.md) require. It covers XLSX now and leaves room for other tabular formats.
+1. **Name.** We will publish the package as `@factoria-js/spreadsheet`, a functional name as [§3](../design/03-component-names.md) and [ADR 0004](0004-plain-names-and-fct-cli.md) require. It covers XLSX now and leaves room for other tabular formats.
 
-2. **Dependency direction.** `@factoria/reports` will **not** depend on `@factoria/spreadsheet`. `reports` owns the writer contract; `spreadsheet` implements it. `spreadsheet` declares `@factoria/reports` as an **optional** peer dependency and imports it only from the `@factoria/spreadsheet/reports` subpath, which exports `xlsxWriter()` and `xlsxRows()`. An app that only writes workbooks installs `spreadsheet` alone; an app with tracked exports installs both and passes `format: xlsxWriter()`.
+2. **Dependency direction.** `@factoria-js/reports` will **not** depend on `@factoria-js/spreadsheet`. `reports` owns the writer contract; `spreadsheet` implements it. `spreadsheet` declares `@factoria-js/reports` as an **optional** peer dependency and imports it only from the `@factoria-js/spreadsheet/reports` subpath, which exports `xlsxWriter()` and `xlsxRows()`. An app that only writes workbooks installs `spreadsheet` alone; an app with tracked exports installs both and passes `format: xlsxWriter()`.
 
 3. **Asynchronous writer.** We will add an optional asynchronous form to `ExportWriter`:
 

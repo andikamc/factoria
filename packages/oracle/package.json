@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/oracle",
+  "name": "@factoria-js/oracle",
   "version": "1.0.0",
   "description": "Factoria database driver for Oracle Database (node-oracledb thin mode)",
   "license": "MIT",
@@ -34,12 +34,12 @@
     "oracledb": "26.0.0"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
     "@types/oracledb": "26.0.1"
   },
   "repository": {

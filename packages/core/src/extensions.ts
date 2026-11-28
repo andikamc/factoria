@@ -12,7 +12,7 @@ const stores = new WeakMap<ExtensionRegistry, StoredEntry[]>()
  * Creates the registry behind `extend.*`.
  *
  * `bind(owner)` returns a `Proxy` rather than an object with one method per point. Extension
- * points are open: packages add their own through `declare module '@factoria/core'`, so core
+ * points are open: packages add their own through `declare module '@factoria-js/core'`, so core
  * cannot list them at runtime, and any `extend.<point>(...)` call must be accepted.
  */
 export function createExtensionRegistry(): ExtensionRegistry {

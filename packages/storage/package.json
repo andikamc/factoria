@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/storage",
+  "name": "@factoria-js/storage",
   "version": "1.0.0",
   "description": "Factoria storage: local and S3 (SigV4) disks and safe uploads",
   "license": "MIT",
@@ -47,20 +47,20 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "peerDependenciesMeta": {
-    "@factoria/database": {
+    "@factoria-js/database": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

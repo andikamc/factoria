@@ -1,4 +1,4 @@
-import type { Router } from '@factoria/http'
+import type { Router } from '@factoria-js/http'
 import type { SitemapEntry, SitemapFromRoutesOptions } from './contracts.ts'
 import { parseHttpUrl } from './xml.ts'
 

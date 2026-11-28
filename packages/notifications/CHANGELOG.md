@@ -1,4 +1,4 @@
-# @factoria/notifications
+# @factoria-js/notifications
 
 ## 1.0.0
 

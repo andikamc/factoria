@@ -1,7 +1,7 @@
-import { FactoriaError } from '@factoria/core'
-import type { Job, Queue } from '@factoria/queue/contracts'
-import { defineJob } from '@factoria/queue'
-import type { Mailer } from '@factoria/mail/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { Job, Queue } from '@factoria-js/queue/contracts'
+import { defineJob } from '@factoria-js/queue'
+import type { Mailer } from '@factoria-js/mail/contracts'
 import type { Notifiable, Notification, NotificationChannel, Notifications } from './contracts.ts'
 import type { DatabaseInbox } from './inbox.ts'
 

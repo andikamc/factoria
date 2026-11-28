@@ -1,5 +1,5 @@
 /**
- * `@factoria/opensearch`: a `SearchDriver` that talks to OpenSearch over HTTP with the
+ * `@factoria-js/opensearch`: a `SearchDriver` that talks to OpenSearch over HTTP with the
  * global `fetch`. No runtime dependencies.
  *
  * Document layout: `{ fields: { <field>: text }, filters: { <filter>: value } }` with the record
@@ -7,8 +7,8 @@
  * Every write uses `refresh=wait_for`, so a document is searchable as soon as the call returns.
  * One primary shard keeps relevance scores comparable (no per-shard IDF skew).
  */
-import { FactoriaError } from '@factoria/core'
-import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from '@factoria/search/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from '@factoria-js/search/contracts'
 
 export interface OpenSearchOptions {
   /** Node URL, e.g. `http://127.0.0.1:9200`. */

@@ -1,4 +1,4 @@
-import { ERROR_CODES, FactoriaError, explain } from '@factoria/core'
+import { ERROR_CODES, FactoriaError, explain } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 
 function levenshtein(a: string, b: string): number {

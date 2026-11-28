@@ -1,5 +1,5 @@
 /** Built-in streaming export writers: CSV (RFC 4180, formula-injection guard), NDJSON, and part splitting. */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ExportColumn, ExportWriter } from './contracts.ts'
 import { serialize } from './util.ts'
 

@@ -151,8 +151,8 @@ describe('load order and dependency checks', () => {
   })
 
   it('missing plugin → FCT_E020 starting with [name]', () => {
-    const plugin = noop('@acme/audit', { requires: { plugins: ['@factoria/database'] } })()
-    assert.throws(() => order([plugin]), { code: 'FCT_E020', message: /^\[@acme\/audit\] .*@factoria\/database/ })
+    const plugin = noop('@acme/audit', { requires: { plugins: ['@factoria-js/database'] } })()
+    assert.throws(() => order([plugin]), { code: 'FCT_E020', message: /^\[@acme\/audit\] .*@factoria-js\/database/ })
   })
 
   it('cycle → FCT_E021 with the path', () => {

@@ -21,7 +21,7 @@ let manager: MongoManager
 
 const users = () => manager.model(Users)
 
-describe('@factoria/mongodb', async () => {
+describe('@factoria-js/mongodb', async () => {
   before(async () => {
     const result = await startMongo()
     if ('skip' in result) {

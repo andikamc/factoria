@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/i18n",
+  "name": "@factoria-js/i18n",
   "version": "1.0.0",
   "description": "Factoria i18n: Intl formatting, locale negotiation and MessageFormat 2 translations",
   "license": "MIT",
@@ -39,13 +39,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

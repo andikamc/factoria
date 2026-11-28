@@ -1,4 +1,4 @@
-# @factoria/mail
+# @factoria-js/mail
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/mail`
@@ -6,14 +6,14 @@
 
 ## README
 
-# @factoria/mail
+# @factoria-js/mail
 
 Send mail through SMTP (written on `node:net` / `node:tls`, no dependencies), a log transport, or a fake for tests. Every failure is FCT_E103.
 
 ## Send
 
 ```ts
-import { defineMail, mail, smtp } from '@factoria/mail'
+import { defineMail, mail, smtp } from '@factoria-js/mail'
 
 export const welcome = defineMail<{ name: string; email: string }>((user) => ({
   to: { name: user.name, address: user.email },
@@ -44,7 +44,7 @@ SMTP: EHLO, STARTTLS (or implicit TLS with `secure: true`), AUTH PLAIN then LOGI
 ## Test without a network
 
 ```ts
-import { createMailer, fake } from '@factoria/mail'
+import { createMailer, fake } from '@factoria-js/mail'
 
 const transport = fake()
 const mailer = createMailer({ transport, from: 'noreply@factoria.id' })
@@ -63,7 +63,7 @@ transport.assertNotSent((message) => message.subject === 'Other')
 
 ```ts
 /**
- * Public API of `@factoria/mail`: mailables, an SMTP transport on `node:net`/`node:tls`,
+ * Public API of `@factoria-js/mail`: mailables, an SMTP transport on `node:net`/`node:tls`,
  * a log transport and a fake with assertions.
  */
 export type * from './contracts.ts'

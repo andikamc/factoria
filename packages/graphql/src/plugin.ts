@@ -1,12 +1,12 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { GraphqlOptions } from './contracts.ts'
 import { graphiqlPage } from './graphiql.ts'
 import { createGraphqlHandler } from './handler.ts'
 import { resolveRateCounter } from './rate-limit.ts'
 
 const graphqlPlugin = definePlugin<GraphqlOptions>({
-  name: '@factoria/graphql',
-  requires: { plugins: ['@factoria/http'] },
+  name: '@factoria-js/graphql',
+  requires: { plugins: ['@factoria-js/http'] },
   boot({ app, config, extend, container }) {
     const path = config.path ?? '/graphql'
     // Introspection and the GraphiQL page exist only in local development.
@@ -25,7 +25,7 @@ const graphqlPlugin = definePlugin<GraphqlOptions>({
 })
 
 /**
- * The `@factoria/graphql` plugin: serves `POST {path}` with depth, count and cost limits that run
+ * The `@factoria-js/graphql` plugin: serves `POST {path}` with depth, count and cost limits that run
  * before execution, per-object-type rate limits, and batching refused for sensitive operations.
  * Introspection and GraphiQL are available only when `app.env === 'local'`.
  */

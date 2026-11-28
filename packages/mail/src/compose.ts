@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ComposeOptions, ComposedMail, MailAddress, MailEncoding, MailMessage } from './contracts.ts'
 
 const CRLF = '\r\n'

@@ -4,10 +4,10 @@
  */
 import { strict as assert } from 'node:assert'
 import { beforeEach, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import type { DatabaseManager, QueryBuilder } from '@factoria/database'
-import { Model, col, useDatabase } from '@factoria/orm'
-import { schema } from '@factoria/validator'
+import { isFactoriaError } from '@factoria-js/core'
+import type { DatabaseManager, QueryBuilder } from '@factoria-js/database'
+import { Model, col, useDatabase } from '@factoria-js/orm'
+import { schema } from '@factoria-js/validator'
 import { applyFilters, createImports, datatable, defineDataset, defineFilters, defineImport, toKpi, toSeries, widgetQuery } from '../src/index.ts'
 import { Customer, Order, Product, resetSchema, seed } from './fixtures.ts'
 

@@ -1,4 +1,4 @@
-import { createApp, isFactoriaError } from '@factoria/core'
+import { createApp, isFactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { loadProject } from '../project.ts'
 

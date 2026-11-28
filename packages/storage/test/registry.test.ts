@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { after, before, describe, it } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
 import { defineFileRegistry, fileRegistryChecksumIndexMigration, fileRegistryMigration } from '../src/registry.ts'
 
 let db: DatabaseManager

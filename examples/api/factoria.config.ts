@@ -1,10 +1,10 @@
-import { defineConfig } from '@factoria/core'
-import { database, sqlite } from '@factoria/database'
-import { health } from '@factoria/health'
-import { http } from '@factoria/http'
-import { orm } from '@factoria/orm'
-// OIDC sign-in: add `@factoria/auth` (see its README) and uncomment the auth() entry below.
-// import { auth } from '@factoria/auth'
+import { defineConfig } from '@factoria-js/core'
+import { database, sqlite } from '@factoria-js/database'
+import { health } from '@factoria-js/health'
+import { http } from '@factoria-js/http'
+import { orm } from '@factoria-js/orm'
+// OIDC sign-in: add `@factoria-js/auth` (see its README) and uncomment the auth() entry below.
+// import { auth } from '@factoria-js/auth'
 
 // Configuration is read from the environment at run time, never baked into `fct build` output.
 export default defineConfig({
@@ -21,6 +21,6 @@ export default defineConfig({
     }),
     orm(),
     health(),
-    // auth({ /* issuer, clientId, … — see the @factoria/auth documentation */ }),
+    // auth({ /* issuer, clientId, … — see the @factoria-js/auth documentation */ }),
   ],
 })

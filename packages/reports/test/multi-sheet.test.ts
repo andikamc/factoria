@@ -7,13 +7,13 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager, Row } from '@factoria/database'
-import { createQueue } from '@factoria/queue'
-import { local } from '@factoria/storage'
-import type { LocalDisk } from '@factoria/storage'
-import { schema } from '@factoria/validator'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, Row } from '@factoria-js/database'
+import { createQueue } from '@factoria-js/queue'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk } from '@factoria-js/storage'
+import { schema } from '@factoria-js/validator'
 import { createExports, defineExport } from '../src/index.ts'
 import type { ExportWriter } from '../src/index.ts'
 import { resetSchema, seed } from './fixtures.ts'
@@ -48,7 +48,7 @@ function recordingSinkWriter(log: string[]): ExportWriter {
   }
 }
 
-describe('@factoria/reports multi-sheet exports and error codes [sqlite]', () => {
+describe('@factoria-js/reports multi-sheet exports and error codes [sqlite]', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk

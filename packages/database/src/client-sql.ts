@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { Database, DbValue, Dialect, Row } from './contracts.ts'
 import { sqliteDialect } from './dialects/sqlite.ts'
 

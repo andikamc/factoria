@@ -1,7 +1,7 @@
 {
-  "name": "@factoria/payment",
+  "name": "@factoria-js/payment",
   "version": "1.0.0",
-  "description": "Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria/webhooks and @factoria/http-client",
+  "description": "Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria-js/webhooks and @factoria-js/http-client",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -39,14 +39,14 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http-client": "workspace:^",
-    "@factoria/webhooks": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http-client": "workspace:^",
+    "@factoria-js/webhooks": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http-client": "workspace:*",
-    "@factoria/webhooks": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http-client": "workspace:*",
+    "@factoria-js/webhooks": "workspace:*"
   },
   "repository": {
     "type": "git",

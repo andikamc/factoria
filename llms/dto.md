@@ -1,4 +1,4 @@
-# @factoria/dto
+# @factoria-js/dto
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/dto`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/dto
+# @factoria-js/dto
 
 Typed data objects. Each field in a data class is a schema. One data class can be all of these:
 
@@ -15,13 +15,13 @@ Typed data objects. Each field in a data class is a schema. One data class can b
 - **the response shape.** `toJSON()` drops hidden fields such as `password`.
 - **the front-end type.** `toTypeScript()` writes `export interface …` declarations.
 
-There are no runtime dependencies. Fields are [`@factoria/validator`](../validator/README.md) schemas, or any Standard Schema.
+There are no runtime dependencies. Fields are [`@factoria-js/validator`](../validator/README.md) schemas, or any Standard Schema.
 
 ```ts
-import { defineData } from '@factoria/dto'
-import type { DataOf } from '@factoria/dto'
-import { post } from '@factoria/http'
-import { schema } from '@factoria/validator'
+import { defineData } from '@factoria-js/dto'
+import type { DataOf } from '@factoria-js/dto'
+import { post } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
 
 export const AddressData = defineData('Address', { city: schema.string(), zip: schema.string().optional() })
 
@@ -44,7 +44,7 @@ export const register = post('/users', { body: UserData }, ({ body, response }) 
 
 ## From a model
 
-`from()` reads only the declared fields, each with a plain property read. It never spreads the input, walks its prototype or calls `toJSON()` on it. That makes it safe to pass an [`@factoria/orm`](../orm/README.md) model instance:
+`from()` reads only the declared fields, each with a plain property read. It never spreads the input, walks its prototype or calls `toJSON()` on it. That makes it safe to pass an [`@factoria-js/orm`](../orm/README.md) model instance:
 
 - **Column attributes** are read as they are, so `Temporal` values reach your schemas unchanged.
 - **A relation** is read only when the data class declares it. Load it with `with()` first.
@@ -80,13 +80,13 @@ return AuthorData.toJSON(value) // the password is not in the output
 
 ## Limits
 
-- Field schemas must validate synchronously. Every `@factoria/validator` schema does. An async schema throws a `TypeError`.
+- Field schemas must validate synchronously. Every `@factoria-js/validator` schema does. An async schema throws a `TypeError`.
 - `toTypeScript()` describes the input JSON. `refine()` and `transform()` cannot be expressed. A schema from another vendor becomes `unknown`.
 - There are no lazy or computed properties. Compute them in the handler.
 
 ## Credit
 
-The idea and the shape of this package are inspired by [spatie/laravel-data](https://github.com/spatie/laravel-data) by [Spatie](https://spatie.be), the data-object package for Laravel (MIT licence). `@factoria/dto` is a separate implementation written for Factoria and TypeScript. No code was copied.
+The idea and the shape of this package are inspired by [spatie/laravel-data](https://github.com/spatie/laravel-data) by [Spatie](https://spatie.be), the data-object package for Laravel (MIT licence). `@factoria-js/dto` is a separate implementation written for Factoria and TypeScript. No code was copied.
 
 ## Public entry point
 
@@ -94,7 +94,7 @@ The idea and the shape of this package are inspired by [spatie/laravel-data](htt
 
 ```ts
 /**
- * Public API of `@factoria/dto`: typed data objects that validate input, map names, hide fields and emit
+ * Public API of `@factoria-js/dto`: typed data objects that validate input, map names, hide fields and emit
  * TypeScript for front-ends. Inspired by spatie/laravel-data (https://github.com/spatie/laravel-data).
  */
 export type * from './contracts.ts'

@@ -1,4 +1,4 @@
-# @factoria/inertia
+# @factoria-js/inertia
 
 ## 1.0.0
 

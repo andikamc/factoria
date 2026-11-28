@@ -1,4 +1,4 @@
-# @factoria/search
+# @factoria-js/search
 
 ## 1.0.0
 

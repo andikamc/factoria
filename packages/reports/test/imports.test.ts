@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
-import { useDatabase } from '@factoria/orm'
-import { schema } from '@factoria/validator'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
+import { useDatabase } from '@factoria-js/orm'
+import { schema } from '@factoria-js/validator'
 import { createImports, defineImport, parseCsv } from '../src/index.ts'
 import { Customer, Product, resetSchema, seed } from './fixtures.ts'
 
@@ -28,7 +28,7 @@ function csvOf(count: number, from = 0): string {
   return out
 }
 
-describe('@factoria/reports imports [sqlite]', () => {
+describe('@factoria-js/reports imports [sqlite]', () => {
   let db: DatabaseManager
 
   beforeEach(async () => {

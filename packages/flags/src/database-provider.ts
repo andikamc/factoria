@@ -1,4 +1,4 @@
-import type { Database, DbValue, Row } from '@factoria/database/contracts'
+import type { Database, DbValue, Row } from '@factoria-js/database/contracts'
 import type { DatabaseFlagProvider, DatabaseProviderOptions, FlagRecord, FlagRule } from './contracts.ts'
 
 const OPERATORS = new Set(['equals', 'notEquals', 'in', 'notIn', 'contains', 'startsWith', 'endsWith', 'gt', 'gte', 'lt', 'lte'])

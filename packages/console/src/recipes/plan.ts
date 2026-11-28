@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { PackageManager, PlannedChange, Recipe, RecipePlan } from '../contracts.ts'
 import { builtinRecipe } from './builtin.ts'
 import { addEnvKeys, addImport, addPlugin, assertValidTypeScript } from './codemod.ts'
@@ -48,7 +48,7 @@ export function detectPackageManager(rootDir: string, env: Readonly<Record<strin
 /**
  * The install command for `packages`; `dev` installs them as devDependencies. `workspace` links
  * them from the surrounding pnpm workspace instead of the registry (`--workspace`), which is how
- * internal `@factoria/*` packages are added inside the framework monorepo.
+ * internal `@factoria-js/*` packages are added inside the framework monorepo.
  */
 export function installCommand(manager: PackageManager, packages: readonly string[], dev: boolean, workspace = false): { command: string; args: string[] } {
   const verb = manager === 'npm' ? 'install' : 'add'

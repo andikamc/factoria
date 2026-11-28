@@ -1,4 +1,4 @@
-# @factoria/cache
+# @factoria-js/cache
 
 ## 1.0.0
 

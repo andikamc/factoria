@@ -1,7 +1,7 @@
 /**
- * `@factoria/http/conformance`: registers `node:test` blocks that run every
- * case against a server the driver under test started. Only this entry (not `@factoria/http`) uses
- * `@factoria/testing`, which is an optional peer dependency.
+ * `@factoria-js/http/conformance`: registers `node:test` blocks that run every
+ * case against a server the driver under test started. Only this entry (not `@factoria-js/http`) uses
+ * `@factoria-js/testing`, which is an optional peer dependency.
  */
 import { after, before, describe, it } from 'node:test'
 import { CASES } from './cases.ts'
@@ -39,7 +39,7 @@ export function runHttpConformance(options: ConformanceOptions): void {
   const timeout = options.timeout ?? DEFAULT_TIMEOUT
   let fixture: Fixture | undefined
 
-  describe('@factoria/http conformance', () => {
+  describe('@factoria-js/http conformance', () => {
     before(async () => {
       fixture = await startFixture(options.driver())
     }, { timeout })

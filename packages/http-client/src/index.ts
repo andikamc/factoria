@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/http-client`: a `fetch`-style client with retries,
+ * Public API of `@factoria-js/http-client`: a `fetch`-style client with retries,
  * timeouts, a concurrency pool, test fakes and SSRF protection for user-supplied URLs.
  */
 export type * from './contracts.ts'

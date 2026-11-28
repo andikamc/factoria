@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { PassThrough } from 'node:stream'
 import { describe, it } from 'node:test'
-import { createApp } from '@factoria/core'
-import { database, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { database, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
 import { createMcpHandler, recordLastError, serveMcp } from '../src/index.ts'
 
 async function bootApp() {

@@ -1,4 +1,4 @@
-/** Types of `@factoria/vue`. */
+/** Types of `@factoria-js/vue`. */
 import type { Component } from 'vue'
 
 export interface VueEngineOptions {

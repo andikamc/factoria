@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Container } from '@factoria/core'
+import type { Container } from '@factoria-js/core'
 import type { AuditEntry } from './contracts.ts'
 
 export const DEFAULT_AUDIT_TABLE = 'factoria_admin_audit'

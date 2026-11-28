@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/grpc",
+  "name": "@factoria-js/grpc",
   "version": "1.0.0",
   "description": "Factoria gRPC on Connect: gRPC, gRPC-Web and the Connect protocol from one service definition",
   "license": "MIT",
@@ -31,13 +31,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",

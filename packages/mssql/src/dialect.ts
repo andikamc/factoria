@@ -1,6 +1,6 @@
-import { FactoriaError } from '@factoria/core'
-import { createDialect, fromDriverValue } from '@factoria/database'
-import type { ColumnDefinition, ColumnType, DbValue, Dialect } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { createDialect, fromDriverValue } from '@factoria-js/database'
+import type { ColumnDefinition, ColumnType, DbValue, Dialect } from '@factoria-js/database'
 
 function lengthOf(column: ColumnDefinition, fallback = 255): number {
   return column.length ?? fallback

@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FactoriaError } from '@factoria/core'
-import type { FactoriaConfig } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { FactoriaConfig } from '@factoria-js/core'
 
 /**
  * Searches for `factoria.config.ts` by walking up from the specified directory.

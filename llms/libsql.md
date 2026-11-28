@@ -1,4 +1,4 @@
-# @factoria/libsql
+# @factoria-js/libsql
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/libsql`
@@ -6,13 +6,13 @@
 
 ## README
 
-# @factoria/libsql
+# @factoria-js/libsql
 
-libSQL / Turso driver for `@factoria/database`. It talks to a libSQL server (`sqld`) over HTTP through `@libsql/client`, so no native addon is loaded. libSQL speaks SQLite's SQL, so the driver reuses the SQLite dialect: the query builder, schema builder and migrations behave exactly as on SQLite.
+libSQL / Turso driver for `@factoria-js/database`. It talks to a libSQL server (`sqld`) over HTTP through `@libsql/client`, so no native addon is loaded. libSQL speaks SQLite's SQL, so the driver reuses the SQLite dialect: the query builder, schema builder and migrations behave exactly as on SQLite.
 
 ```ts
-import { createDatabaseManager, defineDatabaseConfig } from '@factoria/database'
-import { libsql } from '@factoria/libsql'
+import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
+import { libsql } from '@factoria-js/libsql'
 
 const db = createDatabaseManager(
   defineDatabaseConfig({
@@ -47,9 +47,9 @@ libsql({ url: 'libsql://my-db.turso.io', authToken: process.env.TURSO_TOKEN })
 `packages/libsql/src/index.ts`
 
 ```ts
-import { FactoriaError } from '@factoria/core'
-import { sqliteColumnType, sqliteDialect, toInteger } from '@factoria/database'
-import type { ConnectionConfig, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { sqliteColumnType, sqliteDialect, toInteger } from '@factoria-js/database'
+import type { ConnectionConfig, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type { Client, InStatement, InValue, ResultSet, Transaction } from '@libsql/client'
 
 export interface LibsqlOptions {

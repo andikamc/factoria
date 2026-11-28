@@ -5,13 +5,13 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { promisify } from 'node:util'
-import { createTestApp } from '@factoria/testing'
+import { createTestApp } from '@factoria-js/testing'
 import { createDatabaseManager, createMigrator, database, databaseFromEnv, defineDatabaseConfig, defineMigration, mysql, mysqlDialect, postgresDialect, sqlite, sqliteDialect } from '../src/index.ts'
 
 const run = promisify(execFile)
 const root = resolve(import.meta.dirname, '..')
 
-describe('@factoria/database package', () => {
+describe('@factoria-js/database package', () => {
   it('an app that only uses SQLite never loads pg or mysql2', async () => {
     const script = `
       import { registerHooks } from 'node:module'

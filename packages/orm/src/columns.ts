@@ -1,4 +1,4 @@
-import type { ColumnType, DbValue } from '@factoria/database'
+import type { ColumnType, DbValue } from '@factoria-js/database'
 import type { Column, ColumnMeta, TimestampColumn, UuidColumn } from './contracts.ts'
 
 function make<T, O extends boolean>(meta: ColumnMeta): Column<T, O> {

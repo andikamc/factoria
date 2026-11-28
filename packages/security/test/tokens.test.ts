@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { signToken, verifyToken } from '../src/index.ts'
 
 const SECRET = 'x'.repeat(32)

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { IdempotencyOptions, IdempotencyStore, RouteDeprecation } from './contracts.ts'
 
 // ── Deprecation headers ─────────────────────────────────────────

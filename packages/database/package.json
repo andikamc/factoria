@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/database",
+  "name": "@factoria-js/database",
   "version": "1.0.0",
   "description": "Factoria database: connection manager, query builder, schema builder, migrations, seeders; PostgreSQL, MySQL (and MariaDB) and SQLite drivers",
   "license": "MIT",
@@ -47,7 +47,7 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
+    "@factoria-js/core": "workspace:^",
     "pg": "^8.23.1",
     "mysql2": "^3.24.6"
   },
@@ -60,9 +60,9 @@
     }
   },
   "devDependencies": {
-    "@factoria/console": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/testing": "workspace:*",
+    "@factoria-js/console": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
     "@types/pg": "8.23.1",
     "fast-check": "4.11.0",
     "mysql2": "3.24.6",

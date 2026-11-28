@@ -1,5 +1,5 @@
 /**
- * Locked public contracts of `@factoria/testing` (design §5, §13).
+ * Locked public contracts of `@factoria-js/testing` (design §5, §13).
  *
  * v1.0 slice: `createTestApp`, an in-process HTTP test client, fake time on `node:test`
  * `mock.timers`, an events fake, and hook recording. Database transactions, Testcontainers
@@ -15,8 +15,8 @@ import type {
   Logger,
   LogLevel,
   PluginEntry,
-} from '@factoria/core'
-import type { HttpKernel, Router, ServerConfig } from '@factoria/http'
+} from '@factoria-js/core'
+import type { HttpKernel, Router, ServerConfig } from '@factoria-js/http'
 
 /** The `headers` argument of `new Headers()` (the DOM `HeadersInit` alias is not in `lib: esnext`). */
 export type HeadersInput = ConstructorParameters<typeof Headers>[0]
@@ -212,8 +212,8 @@ export interface CookieTestClient extends TestClient {
   /** Default headers for every later request; the same cookie jar. */
   withHeaders(headers: HeadersInput): CookieTestClient
   /**
-   * Signs in through the configured session guard using a private one-time test token. Requires `@factoria/auth`
-   * and `@factoria/session` on the `createTestApp()` app; the token guard does not support login.
+   * Signs in through the configured session guard using a private one-time test token. Requires `@factoria-js/auth`
+   * and `@factoria-js/session` on the `createTestApp()` app; the token guard does not support login.
    */
   actingAs(user: unknown, options?: ActingAsOptions): Promise<void>
   /**
@@ -276,7 +276,7 @@ export interface TestApp extends AsyncDisposable {
   readonly hooks: HookRecorder
   /** Records `app.events` emissions. */
   readonly events: EventsFake
-  /** In-process client on `kernel.fetch`; created on first use. Needs `@factoria/http` installed. */
+  /** In-process client on `kernel.fetch`; created on first use. Needs `@factoria-js/http` installed. */
   readonly http: TestClient
   /** The kernel behind `http`; created on first use. */
   kernel(): Promise<HttpKernel>

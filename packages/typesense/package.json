@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/typesense",
+  "name": "@factoria-js/typesense",
   "version": "1.0.0",
   "description": "Factoria Typesense search driver (REST over fetch, no runtime dependencies)",
   "license": "MIT",
@@ -31,12 +31,12 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/search": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/search": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/search": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/search": "workspace:*"
   },
   "repository": {
     "type": "git",

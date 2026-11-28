@@ -1,9 +1,9 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { I18nConfig } from './contracts.ts'
 import { createI18nManager } from './manager.ts'
 
 const i18nPlugin = definePlugin<I18nConfig>({
-  name: '@factoria/i18n',
+  name: '@factoria-js/i18n',
   register({ container, config }) {
     container.singleton('i18n', () => createI18nManager(config))
   },
@@ -14,7 +14,7 @@ const i18nPlugin = definePlugin<I18nConfig>({
   },
 })
 
-/** The `@factoria/i18n` plugin: binds `'i18n'`, and adds `ctx.locale` and `ctx.i18n` to every request. */
+/** The `@factoria-js/i18n` plugin: binds `'i18n'`, and adds `ctx.locale` and `ctx.i18n` to every request. */
 export function i18n(config: I18nConfig) {
   return i18nPlugin(config)
 }

@@ -1,4 +1,4 @@
-import type { Database } from '@factoria/database'
+import type { Database } from '@factoria-js/database'
 import { snakeCase } from './columns.ts'
 import type { ColumnMeta, ModelCtor, SchemaDiff } from './contracts.ts'
 
@@ -72,7 +72,7 @@ function builderCall(column: Named): string {
  * Source of one migration file for `diff`. New columns on existing tables are made nullable-safe only if declared so;
  * a NOT NULL column without a default on a filled table fails on the engine, which is reported.
  */
-export function renderMigration(diff: SchemaDiff, importFrom = '@factoria/database'): string {
+export function renderMigration(diff: SchemaDiff, importFrom = '@factoria-js/database'): string {
   const up: string[] = []
   const down: string[] = []
   for (const { table, columns } of diff.createTables) {

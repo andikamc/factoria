@@ -62,7 +62,7 @@ describe('Kernel', () => {
     const configPath = resolve(pluginDir, 'factoria.config.ts')
     writeFileSync(
       configPath,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const samplePlugin = definePlugin({
   name: 'sample-plugin',
@@ -112,7 +112,7 @@ export default defineConfig({
     const configPath = resolve(hookDir, 'factoria.config.ts')
     writeFileSync(
       configPath,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const hookPlugin = definePlugin({
   name: 'hook-plugin',

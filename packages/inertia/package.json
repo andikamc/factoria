@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/inertia",
+  "name": "@factoria-js/inertia",
   "version": "1.0.0",
   "description": "Factoria Inertia adapter (protocol v2): ctx.inertia, partial reloads, shared props, SSR hook",
   "license": "MIT",
@@ -39,15 +39,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/view": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/view": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/template": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/view": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/template": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/view": "workspace:*"
   },
   "repository": {
     "type": "git",

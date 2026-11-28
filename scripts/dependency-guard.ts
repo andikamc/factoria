@@ -29,7 +29,7 @@ export function runtimeDependencies(root: string): Record<string, readonly strin
     const path = resolve(root, 'packages', dir, 'package.json')
     if (!existsSync(path)) continue
     const manifest = JSON.parse(readFileSync(path, 'utf8')) as { dependencies?: Record<string, string> }
-    const names = Object.keys(manifest.dependencies ?? {}).filter((name) => !name.startsWith('@factoria/'))
+    const names = Object.keys(manifest.dependencies ?? {}).filter((name) => !name.startsWith('@factoria-js/'))
     if (names.length > 0) found[dir] = names.toSorted()
   }
   return found

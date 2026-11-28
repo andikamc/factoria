@@ -1,6 +1,6 @@
 import * as Sentry from '@sentry/node'
-import { definePlugin, isFactoriaError, toProblemDetails } from '@factoria/core'
-import type { Unsubscribe } from '@factoria/core'
+import { definePlugin, isFactoriaError, toProblemDetails } from '@factoria-js/core'
+import type { Unsubscribe } from '@factoria-js/core'
 import type { CaptureContext, SentryOptions } from './contracts.ts'
 
 /** Name of the default `Http` integration. It is removed below; see `initOptions`. */
@@ -55,7 +55,7 @@ function initOptions(config: SentryOptions, environment: string): Sentry.NodeOpt
 }
 
 const sentryPlugin = definePlugin<SentryOptions>({
-  name: '@factoria/sentry',
+  name: '@factoria-js/sentry',
   boot({ hooks, app, logger, config }) {
     if (!(config.enabled ?? app.env === 'production')) return
 
@@ -95,7 +95,7 @@ const sentryPlugin = definePlugin<SentryOptions>({
 })
 
 /**
- * The `@factoria/sentry` plugin: reports server faults from `http:error` (route pattern, method, request id and
+ * The `@factoria-js/sentry` plugin: reports server faults from `http:error` (route pattern, method, request id and
  * path; never the query string, headers or body) and flushes queued events on shutdown.
  */
 export function sentry(options: SentryOptions) {

@@ -1,4 +1,4 @@
-# @factoria/mcp
+# @factoria-js/mcp
 
 ## 1.0.0
 

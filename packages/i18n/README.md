@@ -1,4 +1,4 @@
-# @factoria/i18n
+# @factoria-js/i18n
 
 Formatting with `Intl` for the request's locale, and translations written in MessageFormat 2. No runtime dependencies: the message compiler sits on `Intl.PluralRules`.
 
@@ -7,7 +7,7 @@ It accepts the part of MessageFormat 2 the catalogs use: placeholders (`Hello {$
 ## Set up
 
 ```ts
-import { i18n } from '@factoria/i18n'
+import { i18n } from '@factoria-js/i18n'
 
 export const plugin = i18n({
   defaultLocale: 'en',
@@ -20,8 +20,8 @@ export const plugin = i18n({
 The plugin binds `'i18n'` and adds two fields to every request: `ctx.locale` (negotiated from `Accept-Language`) and `ctx.i18n` (a translator for it).
 
 ```ts
-import type { HttpContext } from '@factoria/core'
-import '@factoria/i18n'
+import type { HttpContext } from '@factoria-js/core'
+import '@factoria-js/i18n'
 
 export function invoice(ctx: HttpContext) {
   return {
@@ -52,7 +52,7 @@ Formatting comes from `Intl`, so it needs no data files: `money(amount, currency
 Plural categories come from the language's CLDR rules, so the same message works everywhere: English picks `one` or `other`, Indonesian has only `other`, Russian also has `few` and `many`.
 
 ```ts
-import { createI18nManager } from '@factoria/i18n'
+import { createI18nManager } from '@factoria-js/i18n'
 
 const plural = '.input {$count :number}\n.match $count\none {{{$count} item}}\n* {{{$count} items}}'
 const manager = createI18nManager({ defaultLocale: 'en', messages: { en: { items: plural }, id: { items: plural } } })

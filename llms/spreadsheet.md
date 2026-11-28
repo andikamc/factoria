@@ -1,4 +1,4 @@
-# @factoria/spreadsheet
+# @factoria-js/spreadsheet
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/spreadsheet`
@@ -6,14 +6,14 @@
 
 ## README
 
-# @factoria/spreadsheet
+# @factoria-js/spreadsheet
 
 Streaming XLSX writer and reader for Factoria. Memory stays flat whatever the row count, writes wait for the output (backpressure), and there are no runtime dependencies: the ZIP container uses `node:zlib`, the XML is read by a small tokenizer that refuses `DOCTYPE`.
 
 ## Write a workbook
 
 ```ts
-import { createWorkbook } from '@factoria/spreadsheet'
+import { createWorkbook } from '@factoria-js/spreadsheet'
 
 export async function exportStock(rows: AsyncIterable<{ id: number; store: string; amount: number; at: Date }>) {
   const book = createWorkbook('storage/stock.xlsx', { timezone: 'Asia/Jakarta', properties: { title: 'Stok' } })
@@ -47,8 +47,8 @@ Strings are written inline (`t="inlineStr"`), never through a shared-string tabl
 ## Pictures
 
 ```ts
-import { createHttpClient } from '@factoria/http-client'
-import { createPictureLoader, createWorkbook } from '@factoria/spreadsheet'
+import { createHttpClient } from '@factoria-js/http-client'
+import { createPictureLoader, createWorkbook } from '@factoria-js/spreadsheet'
 
 /** The app's resizer (sharp, for example). The package never decodes pixels. */
 declare function toThumbnail(bytes: Uint8Array, signal: AbortSignal): Promise<Uint8Array>
@@ -67,7 +67,7 @@ export async function exportVisits(rows: AsyncIterable<{ store: string; photoUrl
 The types are exported for your own code: `PictureValue` (the cell), `PictureSource` (`{ path }` or `{ bytes }`), `PictureBox`, `PictureOptions` (the workbook's `pictures` option), `PictureResult` (what `close()` returns under `pictures`), and `PictureLoader` with `PictureLoaderOptions`.
 
 - **Privacy.** Picture bytes are embedded as given. EXIF data such as a GPS position stays in the file unless `transform` removes it, and `transform` should also apply the EXIF orientation.
-- **Fetch with `client.userUrl()`.** Photo URLs come from data, so they must not reach private or loopback addresses. `userUrl()` from `@factoria/http-client` refuses those. The package makes no network call of its own: `fetch` is yours.
+- **Fetch with `client.userUrl()`.** Photo URLs come from data, so they must not reach private or loopback addresses. `userUrl()` from `@factoria-js/http-client` refuses those. The package makes no network call of its own: `fetch` is yours.
 - **The cell.** `{ picture, box?, alt?, link?, text? }`. `picture` is `{ path }`, `{ bytes }`, or a promise of either (`undefined` means no picture). The cell is written at once as `text` linked to `link`, so `addRow()` never waits for a download. Pictures are placed at `close()`. A picture whose cell has a `link` opens that link when clicked; a link that is not a URL, or is longer than 2 079 characters, stays on the cell only.
 - **A picture that cannot be placed keeps its link.** A failed download, a file that is not a JPEG, PNG or GIF, and a limit that stopped the pictures never fail the export. `close()` returns the counts.
 - **Size.** `box` is the largest size in pixels (default 60 × 60). A picture is scaled down to fit, never up. The row gets a height that fits its tallest box unless you set `height`. Column width is yours to set.
@@ -82,7 +82,7 @@ The types are exported for your own code: `PictureValue` (the cell), `PictureSou
 ## Read a workbook
 
 ```ts
-import { readWorkbook } from '@factoria/spreadsheet'
+import { readWorkbook } from '@factoria-js/spreadsheet'
 
 export async function importStores(path: string) {
   const stores: Record<string, unknown>[] = []
@@ -104,7 +104,7 @@ export async function importStores(path: string) {
 `previewWorkbook(path, { maxSheets?, maxRows?, maxCellChars?, limits? })` returns `{ sheets: [{ name, rows, truncated }] }` with each sheet's name and first rows formatted as bounded strings (defaults: 10 sheets, 20 rows per sheet, 200 characters per cell). It uses the streaming reader and never opens media or drawing parts.
 
 ```ts
-import { previewWorkbook } from '@factoria/spreadsheet'
+import { previewWorkbook } from '@factoria-js/spreadsheet'
 
 export async function previewUpload(path: string) {
   return previewWorkbook(path, { maxSheets: 3, maxRows: 10, maxCellChars: 120 })
@@ -116,7 +116,7 @@ export async function previewUpload(path: string) {
 Every read error is a `FactoriaError` with a stable `code`, a `meta.reason` that does not change, and the values its message uses in `meta`. The English message is the default. Pass `messages` to translate it:
 
 ```ts
-import { readWorkbook } from '@factoria/spreadsheet'
+import { readWorkbook } from '@factoria-js/spreadsheet'
 
 const messages = {
   'not-xlsx': 'Berkas ini bukan workbook Excel.',
@@ -134,7 +134,7 @@ export async function importStores(path: string) {
 }
 ```
 
-`messages` receives `{ code, reason, meta }` and returns the text, or `undefined` to keep the English default. The code, reason and meta are the same either way, so an app can branch on them too. `@factoria/spreadsheet` does not depend on `@factoria/i18n`.
+`messages` receives `{ code, reason, meta }` and returns the text, or `undefined` to keep the English default. The code, reason and meta are the same either way, so an app can branch on them too. `@factoria-js/spreadsheet` does not depend on `@factoria-js/i18n`.
 
 | Reason | Code | When | `meta` |
 |---|---|---|---|
@@ -154,7 +154,7 @@ export async function importStores(path: string) {
 `readCellStyles(path, { sheet? })` returns the style of each non-empty cell of one sheet (the first sheet by default), read from `xl/styles.xml` and the sheet's `s` attributes:
 
 ```ts
-import { readCellStyles } from '@factoria/spreadsheet'
+import { readCellStyles } from '@factoria-js/spreadsheet'
 
 export async function styleOf(path: string) {
   return readCellStyles(path, { sheet: 'Toko' })
@@ -166,12 +166,12 @@ Each entry has `ref` (the `A1` reference) and only the parts the file sets: `num
 
 **Uploads are untrusted.** Every limit is checked while inflating, not after: uncompressed bytes per entry and in total, compression ratio (default 200×, which refuses a zip bomb before it is inflated), entry count, shared-string bytes and rows. Over a limit is `FCT_E134` with `meta.limit` naming it. A `DOCTYPE` is refused, so no entity can be declared or expanded, and an entry name that leaves the archive (`../`) is refused. A file that is not a workbook, a missing sheet or a missing header is `FCT_E135` (422, safe to show the uploader).
 
-## With `@factoria/reports`
+## With `@factoria-js/reports`
 
 ```ts
-import { defineExport } from '@factoria/reports'
-import { xlsxWriter } from '@factoria/spreadsheet/reports'
-import { schema } from '@factoria/validator'
+import { defineExport } from '@factoria-js/reports'
+import { xlsxWriter } from '@factoria-js/spreadsheet/reports'
+import { schema } from '@factoria-js/validator'
 
 export const ordersExport = defineExport({
   name: 'orders.xlsx',
@@ -182,17 +182,17 @@ export const ordersExport = defineExport({
 })
 ```
 
-`xlsxWriter()` implements `ExportWriter.open()`, so a tracked export streams straight into the workbook with the run's cancellation signal; column labels become the header row, which is frozen. `xlsxRows(path, { headers })` is an `ImportSource` for a staged import. `@factoria/reports` is an optional peer dependency, loaded only from the `/reports` subpath.
+`xlsxWriter()` implements `ExportWriter.open()`, so a tracked export streams straight into the workbook with the run's cancellation signal; column labels become the header row, which is frozen. `xlsxRows(path, { headers })` is an `ImportSource` for a staged import. `@factoria-js/reports` is an optional peer dependency, loaded only from the `/reports` subpath.
 
 A column of photo URLs becomes picture cells with `picture`:
 
 ```ts
-import { createHttpClient } from '@factoria/http-client'
-import { defineExport } from '@factoria/reports'
-import { createPictureLoader } from '@factoria/spreadsheet'
-import { xlsxWriter } from '@factoria/spreadsheet/reports'
-import type { PictureResult } from '@factoria/spreadsheet/reports'
-import { schema } from '@factoria/validator'
+import { createHttpClient } from '@factoria-js/http-client'
+import { defineExport } from '@factoria-js/reports'
+import { createPictureLoader } from '@factoria-js/spreadsheet'
+import { xlsxWriter } from '@factoria-js/spreadsheet/reports'
+import type { PictureResult } from '@factoria-js/spreadsheet/reports'
+import { schema } from '@factoria-js/validator'
 
 /** Where the app keeps the counts: a log line, a metric, its own table. */
 declare function recordPictures(result: PictureResult): Promise<void>
@@ -245,7 +245,7 @@ The streaming ZIP writer and reader under the workbook are exported for any arch
 `WorksheetOptions.print` sets how a sheet prints: `orientation` (`'portrait' | 'landscape'`), `paperSize` (`'a4' | 'letter' | 'legal' | 'a3'`), `fitToWidth` and `fitToHeight` (`fitToWidth: 1, fitToHeight: 1` fits one page; `fitToHeight: 0` means as many pages tall as needed), `margins` in inches, `repeatHeader` (repeats row 1 on every printed page), `gridLines` and `center`. Each part is optional, and a sheet without `print` is written exactly as before.
 
 ```ts
-import { createWorkbook } from '@factoria/spreadsheet'
+import { createWorkbook } from '@factoria-js/spreadsheet'
 
 const book = createWorkbook('report.xlsx')
 const sheet = book.addWorksheet('Report', {
@@ -265,7 +265,7 @@ await book.close()
 It is not a renderer: it cannot say how a sheet looks, and a passing check does not replace opening the file in Excel. It throws only when the file is not a ZIP archive, with `FCT_E135`. The second argument takes the ZIP reader's limits (`ZipReadLimits`: default 10 000 entries and 2 GiB per entry); raise `maxEntries` for a trusted workbook with very many pictures.
 
 ```ts
-import { validateWorkbook } from '@factoria/spreadsheet'
+import { validateWorkbook } from '@factoria-js/spreadsheet'
 
 const result = await validateWorkbook('report.xlsx')
 if (!result.ok) {
@@ -282,7 +282,7 @@ Charts, pivot tables, comments, conditional formatting, data validation, rich-te
 `packages/spreadsheet/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/spreadsheet`: streaming XLSX writer and reader with no runtime dependency. */
+/** Public API of `@factoria-js/spreadsheet`: streaming XLSX writer and reader with no runtime dependency. */
 export { createWorkbook, MAX_COLUMNS, MAX_MERGES, MAX_ROWS } from './write/workbook.ts'
 export type {
   ColumnDefinition,

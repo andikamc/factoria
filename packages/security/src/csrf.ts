@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { CsrfOptions } from './contracts.ts'
 import { addVary, problem, withHeaders } from './util.ts'
 import type { Middleware } from './util.ts'

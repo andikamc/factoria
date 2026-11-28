@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/storage`: local and S3 disks (SigV4 with `node:crypto`),
+ * Public API of `@factoria-js/storage`: local and S3 disks (SigV4 with `node:crypto`),
  * path safety and safe multipart uploads.
  */
 export type * from './contracts.ts'

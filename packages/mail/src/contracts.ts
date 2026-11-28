@@ -1,5 +1,5 @@
 /**
- * Public contracts for `@factoria/mail`.
+ * Public contracts for `@factoria-js/mail`.
  */
 
 /** `"ada@example.com"` or `{ name: 'Ada', address: 'ada@example.com' }`. */

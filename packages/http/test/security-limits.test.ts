@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { inject, InjectionToken } from '@factoria/core'
-import { schema } from '@factoria/validator'
+import { inject, InjectionToken } from '@factoria-js/core'
+import { schema } from '@factoria-js/validator'
 import type { Middleware, Router } from '../src/index.ts'
 import { acceptAnything, createTestServer, readJson } from './helpers.ts'
 
@@ -253,7 +253,7 @@ describe('inject() in handlers', () => {
   })
 
   it('keeps concurrent request contexts apart', async () => {
-    const { currentContext } = await import('@factoria/core')
+    const { currentContext } = await import('@factoria-js/core')
     const server = await createTestServer({
       register: (router) =>
         router.get('/id/:n', async ({ params, requestId }) => {

@@ -3,7 +3,7 @@ import { mkdtemp, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { contentDisposition, filesystem, local, mimeTypeOf, s3 } from '../src/index.ts'
 
 async function withDisk(run: (dir: string) => Promise<void>): Promise<void> {

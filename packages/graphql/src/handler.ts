@@ -1,4 +1,4 @@
-import type { HttpContext } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { DocumentNode, ExecutionResult, GraphQLError, GraphQLFormattedError, SelectionSetNode } from 'graphql'
 import { execute, getOperationAST, Kind, parse, specifiedRules, validate } from 'graphql'
 import type { AnalysisLimits } from './analysis.ts'

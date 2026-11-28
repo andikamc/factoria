@@ -1,13 +1,13 @@
-# @factoria/collect
+# @factoria-js/collect
 
 Pure helper functions for arrays and iterables. Each function takes a readonly array or any `Iterable`,
 returns a new value, and never mutates its input. Nothing is added to `Array.prototype` and there is no
 Collection class.
 
-No runtime dependencies, except `@factoria/core` for the `FCT_E073` error in `firstOrFail()`.
+No runtime dependencies, except `@factoria-js/core` for the `FCT_E073` error in `firstOrFail()`.
 
 ```ts
-import { chunkBy, keyBy, paginate } from '@factoria/collect'
+import { chunkBy, keyBy, paginate } from '@factoria-js/collect'
 
 const runs = chunkBy([1, 1, 2, 2, 2, 1], (n) => n) // [[1, 1], [2, 2, 2], [1]]
 const users = keyBy([{ id: 7, name: 'Ana' }], 'id') // Map { 7 => { id: 7, name: 'Ana' } }

@@ -9,7 +9,7 @@
  * own read-only connection (a WAL reader); on `:memory:` and inside a transaction it reads bounded batches and
  * gives the queue back between them. A stream not pulled for `streamIdleMs` is closed.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { DatabaseSync, StatementSync } from 'node:sqlite'
 import type { DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '../contracts.ts'
 import { parseJsonColumn, toInteger } from '../dialects/base.ts'

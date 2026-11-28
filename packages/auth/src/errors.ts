@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { AuthContext } from './contracts.ts'
 
 /** Where the `auth` middleware leaves the caller; read through `authOf()` / `ctx.auth`. */

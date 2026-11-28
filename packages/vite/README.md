@@ -1,14 +1,14 @@
-# @factoria/vite
+# @factoria-js/vite
 
-Vite integration for `@factoria/view`: `@vite(...)` tags and hashed asset serving. No runtime dependencies.
+Vite integration for `@factoria-js/view`: `@vite(...)` tags and hashed asset serving. No runtime dependencies.
 
 ## Set up
 
 ```ts
-import { http } from '@factoria/http'
-import { template } from '@factoria/template'
-import { view } from '@factoria/view'
-import { vite } from '@factoria/vite'
+import { http } from '@factoria-js/http'
+import { template } from '@factoria-js/template'
+import { view } from '@factoria-js/view'
+import { vite } from '@factoria-js/vite'
 
 export const plugins = [http(), view(), template(), vite({ devServerUrl: 'http://localhost:5173' })]
 ```
@@ -41,11 +41,11 @@ For other static files, put a reverse proxy or CDN in front, or serve `public/` 
 
 ## Asset version
 
-`@factoria/inertia` uses a hash of the manifest as its asset version, so clients reload after a deploy.
+`@factoria-js/inertia` uses a hash of the manifest as its asset version, so clients reload after a deploy.
 It is empty in development.
 
 ```ts
-import { createVite } from '@factoria/vite'
+import { createVite } from '@factoria-js/vite'
 
 const assets = createVite({ local: false, devServerUrl: undefined, hotFile: 'public/hot', manifestFile: 'public/build/.vite/manifest.json', base: '/build/' })
 

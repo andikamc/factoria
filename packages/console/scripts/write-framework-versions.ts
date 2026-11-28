@@ -1,5 +1,5 @@
 /**
- * Writes `dist/framework-versions.json`: the version of every public `@factoria/*` package at build time. The built
+ * Writes `dist/framework-versions.json`: the version of every public `@factoria-js/*` package at build time. The built
  * `fct new` reads it to pin each dependency to the version that package had when this CLI was released. Run by
  * this package's `build` script, after `tsc`.
  */

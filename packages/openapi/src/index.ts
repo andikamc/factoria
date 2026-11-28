@@ -1,4 +1,4 @@
-/** Public API of `@factoria/openapi`. */
+/** Public API of `@factoria-js/openapi`. */
 export type * from './contracts.ts'
 export { generateClient, schemaToType } from './client.ts'
 export { breakingAllowed, diffOpenApi, majorOf } from './diff.ts'

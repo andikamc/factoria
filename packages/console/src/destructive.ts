@@ -3,15 +3,15 @@
  * types the exact name of the target database; anything else stops it with FCT_E132 and nothing runs. Non-interactive
  * runs (no TTY, `CI=true`, `--no-interaction`/`-n`) skip the prompt; in production `--force` is required as well.
  */
-import { FactoriaError } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
 import type { CommandContext, CommandDefinition, FlagDefinition, FlagsShape, KernelOptions } from './contracts.ts'
 
 /**
- * Built-in commands of other packages (`@factoria/database`, `@factoria/orm`) that destroy data, and when. A command's
+ * Built-in commands of other packages (`@factoria-js/database`, `@factoria-js/orm`) that destroy data, and when. A command's
  * own `destructive` setting wins. `migrate:fresh` and `migrate:reset` are listed for packages that register them.
  *
- * `model:prune` (`@factoria/orm`) is intentionally NOT listed: it deletes only the rows its configured prune rules
+ * `model:prune` (`@factoria-js/orm`) is intentionally NOT listed: it deletes only the rows its configured prune rules
  * match, and it is meant to run unattended from the scheduler, where a prompt or a required `--force` would stop it.
  */
 export const DESTRUCTIVE_COMMANDS: Readonly<Record<string, true | 'production'>> = {
@@ -44,7 +44,7 @@ export function withGuardFlags(definition: CommandDefinition): CommandDefinition
   return { ...definition, flags: flags as FlagsShape }
 }
 
-/** The structural slice of `@factoria/database` used here; the console has no runtime dependency on it. */
+/** The structural slice of `@factoria-js/database` used here; the console has no runtime dependency on it. */
 interface DatabaseLike {
   readonly name: string
   readonly dialect: { readonly name: string }

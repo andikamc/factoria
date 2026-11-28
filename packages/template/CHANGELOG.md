@@ -1,4 +1,4 @@
-# @factoria/template
+# @factoria-js/template
 
 ## 1.0.0
 

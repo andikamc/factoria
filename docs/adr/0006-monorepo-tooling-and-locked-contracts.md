@@ -5,7 +5,7 @@
 
 ## Context
 
-Phase 0 epic 0.1 needs a workspace, a shared `tsconfig`, and root `typecheck`, `test`, `lint`, and `build` scripts. The design fixes Node.js 26.13.0, TypeScript 7 with `erasableSyntaxOnly` + `verbatimModuleSyntax`, `node --test`, and pnpm 12 ([§12](../design/12-repository-structure.md#tooling)), but names no linter. Several packages (`http`, `validator`, `console`, `testing`) are built in parallel against `@factoria/core`, so their public shapes must be fixed before any of them is implemented.
+Phase 0 epic 0.1 needs a workspace, a shared `tsconfig`, and root `typecheck`, `test`, `lint`, and `build` scripts. The design fixes Node.js 26.13.0, TypeScript 7 with `erasableSyntaxOnly` + `verbatimModuleSyntax`, `node --test`, and pnpm 12 ([§12](../design/12-repository-structure.md#tooling)), but names no linter. Several packages (`http`, `validator`, `console`, `testing`) are built in parallel against `@factoria-js/core`, so their public shapes must be fixed before any of them is implemented.
 
 Facts verified on Node.js 26.13.0 **(tested)**:
 
@@ -28,7 +28,7 @@ We will use:
 
 - One `pnpm typecheck` covers every package; there are no project references to keep in sync.
 - Parallel work on `http`, `validator`, and `console` cannot drift from `core`, because their types come from contract files that compile first.
-- Apps and plugins extend core's types only through `declare module '@factoria/core'`, never through `contracts.ts` directly. **(tested)** With tsc 7.0.2, one augmentation that targets `contracts.ts` makes `HookName` lose other packages' hook names.
+- Apps and plugins extend core's types only through `declare module '@factoria-js/core'`, never through `contracts.ts` directly. **(tested)** With tsc 7.0.2, one augmentation that targets `contracts.ts` makes `HookName` lose other packages' hook names.
 - Replacing pino with a built-in logger changes [§5](../design/05-package-map.md); the design is updated in the same change.
 - oxlint has no type-aware rules; `tsc --strict` remains the type authority.
 

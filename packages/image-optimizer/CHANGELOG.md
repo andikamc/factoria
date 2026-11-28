@@ -1,4 +1,4 @@
-# @factoria/image-optimizer
+# @factoria-js/image-optimizer
 
 ## 1.0.0
 

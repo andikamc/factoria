@@ -1,4 +1,4 @@
-# @factoria/sentry
+# @factoria-js/sentry
 
 ## 1.0.0
 

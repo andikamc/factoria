@@ -1,11 +1,11 @@
-# @factoria/flags
+# @factoria-js/flags
 
 Feature flags with an OpenFeature-compatible evaluation API and a built-in database provider. No runtime dependencies.
 
 ## Set up
 
 ```ts
-import { flags } from '@factoria/flags'
+import { flags } from '@factoria-js/flags'
 
 export const plugin = flags({ defaultContext: { environment: 'production' } })
 ```
@@ -15,8 +15,8 @@ The plugin binds `'flags'` (a `FlagClient`). Without a `provider` it reads the t
 ## Evaluate
 
 ```ts
-import { createDatabaseFlagProvider, createFlagClient } from '@factoria/flags'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createDatabaseFlagProvider, createFlagClient } from '@factoria-js/flags'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 
 const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
 const provider = createDatabaseFlagProvider({ database: () => db })

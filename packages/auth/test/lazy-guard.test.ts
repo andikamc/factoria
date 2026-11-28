@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { HttpContext } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
 import { lazyGuard } from '../src/index.ts'
 import type { Guard, GuardDependencies, GuardResult } from '../src/index.ts'
 

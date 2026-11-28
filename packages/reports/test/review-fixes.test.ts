@@ -1,5 +1,5 @@
 /**
- * Regression tests for the 1.2.0 security review of @factoria/reports (one test per finding).
+ * Regression tests for the 1.2.0 security review of @factoria-js/reports (one test per finding).
  * Each test failed on the code before its fix; see the README "Review fixes" notes.
  */
 import { strict as assert } from 'node:assert'
@@ -7,14 +7,14 @@ import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, postgresDialect, sqlite } from '@factoria/database'
-import type { DatabaseManager, QueryBuilder, Row } from '@factoria/database'
-import { Model, col, useDatabase } from '@factoria/orm'
-import { createQueue, createQueueTables, databaseQueueDriver } from '@factoria/queue'
-import { local } from '@factoria/storage'
-import type { LocalDisk } from '@factoria/storage'
-import { schema } from '@factoria/validator'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, postgresDialect, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, QueryBuilder, Row } from '@factoria-js/database'
+import { Model, col, useDatabase } from '@factoria-js/orm'
+import { createQueue, createQueueTables, databaseQueueDriver } from '@factoria-js/queue'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk } from '@factoria-js/storage'
+import { schema } from '@factoria-js/validator'
 import {
   applyFilters,
   createExportTables,
@@ -68,7 +68,7 @@ async function* invalidUtf8(): AsyncGenerator<Uint8Array> {
 
 const csvOf = (prefix: string, count: number): string => `sku,name,price\n${Array.from({ length: count }, (_, index) => `${prefix}${index},n${index},${index}`).join('\n')}\n`
 
-describe('@factoria/reports review fixes [sqlite]', () => {
+describe('@factoria-js/reports review fixes [sqlite]', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk

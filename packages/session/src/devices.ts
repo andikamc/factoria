@@ -10,8 +10,8 @@
  * a race) never admit more sessions than the limit when devices sign in at the same moment.
  */
 import { createHash } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext, Logger } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext, Logger } from '@factoria-js/core'
 import type { DeviceClaim, DeviceLimitOptions, SessionRecord, SessionStore } from './contracts.ts'
 
 /** Session data key of this session's slot reference: the user record id and the hash of the session id. */

@@ -1,12 +1,12 @@
 import { after, describe, it } from 'node:test'
-import { runDatabaseConformance } from '@factoria/database/conformance'
+import { runDatabaseConformance } from '@factoria-js/database/conformance'
 import { libsql } from '../src/index.ts'
 import { dockerAvailable, startContainer } from './engine.ts'
 import type { RunningContainer } from './engine.ts'
 
 // libSQL server (sqld) in a throwaway container; the client talks Hrana over HTTP, no native addon.
 if (!(await dockerAvailable())) {
-  describe('@factoria/libsql conformance', () => {
+  describe('@factoria-js/libsql conformance', () => {
     if (process.env.FCT_REQUIRE_DOCKER === '1') {
       it('needs docker (FCT_REQUIRE_DOCKER=1)', () => {
         throw new Error('FCT_REQUIRE_DOCKER=1 but the docker daemon is not reachable')

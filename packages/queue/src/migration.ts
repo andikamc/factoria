@@ -1,4 +1,4 @@
-import type { Migration, MigrationContext } from '@factoria/database/contracts'
+import type { Migration, MigrationContext } from '@factoria-js/database/contracts'
 import { queueTablesSql } from './database-driver.ts'
 
 /** Options of `queueMigration()`. The names must match the `table` and `failedTable` options of `queue()`. */

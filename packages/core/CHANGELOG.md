@@ -1,4 +1,4 @@
-# @factoria/core
+# @factoria-js/core
 
 ## 1.0.0
 

@@ -1,12 +1,12 @@
 /**
- * Locked public contracts of `@factoria/core`.
+ * Locked public contracts of `@factoria-js/core`.
  *
  * Every implementation in this package conforms to these types. Changing an exported
  * type here changes the plugin API and needs an ADR.
  *
  * Augmentable interfaces (`ContainerBindings`, `Hooks`, `HookResults`, `Events`, `Config`,
  * `EnvValues`, `HttpContext`, `RequestContext`, `ExtensionPoints`) are extended by apps and
- * plugins through `declare module '@factoria/core' { … }`.
+ * plugins through `declare module '@factoria-js/core' { … }`.
  */
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -344,7 +344,7 @@ export interface RequestContext {
   readonly startedAt: number
   traceId?: string
   locale?: string
-  /** The HTTP context when the request came through `@factoria/http`. */
+  /** The HTTP context when the request came through `@factoria-js/http`. */
   http?: HttpContext
   /** Free-form per-request storage. */
   readonly locals: Map<string | symbol, unknown>
@@ -352,14 +352,14 @@ export interface RequestContext {
 
 /**
  * The HTTP request context. Base fields live in core so plugins can augment it with
- * `declare module '@factoria/core' { interface HttpContext { audit: AuditLog } }`.
+ * `declare module '@factoria-js/core' { interface HttpContext { audit: AuditLog } }`.
  */
 export interface HttpContext {
   readonly request: Request
   readonly url: URL
   readonly method: string
   readonly headers: Headers
-  /** Prototype-less. Narrowed per route by `@factoria/http`. */
+  /** Prototype-less. Narrowed per route by `@factoria-js/http`. */
   readonly params: Readonly<Record<string, string>>
   readonly query: Readonly<Record<string, string | string[]>>
   readonly body: unknown
@@ -391,7 +391,7 @@ export interface RouteInfo {
 
 /**
  * Hook name → argument tuple. For `filter` hooks the first argument is the filtered value.
- * Augmented by `@factoria/http` (http:*), and by future packages (db:*, view:*, job:*, ws:*, …).
+ * Augmented by `@factoria-js/http` (http:*), and by future packages (db:*, view:*, job:*, ws:*, …).
  */
 export interface Hooks {
   'app:booting': [app: AppContext]
@@ -658,7 +658,7 @@ export interface HealthCheck {
   run(signal: AbortSignal): Promise<{ readonly status: HealthStatus; readonly detail?: string }>
 }
 
-/** Minimal command shape known to core; `@factoria/console` commands satisfy it. */
+/** Minimal command shape known to core; `@factoria-js/console` commands satisfy it. */
 export interface CommandLike {
   readonly name: string
   readonly description: string
@@ -677,7 +677,7 @@ export interface CommandInvocation {
 
 /**
  * Extension point name → registration arguments. Core declares the points it owns;
- * `@factoria/http` adds `middleware`, `router`, `validator`, `httpDriver`, and later packages
+ * `@factoria-js/http` adds `middleware`, `router`, `validator`, `httpDriver`, and later packages
  * add `dbDriver`, `cacheStore`, `queueDriver`, `mailTransport`, `storageDisk`, `template`.
  */
 export interface ExtensionPoints {

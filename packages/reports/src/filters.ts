@@ -3,11 +3,11 @@
  * quoted by the dialect, so request text never becomes SQL. Relation filters are `EXISTS (…)` subqueries:
  * they never join, so they never multiply rows and counts stay exact.
  */
-import { FactoriaError } from '@factoria/core'
-import type { StandardSchemaV1 } from '@factoria/core'
-import type { DbValue, Dialect, QueryBuilder } from '@factoria/database'
-import type { ModelCtor } from '@factoria/orm'
-import { relationsOf } from '@factoria/orm'
+import { FactoriaError } from '@factoria-js/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import type { DbValue, Dialect, QueryBuilder } from '@factoria-js/database'
+import type { ModelCtor } from '@factoria-js/orm'
+import { relationsOf } from '@factoria-js/orm'
 import type { ApplyFiltersOptions, FilterOperator, FilterSet, FilterSpec } from './contracts.ts'
 import { baseOf, columnOf, isEmpty, likeCondition, likeValue, parseWith, scalar, scoped, unknownField } from './util.ts'
 

@@ -2,14 +2,14 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
-import { satisfiesRange } from '@factoria/core'
+import { satisfiesRange } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { findConfigFile } from '../project.ts'
 import type { Output } from '../contracts.ts'
 
 /** Minimum Node version the framework runs on (`engines.node` in every package). */
 export const MIN_NODE = '26.13.0'
-const FACTORIA_SCOPE = '@factoria/'
+const FACTORIA_SCOPE = '@factoria-js/'
 
 export interface DoctorFinding {
   readonly id: string
@@ -35,7 +35,7 @@ export function versionBelow(a: string, b: string): boolean {
   return false
 }
 
-/** Every `@factoria/*` version in a manifest, both dependencies and devDependencies. */
+/** Every `@factoria-js/*` version in a manifest, both dependencies and devDependencies. */
 export function factoriaVersions(manifest: Record<string, unknown>): readonly string[] {
   const all = { ...(manifest.dependencies as Record<string, string> | undefined), ...(manifest.devDependencies as Record<string, string> | undefined) }
   return Object.entries(all ?? {})
@@ -45,12 +45,12 @@ export function factoriaVersions(manifest: Record<string, unknown>): readonly st
 }
 
 /**
- * Installed `@factoria/*` packages whose `@factoria/*` peer is installed at a version outside the range they declare,
+ * Installed `@factoria-js/*` packages whose `@factoria-js/*` peer is installed at a version outside the range they declare,
  * read from `node_modules`. Each package has its own version, so different versions are normal; what breaks an app
  * is a package running against a peer older or newer than the one it was released for.
  */
 export function peerMismatches(root: string): readonly string[] {
-  const scope = join(root, 'node_modules', '@factoria')
+  const scope = join(root, 'node_modules', '@factoria-js')
   if (!existsSync(scope)) return []
   const installed = new Map<string, { version: string; peers: Record<string, string> }>()
   for (const dir of readdirSync(scope)) {
@@ -158,10 +158,10 @@ export function diagnose(options: DoctorOptions): readonly DoctorFinding[] {
   const mismatches = peerMismatches(root)
   findings.push(
     versions.length === 0
-      ? { id: 'factoria-versions', status: 'warn', title: 'Framework versions', message: 'No @factoria/* dependency found.', hint: 'Install the framework: pnpm add @factoria/core @factoria/http' }
+      ? { id: 'factoria-versions', status: 'warn', title: 'Framework versions', message: 'No @factoria-js/* dependency found.', hint: 'Install the framework: pnpm add @factoria-js/core @factoria-js/http' }
       : mismatches.length === 0
-        ? { id: 'factoria-versions', status: 'pass', title: 'Framework versions', message: `${versions.length} @factoria/* package${versions.length === 1 ? '' : 's'}; every installed one meets the peer ranges of the others.` }
-        : { id: 'factoria-versions', status: 'warn', title: 'Framework versions', message: `Peer ranges not met: ${mismatches.join('; ')}.`, hint: 'Each package has its own version, but its @factoria/* peers must be in range: run `pnpm update "@factoria/*"`, or `fct upgrade` for a new major.' },
+        ? { id: 'factoria-versions', status: 'pass', title: 'Framework versions', message: `${versions.length} @factoria-js/* package${versions.length === 1 ? '' : 's'}; every installed one meets the peer ranges of the others.` }
+        : { id: 'factoria-versions', status: 'warn', title: 'Framework versions', message: `Peer ranges not met: ${mismatches.join('; ')}.`, hint: 'Each package has its own version, but its @factoria-js/* peers must be in range: run `pnpm update "@factoria-js/*"`, or `fct upgrade` for a new major.' },
   )
 
   const lockfiles = ['pnpm-lock.yaml', 'package-lock.json', 'yarn.lock'].filter((name) => existsSync(join(root, name)))

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/scheduler",
+  "name": "@factoria-js/scheduler",
   "version": "1.0.0",
   "description": "Factoria scheduler: cron tasks, overlap and one-server locks, schedule:run",
   "license": "MIT",
@@ -39,14 +39,14 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/cache": "workspace:^",
-    "@factoria/core": "workspace:^"
+    "@factoria-js/cache": "workspace:^",
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/cache": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/testing": "workspace:*",
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
     "fast-check": "4.11.0"
   },
   "repository": {

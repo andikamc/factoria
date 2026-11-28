@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/inspector",
+  "name": "@factoria-js/inspector",
   "version": "1.0.0",
   "description": "Factoria inspector: records requests, queries, jobs, mail and exceptions in development, behind a gate elsewhere",
   "license": "MIT",
@@ -31,15 +31,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/console": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/console": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

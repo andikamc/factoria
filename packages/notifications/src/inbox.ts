@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Database, Row } from '@factoria/database/contracts'
+import type { Database, Row } from '@factoria-js/database/contracts'
 import type { DatabaseNotification, Inbox, Notifiable } from './contracts.ts'
 
 export interface InboxOptions {

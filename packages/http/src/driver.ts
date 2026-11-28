@@ -6,7 +6,7 @@ import { createSecureServer } from 'node:http2'
 import type { Http2SecureServer } from 'node:http2'
 import type { AddressInfo, Socket } from 'node:net'
 import type { Duplex } from 'node:stream'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { HttpDriver, HttpKernel, ListenOptions } from './contracts.ts'
 
 export interface NodeDriverOptions {

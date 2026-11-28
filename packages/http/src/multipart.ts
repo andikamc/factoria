@@ -1,4 +1,4 @@
-import { FactoriaError, isFactoriaError } from '@factoria/core'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 
 /**
  * A streaming `multipart/form-data` parser. It reads the request body incrementally and yields the

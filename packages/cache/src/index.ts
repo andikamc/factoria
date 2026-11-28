@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/cache`: memory, database and failover stores, owner-token
+ * Public API of `@factoria-js/cache`: memory, database and failover stores, owner-token
  * locks that work across processes on a shared database, and a concurrency funnel.
  */
 export type * from './contracts.ts'

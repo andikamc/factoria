@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/admin",
+  "name": "@factoria-js/admin",
   "version": "1.0.0",
   "description": "Factoria admin panel: server-rendered list, show, create, edit and delete screens for ORM models, policy-checked and audited",
   "license": "MIT",
@@ -39,22 +39,22 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/auth": "workspace:^",
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
-    "@factoria/orm": "workspace:^",
-    "@factoria/security": "workspace:^",
-    "@factoria/session": "workspace:^"
+    "@factoria-js/auth": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
+    "@factoria-js/orm": "workspace:^",
+    "@factoria-js/security": "workspace:^",
+    "@factoria-js/session": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/auth": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/orm": "workspace:*",
-    "@factoria/security": "workspace:*",
-    "@factoria/session": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/auth": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/security": "workspace:*",
+    "@factoria-js/session": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

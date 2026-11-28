@@ -1,5 +1,5 @@
-import type { HttpContext } from '@factoria/core'
-import type { RouteEntry } from '@factoria/http'
+import type { HttpContext } from '@factoria-js/core'
+import type { RouteEntry } from '@factoria-js/http'
 
 /** The seven `changefreq` values sitemaps.org allows. */
 export type ChangeFrequency = 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never'

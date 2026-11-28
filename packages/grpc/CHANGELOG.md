@@ -1,4 +1,4 @@
-# @factoria/grpc
+# @factoria-js/grpc
 
 ## 1.0.0
 

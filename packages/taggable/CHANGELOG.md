@@ -1,4 +1,4 @@
-# @factoria/taggable
+# @factoria-js/taggable
 
 ## 1.0.0
 

@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { ProblemDetails } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { ProblemDetails } from '@factoria-js/core'
 import type { ResponseHelpers } from './contracts.ts'
 
 const JSON_TYPE = 'application/json; charset=utf-8'

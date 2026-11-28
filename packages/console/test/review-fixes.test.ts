@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { promisify } from 'node:util'
-import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { createKernel, defineBackfill, defineCommand } from '../src/index.ts'
 import { capture, makeProject, removeProjects } from './helpers.ts'
 
@@ -76,8 +76,8 @@ describe('review fixes: the generated backfill filters --id in SQL', () => {
     assert.equal(await createKernel({ cwd: dir, stdout: capture(), stderr: capture(), env: {} }).run(['make:backfill', 'Items']), 0)
     const { config, db } = await seeded(1200)
     const script = join(dir, 'run-backfill.ts')
-    writeFileSync(script, `import { createKernel } from '@factoria/console'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
+    writeFileSync(script, `import { createKernel } from '@factoria-js/console'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { itemsBackfill } from './app/commands/backfill-items.ts'
 const config = defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ${JSON.stringify((config.connections.main.options as { file: string }).file)} }) } })
 const kernel = createKernel({ loadConfig: async () => ({ name: 'x', plugins: [database(config)] }) })

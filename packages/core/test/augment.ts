@@ -1,5 +1,5 @@
 // Type augmentation shared by the tests, the same way an app or plugin augments core.
-// Target the public entry (what `@factoria/core` resolves to), never `contracts.ts` directly:
+// Target the public entry (what `@factoria-js/core` resolves to), never `contracts.ts` directly:
 // tsc 7.0.2 drops other packages' `Hooks` augmentations from `HookName` when the same
 // interface is also augmented through the internal path.
 declare module '../src/index.ts' {

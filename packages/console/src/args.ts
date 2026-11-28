@@ -1,5 +1,5 @@
 import { parseArgs } from 'node:util'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type {
   ArgDefinition,
   FlagsShape,

@@ -1,10 +1,10 @@
-import { LoggerToken, definePlugin } from '@factoria/core'
+import { LoggerToken, definePlugin } from '@factoria-js/core'
 import { createQueueCommands } from './commands.ts'
 import type { Job, Queue, QueueDriver } from './contracts.ts'
 import { databaseQueueDriver } from './database-driver.ts'
 import { createQueue } from './queue.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     queue: Queue
   }
@@ -36,7 +36,7 @@ export interface QueueConfig {
 const inlineWorkers = new WeakMap<object, { readonly controller: AbortController; readonly loop: Promise<void> }>()
 
 const queuePlugin = definePlugin<QueueConfig>({
-  name: '@factoria/queue',
+  name: '@factoria-js/queue',
   register({ container, config, logger }) {
     container.singleton('queue', () => {
       const choice = config.driver ?? 'database'
@@ -87,7 +87,7 @@ const queuePlugin = definePlugin<QueueConfig>({
   },
 })
 
-/** The `@factoria/queue` plugin: binds `'queue'` and adds `queue:work`, `queue:failed` and `queue:retry`. */
+/** The `@factoria-js/queue` plugin: binds `'queue'` and adds `queue:work`, `queue:failed` and `queue:retry`. */
 export function queue(config: QueueConfig = {}) {
   return queuePlugin(config)
 }

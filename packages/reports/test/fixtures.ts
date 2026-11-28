@@ -1,6 +1,6 @@
 /** Models and tables for the reports tests, created with the schema builder so every engine gets its own DDL. */
-import type { DatabaseManager } from '@factoria/database'
-import { Model, col } from '@factoria/orm'
+import type { DatabaseManager } from '@factoria-js/database'
+import { Model, col } from '@factoria-js/orm'
 import { createExportTables, createImportTables } from '../src/index.ts'
 
 export class Company extends Model.define('companies', {

@@ -4,8 +4,8 @@
  * identifiers and fixed grain/aggregate templates; filter values and the scope are bound by the query
  * builder. No request text ever reaches SQL. Ratios are computed in JavaScript after aggregation.
  */
-import { FactoriaError } from '@factoria/core'
-import type { DbValue, Dialect, QueryBuilder, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import type { DbValue, Dialect, QueryBuilder, Row } from '@factoria-js/database'
 import type { Aggregate, ChartSeries, Dataset, DatasetInput, Grain, MeasureRef, WidgetColumn, WidgetRequest, WidgetResult } from './contracts.ts'
 import type { ReportClient } from './contracts.ts'
 import { applyParsed, defineFilters, parseFilters } from './filters.ts'

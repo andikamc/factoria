@@ -1,7 +1,7 @@
 /**
- * Public contracts for `@factoria/notifications`.
+ * Public contracts for `@factoria-js/notifications`.
  */
-import type { MailMessage } from '@factoria/mail/contracts'
+import type { MailMessage } from '@factoria-js/mail/contracts'
 
 /** Whoever receives notifications. Must be JSON-serialisable when a notification is queued. */
 export interface Notifiable {
@@ -25,7 +25,7 @@ export interface NotificationInput<U extends Notifiable = Notifiable> {
    * through {@link Notification.payloadFor}.
    */
   readonly toChannel?: Readonly<Record<string, (user: U) => unknown>>
-  /** Deliver through `@factoria/queue` instead of inline. Default false. */
+  /** Deliver through `@factoria-js/queue` instead of inline. Default false. */
   readonly queue?: boolean
 }
 

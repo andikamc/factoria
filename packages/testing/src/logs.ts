@@ -1,5 +1,5 @@
-import { createLogger } from '@factoria/core'
-import type { LogLevel } from '@factoria/core'
+import { createLogger } from '@factoria-js/core'
+import type { LogLevel } from '@factoria-js/core'
 import type { LogCapture, LogRecord } from './contracts.ts'
 
 /** A logger that records each JSON line it writes, parsed, instead of printing it. Default level `debug`. */

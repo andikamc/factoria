@@ -1,6 +1,6 @@
 /**
  * The docs index: everything an agent should read before the framework's code, built from the
- * `@factoria/*` packages installed in the project, so it always matches the installed version.
+ * `@factoria-js/*` packages installed in the project, so it always matches the installed version.
  *
  * Sources, per package: its README split by heading (the examples in it are type-checked in the
  * framework's CI), and every exported symbol of its declaration files with its signature and doc
@@ -56,9 +56,9 @@ export interface CommandLike {
 }
 
 export interface BuildOptions {
-  /** The project root: `node_modules/@factoria/*` is read from here and its parents. */
+  /** The project root: `node_modules/@factoria-js/*` is read from here and its parents. */
   readonly root: string
-  /** The framework's error registry (`ERROR_CODES` from `@factoria/core`). */
+  /** The framework's error registry (`ERROR_CODES` from `@factoria-js/core`). */
   readonly errors?: Readonly<Record<string, ErrorCodeLike>>
   /** The CLI's commands, so `fct` usage is searchable too. */
   readonly commands?: readonly CommandLike[]
@@ -256,12 +256,12 @@ interface PackageOnDisk {
   readonly entries: readonly string[]
 }
 
-/** Every `@factoria/*` package reachable from `root` (its `node_modules`, then each parent's). */
+/** Every `@factoria-js/*` package reachable from `root` (its `node_modules`, then each parent's). */
 export function installedPackages(root: string): PackageOnDisk[] {
   const found = new Map<string, PackageOnDisk>()
   let dir = resolve(root)
   for (;;) {
-    const scope = join(dir, 'node_modules', '@factoria')
+    const scope = join(dir, 'node_modules', '@factoria-js')
     if (existsSync(scope)) {
       for (const name of readdirSync(scope)) {
         const packageDir = join(scope, name)
@@ -278,7 +278,7 @@ export function installedPackages(root: string): PackageOnDisk[] {
           const types = typeof target === 'object' && target !== null ? (target as { types?: string }).types : undefined
           if (typeof types === 'string' && existsSync(join(packageDir, types))) entries.push(join(packageDir, types))
         }
-        found.set(name, { name: `@factoria/${name}`, version: manifest.version ?? '0.0.0', dir: packageDir, entries })
+        found.set(name, { name: `@factoria-js/${name}`, version: manifest.version ?? '0.0.0', dir: packageDir, entries })
       }
     }
     const parent = resolve(dir, '..')
@@ -330,7 +330,7 @@ function createIndex(entries: readonly DocEntry[], packages: readonly { name: st
     get: (id) => byId.get(id),
     lookup(symbol, packageName) {
       const wanted = symbol.replace(/\(\)$/, '').trim()
-      const apis = entries.filter((entry) => entry.kind === 'api' && (packageName === undefined || entry.package === packageName || entry.package === `@factoria/${packageName}`))
+      const apis = entries.filter((entry) => entry.kind === 'api' && (packageName === undefined || entry.package === packageName || entry.package === `@factoria-js/${packageName}`))
       const exact = apis.filter((entry) => entry.title === wanted)
       if (exact.length > 0) return exact
       const folded = apis.filter((entry) => entry.title.toLowerCase() === wanted.toLowerCase())
@@ -342,7 +342,7 @@ function createIndex(entries: readonly DocEntry[], packages: readonly { name: st
     search(query, options = {}) {
       const queryTerms = [...new Set(tokens(query))]
       if (queryTerms.length === 0) return []
-      const scope = options.package === undefined ? undefined : options.package.startsWith('@factoria/') ? options.package : `@factoria/${options.package}`
+      const scope = options.package === undefined ? undefined : options.package.startsWith('@factoria-js/') ? options.package : `@factoria-js/${options.package}`
       const code = /^FCT_E\d{3}$/i.exec(query.trim())
       const hits: DocHit[] = []
       for (const item of indexed) {
@@ -402,8 +402,8 @@ export function buildDocsIndex(options: BuildOptions): DocsIndex {
       entries.push({ id: `${pkg.name}:${symbol.name}`, kind: 'api', package: pkg.name, version: pkg.version, title: symbol.name, text, source: relativeTo(file) })
     }
   }
-  // The user guides ship in @factoria/console (`guides/<section>/<page>.md`): getting started, how-tos, the tutorial.
-  const consoleDir = packages.find((pkg) => pkg.name === '@factoria/console')
+  // The user guides ship in @factoria-js/console (`guides/<section>/<page>.md`): getting started, how-tos, the tutorial.
+  const consoleDir = packages.find((pkg) => pkg.name === '@factoria-js/console')
   if (consoleDir !== undefined) {
     for (const section of ['guide', 'how-to', 'tutorial']) {
       const dir = join(consoleDir.dir, 'guides', section)
@@ -422,7 +422,7 @@ export function buildDocsIndex(options: BuildOptions): DocsIndex {
           entries.push({
             id: `${section}/${page}#${key}`,
             kind: 'guide',
-            package: '@factoria/console',
+            package: '@factoria-js/console',
             version: consoleDir.version,
             title: part.title === 'Overview' ? pageTitle : `${pageTitle} › ${part.title}`,
             text: part.text,
@@ -432,25 +432,25 @@ export function buildDocsIndex(options: BuildOptions): DocsIndex {
       }
     }
   }
-  const core = packages.find((pkg) => pkg.name === '@factoria/core')
+  const core = packages.find((pkg) => pkg.name === '@factoria-js/core')
   for (const [code, info] of Object.entries(options.errors ?? {})) {
     entries.push({
       id: code,
       kind: 'error',
-      package: '@factoria/core',
+      package: '@factoria-js/core',
       version: core?.version ?? '0.0.0',
       title: `${code} ${info.title}`,
       text: `${info.description}\n\nFix: ${info.fix}${info.status === undefined ? '' : `\n\nHTTP status: ${info.status}`}`,
       source: 'npx fct explain',
     })
   }
-  const consolePackage = packages.find((pkg) => pkg.name === '@factoria/console')
+  const consolePackage = packages.find((pkg) => pkg.name === '@factoria-js/console')
   for (const command of options.commands ?? []) {
     const flags = Object.entries(command.flags ?? {}).map(([flag, spec]) => `  --${flag}${spec.description === undefined ? '' : `: ${spec.description}`}`)
     entries.push({
       id: `fct ${command.name}`,
       kind: 'command',
-      package: '@factoria/console',
+      package: '@factoria-js/console',
       version: consolePackage?.version ?? '0.0.0',
       title: `fct ${command.name}`,
       text: `${command.description}${flags.length === 0 ? '' : `\n\nFlags:\n${flags.join('\n')}`}`,
@@ -460,10 +460,10 @@ export function buildDocsIndex(options: BuildOptions): DocsIndex {
   return createIndex(entries, packages.map((pkg) => ({ name: pkg.name, version: pkg.version })))
 }
 
-/** Whether `path` is a file inside an installed `@factoria/*` package (what the guard hook protects). */
+/** Whether `path` is a file inside an installed `@factoria-js/*` package (what the guard hook protects). */
 export function isFrameworkSource(path: string): boolean {
   const normalized = path.replaceAll('\\', '/')
-  return /(^|\/)node_modules\/(\.pnpm\/@factoria\+[^/]+\/node_modules\/)?@factoria\//.test(normalized)
+  return /(^|\/)node_modules\/(\.pnpm\/@factoria-js\+[^/]+\/node_modules\/)?@factoria-js\//.test(normalized)
 }
 
 /** Modified time of the newest installed package manifest, so a cache can tell when to rebuild. */

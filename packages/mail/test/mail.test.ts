@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
+import { isFactoriaError } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
 import { composeMail, createMailer, defineMail, dotStuff, encodeHeaderWord, encodeQuotedPrintable, fake, log, mail, smtp } from '../src/index.ts'
 import { startFakeSmtp } from './fake-smtp.ts'
 

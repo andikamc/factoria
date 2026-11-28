@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/env-crypt",
+  "name": "@factoria-js/env-crypt",
   "version": "1.0.0",
   "description": "Factoria env-crypt: fct env:encrypt and env:decrypt",
   "license": "MIT",
@@ -31,13 +31,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/console": "workspace:^",
-    "@factoria/core": "workspace:^"
+    "@factoria-js/console": "workspace:^",
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/console": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/console": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

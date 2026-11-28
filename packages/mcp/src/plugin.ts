@@ -1,4 +1,4 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { McpGuideline, McpTool } from './server.ts'
 import { recordLastError, serveMcp } from './server.ts'
 
@@ -9,12 +9,12 @@ export interface McpPluginOptions {
 
 /**
  * The framework docs as tools (`docs_search`, `docs_read`, `api_lookup`, `explain_error`), from
- * `@factoria/console`, which is installed wherever `fct mcp` runs. Loaded lazily so this package keeps
+ * `@factoria-js/console`, which is installed wherever `fct mcp` runs. Loaded lazily so this package keeps
  * no dependency on the CLI; without it the server simply has no docs tools.
  */
 async function docsToolsFor(root: string): Promise<readonly McpTool[]> {
   try {
-    const specifier = '@factoria/console/docs'
+    const specifier = '@factoria-js/console/docs'
     const module = (await import(specifier)) as { docsTools(root: string): readonly McpTool[] }
     return module.docsTools(root)
   } catch {
@@ -23,7 +23,7 @@ async function docsToolsFor(root: string): Promise<readonly McpTool[]> {
 }
 
 const mcpPlugin = definePlugin<McpPluginOptions>({
-  name: '@factoria/mcp',
+  name: '@factoria-js/mcp',
   boot({ extend, config, hooks }) {
     hooks.on('http:error' as never, ((error: unknown) => recordLastError(error)) as never)
     const command = {

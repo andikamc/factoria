@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { identifier } from './client-sql.ts'
 import type { Database, DbValue, QueryBuilder, Row } from './contracts.ts'
 

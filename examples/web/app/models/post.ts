@@ -1,4 +1,4 @@
-import { Model, col } from '@factoria/orm'
+import { Model, col } from '@factoria-js/orm'
 
 /**
  * A blog post. The columns are the schema: types, defaults and constraints come from here, and

@@ -1,4 +1,4 @@
-# @factoria/mongodb
+# @factoria-js/mongodb
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/mongodb`
@@ -6,15 +6,15 @@
 
 ## README
 
-# @factoria/mongodb
+# @factoria-js/mongodb
 
-A typed document ODM for MongoDB. It is separate from `@factoria/database` (SQL only) and mirrors the ORM's ergonomics. The official `mongodb` driver is imported lazily inside `connect()`.
+A typed document ODM for MongoDB. It is separate from `@factoria-js/database` (SQL only) and mirrors the ORM's ergonomics. The official `mongodb` driver is imported lazily inside `connect()`.
 
 ## Define a document
 
 <!-- file: users.ts -->
 ```ts
-import { defineDocument, field } from '@factoria/mongodb'
+import { defineDocument, field } from '@factoria-js/mongodb'
 
 export const Users = defineDocument('users', {
   email: field.string().unique(),
@@ -28,7 +28,7 @@ export const Users = defineDocument('users', {
 ## Connect and query
 
 ```ts
-import { createMongoManager } from '@factoria/mongodb'
+import { createMongoManager } from '@factoria-js/mongodb'
 import { Users } from './users.ts'
 
 const manager = createMongoManager({ url: 'mongodb://127.0.0.1:27017/?replicaSet=rs0', database: 'app' })
@@ -50,7 +50,7 @@ const total: number = page.total
 Transactions need a replica set.
 
 ```ts
-import { createMongoManager } from '@factoria/mongodb'
+import { createMongoManager } from '@factoria-js/mongodb'
 import { Users } from './users.ts'
 
 const manager = createMongoManager({ url: 'mongodb://127.0.0.1:27017/?replicaSet=rs0', database: 'app' })
@@ -72,7 +72,7 @@ await manager.transaction(async (session) => {
 
 <!-- no-test -->
 ```ts
-import { mongo } from '@factoria/mongodb'
+import { mongo } from '@factoria-js/mongodb'
 
 // app.use(mongo({ url, database })) binds 'mongo' and closes the client on app:terminating.
 ```

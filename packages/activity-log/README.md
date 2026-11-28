@@ -1,18 +1,18 @@
-# @factoria/activity-log
+# @factoria-js/activity-log
 
 An explicit, human-readable log of business events: "Ana approved invoice #12". Each entry has a log name, a
 description, an optional event name, a subject, a causer and free-form properties, stored in one `activity_log`
-table through `@factoria/database`.
+table through `@factoria-js/database`.
 
-For column-level diffs ("`status` changed from `draft` to `paid`") use the change history of `@factoria/orm`
+For column-level diffs ("`status` changed from `draft` to `paid`") use the change history of `@factoria-js/orm`
 (`Model.define(…, { history: true })`, table `model_changes`). The two are complementary: the ORM records what
 changed automatically, this package records what someone meant, when your code says so. Nothing here diffs models.
 
 ## Setup
 
 ```ts
-import { activityLog, activityLogMigration } from '@factoria/activity-log'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { activityLog, activityLogMigration } from '@factoria-js/activity-log'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 
 export const plugins = [database(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: 'app.sqlite' }) } })), activityLog({ logName: 'app' })]
 
@@ -28,7 +28,7 @@ To record outcome, error summary and request metadata, also run `activityLogOutc
 `outcome`, `error_name`, `error_message`, `ip`, `user_agent`, `request_id`). Writes without it keep working.
 
 ```ts
-import { activityLogOutcomeMigration } from '@factoria/activity-log'
+import { activityLogOutcomeMigration } from '@factoria-js/activity-log'
 
 export const outcomeMigration = activityLogOutcomeMigration()
 ```
@@ -38,7 +38,7 @@ export const outcomeMigration = activityLogOutcomeMigration()
 The service is bound as `activityLog`. The builder is immutable: every call returns a new builder.
 
 ```ts
-import type { ActivityLog } from '@factoria/activity-log'
+import type { ActivityLog } from '@factoria-js/activity-log'
 
 export async function approve(activity: ActivityLog, user: { readonly id: number }) {
   const entry = await activity.in('billing').on({ type: 'invoice', id: 12 }).by(user).with({ amount: 5 }).event('approved').log('Invoice approved')
@@ -46,15 +46,15 @@ export async function approve(activity: ActivityLog, user: { readonly id: number
 }
 ```
 
-Without `by()` the causer is the actor of the current request (`setActor()` in `@factoria/core`, the same value
+Without `by()` the causer is the actor of the current request (`setActor()` in `@factoria-js/core`, the same value
 the ORM history uses). `by(null)` means "nobody". Properties named `password`, `token`, `secret` and the other
-keys `redact()` of `@factoria/core` hides are stored as `[REDACTED]`, at any depth.
+keys `redact()` of `@factoria-js/core` hides are stored as `[REDACTED]`, at any depth.
 
 ### Outcomes and request metadata
 
 ```ts
-import type { HttpContext } from '@factoria/core'
-import type { ActivityLog } from '@factoria/activity-log'
+import type { HttpContext } from '@factoria-js/core'
+import type { ActivityLog } from '@factoria-js/activity-log'
 
 export async function charge(activity: ActivityLog, ctx: HttpContext, err: unknown) {
   await activity.in('billing').request(ctx).outcome('failure', err).log('Charge failed')
@@ -67,7 +67,7 @@ export async function charge(activity: ActivityLog, ctx: HttpContext, err: unkno
 ### Batches
 
 ```ts
-import type { ActivityLog } from '@factoria/activity-log'
+import type { ActivityLog } from '@factoria-js/activity-log'
 
 export async function importInvoices(activity: ActivityLog, ids: readonly number[]) {
   await activity.batch(async (log) => {
@@ -81,7 +81,7 @@ Every entry written inside shares one `batch_id` (a UUID).
 ### Queries
 
 ```ts
-import type { ActivityLog } from '@factoria/activity-log'
+import type { ActivityLog } from '@factoria-js/activity-log'
 
 export async function history(activity: ActivityLog) {
   const page = await activity.forSubject({ type: 'invoice', id: 12 }, { limit: 20 })
@@ -98,10 +98,10 @@ Results are newest first. `before` is the `id` of the last entry of the previous
 ### Cleanup
 
 `prune({ olderThanDays })` deletes older entries and returns how many went. There is no command; call it from a
-`@factoria/scheduler` task:
+`@factoria-js/scheduler` task:
 
 ```ts
-import type { ActivityLog } from '@factoria/activity-log'
+import type { ActivityLog } from '@factoria-js/activity-log'
 
 export const pruneActivity = (activity: ActivityLog) => activity.prune({ olderThanDays: 90 })
 ```

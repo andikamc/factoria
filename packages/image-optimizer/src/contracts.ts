@@ -1,7 +1,7 @@
-import type { Logger } from '@factoria/core'
+import type { Logger } from '@factoria-js/core'
 
 /**
- * Public types of `@factoria/image-optimizer`: shrink image files with the optimizer binaries installed on
+ * Public types of `@factoria-js/image-optimizer`: shrink image files with the optimizer binaries installed on
  * the machine. Inspired by spatie/image-optimizer (https://github.com/spatie/image-optimizer).
  */
 

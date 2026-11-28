@@ -1,4 +1,4 @@
-# @factoria/reports
+# @factoria-js/reports
 
 ## 1.0.0
 

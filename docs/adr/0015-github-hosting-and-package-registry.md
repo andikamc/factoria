@@ -1,28 +1,29 @@
-# 0015. GitHub for code and CI; packages on the Factoria registry
+# 0015. GitHub for code and CI; packages as `@factoria-js/*` on npmjs, mirrored to GitHub Packages
 
 - **Status:** Accepted. Confirms the CI part of [ADR 0010](0010-mariadb-default-and-github-actions.md).
 - **Date:** 2026-11-28
 
 ## Context
 
-The repository lives on GitHub (`andikamc/factoria`, private). The packages need a registry that apps can install from.
+The repository lives on GitHub (`andikamc/factoria`). The packages need a registry that apps install from without a token.
 
 Facts **(tested on 2026-11-28)**:
 
-- The `@factoria` scope on the public npm registry already belongs to another publisher (`@factoria/core` 1.0.0, 2021), so the packages cannot be published there, and an app that installs `@factoria/core` from npmjs.org gets that other package.
-- GitHub Packages only accepts an npm scope equal to the owning account or organization ([GitHub: Working with the npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry)), and the GitHub account `factoria` belongs to someone else.
+- The `@factoria` scope on npmjs.org belongs to another publisher (`@factoria/core` 1.0.0, 2021), so the packages cannot be published under it, and an app that installs `@factoria/core` from npmjs.org gets that other package.
+- `@factoria-js` is free: `https://registry.npmjs.org/-/org/factoria-js/package` answers 404 and no `@factoria-js/*` package exists. The GitHub account `factoria-js` is free too.
+- GitHub Packages only accepts an npm scope equal to the owning account or organization ([GitHub: Working with the npm registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry)), and installs from it always need a token.
 - pnpm 12 ignores `${VAR}` references and every credential in a project `.npmrc` ([pnpm: Authentication settings](https://pnpm.io/npmrc)).
 
 ## Decision
 
-- **Code and CI on GitHub.** CI is `.github/workflows/ci.yml` on GitHub-hosted `ubuntu-24.04` runners, with Node and pnpm installed by `actions/setup-node` and `pnpm/action-setup`, pinned to full commit SHAs. The Docker engine suites run on those runners, which have Docker.
-- **Packages on the Factoria registry**, `https://registry.factoria.id/`: an npm-compatible registry (for example Verdaccio) on the project's own domain, so the `@factoria` name stays. `fct new` writes `@factoria:registry=https://registry.factoria.id/` in the project `.npmrc`. `FACTORIA_REGISTRY` in `packages/console/src/docker.ts` is the one place to change it.
-- **Until the registry is up**, apps link the workspace packages (`link:` or `pnpm-workspace.yaml` overrides), as `factoria-web` does.
-- **Publishing** is `.github/workflows/publish.yml` with the `NPM_TOKEN` secret (a registry token with publish rights). Its CI and Dockerfile accept `FACTORIA_NPM_TOKEN` for a private registry and send it only when it is set.
-- **Code owners** live in `.github/CODEOWNERS` in GitHub's syntax, and `scripts/codeowners-check.ts` follows GitHub's matching.
+- **The npm scope is `@factoria-js`**, the same on both registries. Only the scope changes: the framework stays "Factoria", the CLI stays `fct`, and errors, config, headers and tables keep their `FCT_` / `factoria` names.
+- **npmjs is the primary registry.** `fct new` writes `@factoria-js:registry=https://registry.npmjs.org/` in the project `.npmrc`, so `pnpm install` needs no token. `FACTORIA_REGISTRY` in `packages/console/src/docker.ts` is the one place to change it.
+- **GitHub Packages is a mirror.** Every release is published to `https://npm.pkg.github.com/` under the same names, by the GitHub organization `factoria-js` (the scope must equal the owner). An app can point its `.npmrc` there instead, with a `read:packages` token in `~/.npmrc` or the `FACTORIA_NPM_TOKEN` CI secret.
+- **Publishing.** `.github/workflows/release.yml` publishes to npmjs with the `NPM_TOKEN` secret (an npm automation token of the `factoria-js` npm organization) and pushes the release tags, then publishes the same packages to GitHub Packages with the built-in `GITHUB_TOKEN` (`node scripts/release-publish.ts --skip-tags`). `publish.yml` republishes one package to both, by hand.
+- **Code and CI on GitHub.** CI is `.github/workflows/ci.yml` on GitHub-hosted `ubuntu-24.04` runners, with actions pinned to full commit SHAs. Code owners live in `.github/CODEOWNERS` in GitHub's syntax.
 
 ## Consequences
 
-- The `@factoria/*` import names stay the same whichever registry serves them.
-- The registry is one more service to run and back up. Its token is a long-lived secret that must be rotated by hand.
-- npm provenance does not apply outside npmjs.org.
+- Imports read `@factoria-js/http`, `@factoria-js/core`, and so on. The scope can no longer be confused with the other `@factoria` publisher.
+- Two prerequisites, set up once by the owner: the npm organization `factoria-js` (with an automation token stored as `NPM_TOKEN`), and the GitHub organization `factoria-js` that owns the GitHub Packages mirror. The built-in `GITHUB_TOKEN` publishes packages associated with the workflow's repository ([GitHub: About permissions for GitHub Packages](https://docs.github.com/en/packages/learn-github-packages/about-permissions-for-github-packages)), so the repository should live in that organization (`factoria-js/factoria`). While it stays under another account, store a classic token with `write:packages` for the organization as the `GH_PACKAGES_TOKEN` secret; the workflows use it before `GITHUB_TOKEN`.
+- npm provenance is not generated while the repository is private; trusted publishing (OIDC) can replace `NPM_TOKEN` later without changing the scope.

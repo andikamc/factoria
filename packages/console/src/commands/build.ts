@@ -1,15 +1,15 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { stripTypeScriptTypes } from 'node:module'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { dockerfile, dockerfileProblems, dockerignore } from '../docker.ts'
 
-/** Whether the app depends on @factoria/health, so its image can check /health/live. */
+/** Whether the app depends on @factoria-js/health, so its image can check /health/live. */
 function usesHealth(root: string): boolean {
   try {
     const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { dependencies?: Record<string, string> }
-    return manifest.dependencies?.['@factoria/health'] !== undefined
+    return manifest.dependencies?.['@factoria-js/health'] !== undefined
   } catch {
     return false
   }

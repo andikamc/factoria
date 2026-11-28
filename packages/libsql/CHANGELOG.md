@@ -1,4 +1,4 @@
-# @factoria/libsql
+# @factoria-js/libsql
 
 ## 1.0.0
 

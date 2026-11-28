@@ -1,4 +1,4 @@
-# @factoria/storage
+# @factoria-js/storage
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/storage`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/storage
+# @factoria-js/storage
 
 Disks for files: a local directory or any S3-compatible bucket (AWS SigV4 with `node:crypto`, no SDK), plus safe uploads. No runtime dependencies.
 
@@ -15,7 +15,7 @@ Every disk has the same API: `put`, `putFile`, `get`, `stream`, `exists`, `delet
 ## Set up
 
 ```ts
-import { local, s3, storage } from '@factoria/storage'
+import { local, s3, storage } from '@factoria-js/storage'
 
 export const plugin = storage({
   default: 'private',
@@ -38,7 +38,7 @@ The plugin binds `'storage'`; `container.make('storage').disk('media')` returns 
 ## Read and write
 
 ```ts
-import { local } from '@factoria/storage'
+import { local } from '@factoria-js/storage'
 
 export async function example() {
   const disk = local({ root: 'storage/private', baseUrl: 'https://files.example.com' })
@@ -99,7 +99,7 @@ If anything fails (a part, the network, the source stream, the final call), the 
 **Proxies.** The disk sends requests with `node:http(s)`. On Node 26 neither it nor the global `fetch` reads `HTTP_PROXY` / `HTTPS_PROXY` by default: both use them only when Node runs with `NODE_USE_ENV_PROXY=1` (checked on Node 26.13). For any other proxy setup, pass a `fetch` that sends through your proxy (`s3({ …, fetch })`); note that `fetch` keeps extra copies of request bodies, so multipart uploads then use more memory.
 
 ```ts
-import { s3 } from '@factoria/storage'
+import { s3 } from '@factoria-js/storage'
 
 const exports = s3({
   endpoint: 'http://127.0.0.1:9000',
@@ -130,8 +130,8 @@ Blob mode supports Put Blob and streamed block uploads. DFS mode creates a path,
 `url()` omits SAS credentials. This driver was tested only against an in-process fake server, not Azure. Visibility operations and `temporaryUrl()` are not supported: SAS creation requires the account key, and the configured SAS token determines the accessible resources and permissions.
 
 ```ts
-import type { HttpContext } from '@factoria/core'
-import { local, storeUpload } from '@factoria/storage'
+import type { HttpContext } from '@factoria-js/core'
+import { local, storeUpload } from '@factoria-js/storage'
 
 const disk = local({ root: 'storage/private' }) // not under a public folder
 
@@ -159,12 +159,12 @@ Every refusal is `FCT_E104` (422). Serve stored files through a route that check
 
 ### Streaming uploads: `storeUploads`
 
-For large files, `storeUploads(ctx, options)` applies the same rules while the bytes stream in, using `parseMultipart` from `@factoria/http`. It writes each file straight to the disk (a temporary file on the local disk, a multipart upload on S3), so a 500 MB upload uses a few hundred KB of memory on the local disk.
+For large files, `storeUploads(ctx, options)` applies the same rules while the bytes stream in, using `parseMultipart` from `@factoria-js/http`. It writes each file straight to the disk (a temporary file on the local disk, a multipart upload on S3), so a 500 MB upload uses a few hundred KB of memory on the local disk.
 
 ```ts
-import type { HttpContext } from '@factoria/core'
-import { createRouter } from '@factoria/http'
-import { local, storeUploads } from '@factoria/storage'
+import type { HttpContext } from '@factoria-js/core'
+import { createRouter } from '@factoria-js/http'
+import { local, storeUploads } from '@factoria-js/storage'
 
 const disk = local({ root: 'storage/private' })
 const router = createRouter()
@@ -199,8 +199,8 @@ Four optional settings control how each file is stored. None of them changes the
 When you want to inspect, scan or transcode uploaded files before storing them on a disk, `spoolUploads(ctx, options)` uses the same streaming multipart parser and size/type checks as `storeUploads`, writes each accepted file to a mode `0o600` temporary file with its SHA-256 `checksum`, and returns an `AsyncDisposable` result (`await using`) that removes all temporary files on exit. `checksumFile(path, algorithm = 'sha256')` hashes any local file-system path while streaming and returns lowercase hex.
 
 ```ts
-import type { HttpContext } from '@factoria/core'
-import { checksumFile, slugFilename, spoolUploads } from '@factoria/storage'
+import type { HttpContext } from '@factoria-js/core'
+import { checksumFile, slugFilename, spoolUploads } from '@factoria-js/storage'
 
 export async function inspectUpload(ctx: HttpContext) {
   await using spooled = await spoolUploads(ctx, {
@@ -224,7 +224,7 @@ These work on any `Disk` whose operations they need. A disk without an operation
 `dryRun` defaults to `true`, so a call that forgets it only reports what would change. A dry run never calls `setVisibility`. On a dry run `wouldChange` counts the paths that differ, and on a real run it counts the paths changed.
 
 ```ts
-import { local, setVisibilityMany } from '@factoria/storage'
+import { local, setVisibilityMany } from '@factoria-js/storage'
 
 const disk = local({ root: 'storage/private' })
 
@@ -251,7 +251,7 @@ The result is `{ runId, manifestPath, moved, skipped, failed }`.
 `restoreQuarantine(disk, manifestPath, { apply = false, visibility? })` puts the files back. It reads the manifest and validates all of it before it touches a file: version 1, the entries under the manifest's own run folder, and every path normalised. Anything else is refused with `FCT_E104`, so a `../` entry is never followed. A path whose original exists again is left alone and reported in `skipped` with `reason: 'exists'`. A restored file is checked against the manifest before its quarantined copy is deleted, and its recorded `visibility` (or `options.visibility` when given) is restored; manifests without `visibility` continue to work. With `apply: false` nothing is written.
 
 ```ts
-import { local, quarantine, restoreQuarantine } from '@factoria/storage'
+import { local, quarantine, restoreQuarantine } from '@factoria-js/storage'
 
 const disk = local({ root: 'storage/private' })
 
@@ -265,14 +265,14 @@ export async function undoQuarantine(manifestPath: string) {
 }
 ```
 
-## File registry (`@factoria/storage/registry`)
+## File registry (`@factoria-js/storage/registry`)
 
-A registry keeps one row per stored file (disk, path, owner, kind, mime, size, checksum, meta), so an app can list and look up its uploads. It lives on its own subpath, so the main entry never loads `@factoria/database`. `@factoria/database` is an optional peer and is needed only here.
+A registry keeps one row per stored file (disk, path, owner, kind, mime, size, checksum, meta), so an app can list and look up its uploads. It lives on its own subpath, so the main entry never loads `@factoria-js/database`. `@factoria-js/database` is an optional peer and is needed only here.
 
 ```ts
-import { defineFileRegistry, fileRegistryChecksumIndexMigration, fileRegistryMigration } from '@factoria/storage/registry'
-import type { Database } from '@factoria/database'
-import type { StoredUpload } from '@factoria/storage'
+import { defineFileRegistry, fileRegistryChecksumIndexMigration, fileRegistryMigration } from '@factoria-js/storage/registry'
+import type { Database } from '@factoria-js/database'
+import type { StoredUpload } from '@factoria-js/storage'
 
 declare const db: Database
 declare const stored: StoredUpload
@@ -295,7 +295,7 @@ const duplicates = await files.findDuplicates({ owner: user.id }) // groups shar
 `storage.disk()` returns a `Filesystem`: a disk with the method set of Laravel's `Storage` facade. Every `Disk` method still works on it, so existing code keeps compiling.
 
 ```ts
-import { createStorageManager, local } from '@factoria/storage'
+import { createStorageManager, local } from '@factoria-js/storage'
 
 const manager = createStorageManager({ default: 'private', disks: { private: local({ root: 'storage/private' }) } })
 
@@ -313,7 +313,7 @@ export async function publishReport() {
 On-demand disks, without the plugin, use `filesystem()`:
 
 ```ts
-import { filesystem, local } from '@factoria/storage'
+import { filesystem, local } from '@factoria-js/storage'
 
 export async function readSettings() {
   const files = filesystem(local({ root: 'storage/private' }))
@@ -336,7 +336,7 @@ export async function readSettings() {
 Pass `{ visibility: 'public' | 'private' }` to set who may read the copy: the local file mode (0o644 or 0o600), or `x-amz-acl` on S3, including the copy step of `move`. Without it, nothing changes.
 
 ```ts
-import { filesystem, local } from '@factoria/storage'
+import { filesystem, local } from '@factoria-js/storage'
 
 const files = filesystem(local({ root: 'storage/private' }))
 await files.copy('reports/q1.txt', 'public/q1.txt', { visibility: 'public' })
@@ -351,7 +351,7 @@ await files.copy('reports/q1.txt', 'public/q1.txt', { visibility: 'public' })
 ### Directories
 
 ```ts
-import { filesystem, local } from '@factoria/storage'
+import { filesystem, local } from '@factoria-js/storage'
 
 const files = filesystem(local({ root: 'storage/private' }))
 await files.makeDirectory('exports/2026')
@@ -373,7 +373,7 @@ On the local disk an existing empty directory counts as existing. On S3, directo
 `download(path, name?)` returns a `Response` that streams the file as an attachment. `response(path, name?)` does the same as `inline`.
 
 ```ts
-import { filesystem, local } from '@factoria/storage'
+import { filesystem, local } from '@factoria-js/storage'
 
 const files = filesystem(local({ root: 'storage/private' }))
 
@@ -394,7 +394,7 @@ The response has `content-type` (from `mimeType`), `content-length` (when the di
 A carriage return, line feed or NUL in any of these values is refused with `FCT_E104`.
 
 ```ts
-import { filesystem, local } from '@factoria/storage'
+import { filesystem, local } from '@factoria-js/storage'
 
 const files = filesystem(local({ root: 'storage/private' }))
 
@@ -424,7 +424,7 @@ const { url, headers } = await files.temporaryUploadUrl('uploads/photo.png', 300
 `scoped(disk, prefix)` limits a disk to one directory: every path is stored under `prefix/`, and a `..` cannot leave it. `readOnly(disk)` refuses every write with `FCT_E139` (`meta.operation` names the call) and lets reads through. Both return a `Disk`, so they can go in `defineStorageConfig`:
 
 ```ts
-import { defineStorageConfig, local, readOnly, scoped, storage } from '@factoria/storage'
+import { defineStorageConfig, local, readOnly, scoped, storage } from '@factoria-js/storage'
 
 const base = local({ root: 'storage/private' })
 
@@ -443,7 +443,7 @@ export const plugin = storage(defineStorageConfig({
 `restrictVisibility(disk, { publicPrefixes })` lets writes stay private anywhere but refuses to make a file public (`FCT_E104`, `meta.reason: 'visibility'`) unless its path is one of `publicPrefixes` or inside one. It covers `visibility: 'public'` on `put`, `putFile`, `copy` and `move`, and `setVisibility(path, 'public')`. `uploads` does not match `uploads-private/x`, and an empty list makes nothing public. It guards explicit requests only: a disk whose default visibility is public is not changed by it.
 
 ```ts
-import { local, restrictVisibility } from '@factoria/storage'
+import { local, restrictVisibility } from '@factoria-js/storage'
 
 const files = restrictVisibility(local({ root: 'storage/files' }), { publicPrefixes: ['uploads'] })
 const bytes = new TextEncoder().encode('hello')
@@ -457,7 +457,7 @@ await files.put('reports/q1.pdf', bytes, { visibility: 'public' }) // FCT_E104
 
 ```ts
 import { test } from 'node:test'
-import { createStorageManager, local } from '@factoria/storage'
+import { createStorageManager, local } from '@factoria-js/storage'
 
 test('the report is stored', async () => {
   const manager = createStorageManager({ default: 'private', disks: { private: local({ root: 'storage/private' }) } })
@@ -520,7 +520,7 @@ presignUrl({ method: 'GET', url, expiresInSeconds, date, credentials })
 
 ```ts
 /**
- * Public API of `@factoria/storage`: local and S3 disks (SigV4 with `node:crypto`),
+ * Public API of `@factoria-js/storage`: local and S3 disks (SigV4 with `node:crypto`),
  * path safety and safe multipart uploads.
  */
 export type * from './contracts.ts'

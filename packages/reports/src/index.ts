@@ -1,4 +1,4 @@
-/** Public API of `@factoria/reports`. */
+/** Public API of `@factoria-js/reports`. */
 export type * from './contracts.ts'
 export { datatable, tieredDatatable } from './datatable.ts'
 export type { DatatableSource, TieredDatatableResponse, TieredDatatableSource } from './datatable.ts'

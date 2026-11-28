@@ -1,6 +1,6 @@
-# @factoria/payment
+# @factoria-js/payment
 
-One driver per payment gateway behind one contract: `checkout()`, `status()` and `notification()`. Drivers are built on `@factoria/http-client` and `@factoria/webhooks`.
+One driver per payment gateway behind one contract: `checkout()`, `status()` and `notification()`. Drivers are built on `@factoria-js/http-client` and `@factoria-js/webhooks`.
 
 | Driver | Checkout | Notifications |
 |---|---|---|
@@ -11,7 +11,7 @@ One driver per payment gateway behind one contract: `checkout()`, `status()` and
 
 <!-- no-test -->
 ```ts
-import { midtrans } from '@factoria/payment'
+import { midtrans } from '@factoria-js/payment'
 
 const gateway = midtrans({ serverKey: process.env.MIDTRANS_SERVER_KEY! }) // SB-Mid-server-… selects the sandbox
 

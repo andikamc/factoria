@@ -1,10 +1,10 @@
-import { definePlugin } from '@factoria/core'
-import type { AppContext, Container, HealthCheck } from '@factoria/core'
-// Type-only: @factoria/database stays optional at run time (the check runs only when 'db' is bound).
-import type { OutageGuard } from '@factoria/database'
-import type { Router } from '@factoria/http'
+import { definePlugin } from '@factoria-js/core'
+import type { AppContext, Container, HealthCheck } from '@factoria-js/core'
+// Type-only: @factoria-js/database stays optional at run time (the check runs only when 'db' is bound).
+import type { OutageGuard } from '@factoria-js/database'
+import type { Router } from '@factoria-js/http'
 
-/** FCT_E070 / FCT_E122: no connection could be obtained (same rule as `isConnectionError` in @factoria/database). */
+/** FCT_E070 / FCT_E122: no connection could be obtained (same rule as `isConnectionError` in @factoria-js/database). */
 function isConnectionError(error: unknown): boolean {
   const code = (error as { code?: unknown } | null)?.code
   return code === 'FCT_E070' || code === 'FCT_E122'
@@ -126,7 +126,7 @@ export async function checkReadiness(container: Container, options?: CheckReadin
 }
 
 const healthPlugin = definePlugin<HealthOptions | undefined>({
-  name: '@factoria/health',
+  name: '@factoria-js/health',
   boot({ container, hooks, extend, config }) {
     const options = config ?? {}
     const base = normalizePath(options.path ?? DEFAULT_PATH)
@@ -154,7 +154,7 @@ const healthPlugin = definePlugin<HealthOptions | undefined>({
 })
 
 /**
- * The `@factoria/health` plugin: `GET <path>/live` (process is up) and `GET <path>/ready`
+ * The `@factoria-js/health` plugin: `GET <path>/live` (process is up) and `GET <path>/ready`
  * (every check passes; 503 with details otherwise, and 503 from the moment shutdown begins).
  */
 export function health(options?: HealthOptions) {

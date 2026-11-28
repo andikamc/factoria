@@ -1,21 +1,21 @@
-# @factoria/view
+# @factoria-js/view
 
 The view contract: one `ViewEngine` interface, an engine registry and `ctx.view`. No runtime dependencies.
 
 | Engine | Package |
 |---|---|
-| `.tpl.html` templates | `@factoria/template` |
-| Vue server rendering | `@factoria/vue` |
-| Inertia root view | `@factoria/inertia` (renders through the template engine) |
+| `.tpl.html` templates | `@factoria-js/template` |
+| Vue server rendering | `@factoria-js/vue` |
+| Inertia root view | `@factoria-js/inertia` (renders through the template engine) |
 
 ## Set up
 
 Install `view()` first, then an engine plugin.
 
 ```ts
-import { http } from '@factoria/http'
-import { template } from '@factoria/template'
-import { view } from '@factoria/view'
+import { http } from '@factoria-js/http'
+import { template } from '@factoria-js/template'
+import { view } from '@factoria-js/view'
 
 export const plugins = [http(), view(), template()]
 ```
@@ -25,8 +25,8 @@ export const plugins = [http(), view(), template()]
 `view({ helpers })` adds app-wide values to every render, such as a formatter a template calls as `@money(price)`. Data given to `render()` and `ctx.view.share()` override a helper of the same name. The names `vite`, `csrfToken`, `assetVersion` and `formTrap` belong to the built-in services and are refused at setup with `FCT_E024`.
 
 ```ts
-import { http } from '@factoria/http'
-import { view } from '@factoria/view'
+import { http } from '@factoria-js/http'
+import { view } from '@factoria-js/view'
 
 export const plugins = [http(), view({ helpers: { money: (cents: number) => (cents / 100).toFixed(2) } })]
 ```
@@ -34,7 +34,7 @@ export const plugins = [http(), view({ helpers: { money: (cents: number) => (cen
 ## Render from a handler
 
 ```ts
-import type { Router } from '@factoria/http'
+import type { Router } from '@factoria-js/http'
 
 export function routes(router: Router): void {
   router.get('/users', async (ctx) => {
@@ -52,7 +52,7 @@ export function routes(router: Router): void {
 ## Write an engine
 
 ```ts
-import type { ViewEngine } from '@factoria/view'
+import type { ViewEngine } from '@factoria-js/view'
 
 export const upper: ViewEngine = {
   async render(name, data) {
@@ -66,12 +66,12 @@ The `render` third argument carries the request (`ctx.http`) so an engine can re
 
 <!-- no-test -->
 ```ts
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import { upper } from './upper.ts'
 
 export const upperPlugin = definePlugin({
   name: 'upper-engine',
-  requires: { plugins: ['@factoria/view'] },
+  requires: { plugins: ['@factoria-js/view'] },
   boot: ({ container }) => container.make('view.registry').register('upper', upper),
 })
 ```

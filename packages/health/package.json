@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/health",
+  "name": "@factoria-js/health",
   "version": "1.0.0",
   "description": "Factoria health: liveness and readiness endpoints with pluggable checks and shutdown-aware readiness",
   "license": "MIT",
@@ -39,14 +39,14 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

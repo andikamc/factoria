@@ -1,4 +1,4 @@
-# @factoria/storage
+# @factoria-js/storage
 
 ## 1.0.0
 

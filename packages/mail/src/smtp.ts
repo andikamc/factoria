@@ -3,7 +3,7 @@ import type { Socket } from 'node:net'
 import { hostname } from 'node:os'
 import { connect as tlsConnect } from 'node:tls'
 import type { TLSSocket } from 'node:tls'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ComposedMail, MailTransport, SentMail, SmtpOptions } from './contracts.ts'
 
 interface Reply {

@@ -1,4 +1,4 @@
-# @factoria/vue
+# @factoria-js/vue
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/vue`
@@ -6,9 +6,9 @@
 
 ## README
 
-# @factoria/vue
+# @factoria-js/vue
 
-Server-side rendering of Vue pages for `@factoria/view`.
+Server-side rendering of Vue pages for `@factoria-js/view`.
 
 Peer dependencies: `vue` and `@vue/server-renderer` (both `^3.5.44`). Nothing else.
 
@@ -20,10 +20,10 @@ Peer dependencies: `vue` and `@vue/server-renderer` (both `^3.5.44`). Nothing el
 
 <!-- no-test -->
 ```ts
-import { http } from '@factoria/http'
-import { view } from '@factoria/view'
-import { vite } from '@factoria/vite'
-import { vue } from '@factoria/vue'
+import { http } from '@factoria-js/http'
+import { view } from '@factoria-js/view'
+import { vite } from '@factoria-js/vite'
+import { vue } from '@factoria-js/vue'
 import { defineComponent, h } from 'vue'
 
 const Home = defineComponent({
@@ -37,14 +37,14 @@ export const plugins = [http(), view(), vue({ components: { Home }, entry: 'reso
 | Option | Meaning |
 |---|---|
 | `components` | Page components by name |
-| `entry` | Vite entry of the browser bundle; its tags are added to the page (needs `@factoria/vite`) |
+| `entry` | Vite entry of the browser bundle; its tags are added to the page (needs `@factoria-js/vite`) |
 | `id` | Id of the app element. Default `app` |
 | `title`, `head` | `<title>` (escaped) and extra `<head>` markup (trusted) |
 
 ## Render
 
 ```ts
-import type { Router } from '@factoria/http'
+import type { Router } from '@factoria-js/http'
 
 export function routes(router: Router): void {
   router.get('/', (ctx) => ctx.view.render('Home', { name: 'Ann' }))
@@ -60,7 +60,7 @@ The page is rendered with `createSSRApp` and `renderToString`, then wrapped in a
 ```
 
 ```ts
-import { parseState, serializeState } from '@factoria/vue'
+import { parseState, serializeState } from '@factoria-js/vue'
 
 const text = serializeState({ component: 'Home', props: { name: '</script>' } })
 
@@ -77,7 +77,7 @@ The browser entry (built by Vite) reads the state and mounts the same component 
 <!-- no-test -->
 ```ts
 import { createSSRApp } from 'vue'
-import { parseState } from '@factoria/vue'
+import { parseState } from '@factoria-js/vue'
 import Home from './pages/Home.vue'
 
 const pages = { Home }
@@ -92,7 +92,7 @@ createSSRApp(pages[state.component], state.props).mount('#app')
 
 ```ts
 /**
- * Public API of `@factoria/vue`: server-side rendering of Vue pages with state for hydration.
+ * Public API of `@factoria-js/vue`: server-side rendering of Vue pages with state for hydration.
  */
 export type * from './contracts.ts'
 export { createVueEngine } from './engine.ts'

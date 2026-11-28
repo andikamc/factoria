@@ -1,4 +1,4 @@
-# @factoria/dto
+# @factoria-js/dto
 
 ## 1.0.0
 

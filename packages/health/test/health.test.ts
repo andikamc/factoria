@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { createApp, definePlugin } from '@factoria/core'
-import type { Plugin } from '@factoria/core'
-import { createHttpServer, http } from '@factoria/http'
-import type { Router } from '@factoria/http'
+import { createApp, definePlugin } from '@factoria-js/core'
+import type { Plugin } from '@factoria-js/core'
+import { createHttpServer, http } from '@factoria-js/http'
+import type { Router } from '@factoria-js/http'
 import { checkReadiness, health } from '../src/index.ts'
 import type { HealthOptions } from '../src/index.ts'
 
@@ -108,7 +108,7 @@ describe('health endpoints', () => {
   })
 
   it('the database check reports degraded (200) or down (503) through an outage guard', async () => {
-    const { createOutageGuard, database, defineDatabaseConfig, mysql } = await import('@factoria/database')
+    const { createOutageGuard, database, defineDatabaseConfig, mysql } = await import('@factoria-js/database')
     const { mkdtemp, rm } = await import('node:fs/promises')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
@@ -211,8 +211,8 @@ describe('health endpoints', () => {
 
 describe('checkReadiness', () => {
   it('runs registered plugin checks, health() checks and database checks in-process with the HTTP report shape', async () => {
-    const { createContainer } = await import('@factoria/core')
-    const { database, defineDatabaseConfig, sqlite } = await import('@factoria/database')
+    const { createContainer } = await import('@factoria-js/core')
+    const { database, defineDatabaseConfig, sqlite } = await import('@factoria-js/database')
     const probe = definePlugin({
       name: 'probe',
       boot({ extend }) {

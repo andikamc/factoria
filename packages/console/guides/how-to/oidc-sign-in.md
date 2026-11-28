@@ -1,11 +1,11 @@
 <!-- Copied from docs/how-to/ by scripts/sync-guides.ts. Edit the original, then run it. -->
 # How to sign in with OIDC
 
-The `oidc` guard of `@factoria/auth` signs users in with your identity provider, using the authorization code flow with PKCE. Which provider is used is still open. The guard works with any OpenID Connect provider, so the answer only changes configuration.
+The `oidc` guard of `@factoria-js/auth` signs users in with your identity provider, using the authorization code flow with PKCE. Which provider is used is still open. The guard works with any OpenID Connect provider, so the answer only changes configuration.
 
 <!-- no-test -->
 ```ts
-import { auth, oidcGuard, sessionGuard } from '@factoria/auth'
+import { auth, oidcGuard, sessionGuard } from '@factoria-js/auth'
 
 const users = ormUserProvider(User) // must implement findOrCreateFromClaims(claims)
 const sso = oidcGuard({

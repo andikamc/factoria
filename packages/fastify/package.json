@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/fastify",
+  "name": "@factoria-js/fastify",
   "version": "1.0.0",
   "description": "Factoria HTTP driver on Fastify: Fastify owns the server lifecycle, the Factoria kernel owns every request",
   "license": "MIT",
@@ -39,15 +39,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
     "fastify": "^5.0.0"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/validator": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/validator": "workspace:*",
     "fastify": "5.12.8"
   },
   "repository": {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import routes from '../app/routes.ts'
 
 describe('GET /ping', () => {

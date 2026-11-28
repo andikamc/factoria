@@ -1,5 +1,5 @@
-import { defineController, get, post } from '@factoria/http'
-import { schema } from '@factoria/validator'
+import { defineController, get, post } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
 import { Post } from '../models/post.ts'
 import { postInput } from '../validators/post.ts'
 

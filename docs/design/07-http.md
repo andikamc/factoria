@@ -19,7 +19,7 @@ export interface HttpDriver<Native = unknown> {
 
 - `kernel.handleNode(req, res)` — for Node-based drivers (`node`, Fastify).
 - `kernel.fetch(request): Promise<Response>` — for Fetch API drivers (Hono) and for tests.
-- `kernel.handleUpgrade(req, socket, head)` — for WebSocket connections. The WebSocket server lives in `@factoria/http`, not in the driver, so behavior is identical on every driver. The HTTP conformance suite tests streaming and upgrade on all three drivers.
+- `kernel.handleUpgrade(req, socket, head)` — for WebSocket connections. The WebSocket server lives in `@factoria-js/http`, not in the driver, so behavior is identical on every driver. The HTTP conformance suite tests streaming and upgrade on all three drivers.
 
 | Driver | How it works |
 |---|---|
@@ -31,8 +31,8 @@ export interface HttpDriver<Native = unknown> {
 
 ```ts
 // factoria.config.ts
-import { http } from '@factoria/http'
-import { fastify } from '@factoria/fastify'
+import { http } from '@factoria-js/http'
+import { fastify } from '@factoria-js/fastify'
 
 export default {
   plugins: [http({ driver: fastify(), port: 3333 })],   // node() is the default; fastify() | hono()
@@ -41,7 +41,7 @@ export default {
 
 The driver only adapts the transport: listening, closing, and WebSocket upgrades. Routing, bodies, limits, compression and errors stay in the kernel, so an app behaves the same on all three drivers; one sample app is tested on each, and both extra drivers pass the full HTTP conformance suite.
 
-Today the driver package is installed and registered by hand. When it ships a recipe, `fct add fastify` will do the same steps: detect the package manager, install `@factoria/fastify fastify`, add keys to `.env.example`, codemod `factoria.config.ts`, show the diff, ask for confirmation, and print next steps. Recipes are data inside the package, so a team can run its own recipe registry for internal packages (Symfony Flex pattern, [§14.7](14-lessons-from-other-frameworks.md#147-framework-and-tooling-ecosystem)).
+Today the driver package is installed and registered by hand. When it ships a recipe, `fct add fastify` will do the same steps: detect the package manager, install `@factoria-js/fastify fastify`, add keys to `.env.example`, codemod `factoria.config.ts`, show the diff, ask for confirmation, and print next steps. Recipes are data inside the package, so a team can run its own recipe registry for internal packages (Symfony Flex pattern, [§14.7](14-lessons-from-other-frameworks.md#147-framework-and-tooling-ecosystem)).
 
 ## Controllers, routing, validation
 
@@ -77,15 +77,15 @@ export default defineController('users', {
 
 ## Built-in HTTP behavior
 
-- **Security headers on by default** (built into `@factoria/http`, so every app has them without installing `@factoria/security`): HSTS, CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `X-XSS-Protection: 0`. `X-Powered-By` is never sent.
+- **Security headers on by default** (built into `@factoria-js/http`, so every app has them without installing `@factoria-js/security`): HSTS, CSP, `X-Content-Type-Options: nosniff`, `X-Frame-Options`, `X-XSS-Protection: 0`. `X-Powered-By` is never sent.
 - **Deprecation:** `get('/v1/users', { deprecated: { at, sunset, link } }, …)` sends `Deprecation` (RFC 9745), `Sunset` (RFC 8594), and `Link: <…>; rel="deprecation"`. Boot fails if `sunset` is earlier than `at`. `fct route:list` flags these routes.
 - **Idempotency** (`@experimental`): `post('/payments', { idempotent: true }, …)` stores the response per `Idempotency-Key` header in the cache driver and replays it for repeated requests. It stays experimental until the IETF draft becomes an RFC.
 - **Tracing:** server spans are named `{method} {http.route}` (e.g. `GET /users/:id`), never the raw path. Attributes follow OpenTelemetry semantic conventions; 4xx is not marked as an error, 5xx is, and client-cancelled requests are not.
-- **OpenAPI and client:** `@factoria/openapi` builds an OpenAPI document from route schemas through Standard JSON Schema and serves `/docs` in development (off in production by default). `fct generate:client` writes a typed client to a `.ts` file whose types are precomputed, so editors do not re-infer every route.
+- **OpenAPI and client:** `@factoria-js/openapi` builds an OpenAPI document from route schemas through Standard JSON Schema and serves `/docs` in development (off in production by default). `fct generate:client` writes a typed client to a `.ts` file whose types are precomputed, so editors do not re-infer every route.
 
 ## Realtime: SSE and WebSocket
 
-Realtime is a core feature. Messages travel through `@factoria/broadcast`; routes only open connections.
+Realtime is a core feature. Messages travel through `@factoria-js/broadcast`; routes only open connections.
 
 ```ts
 // SSE: one-way, server → browser, over plain HTTP
@@ -108,12 +108,12 @@ export const chat = ws('/rooms/:id', {
 | Aspect | SSE (`sse.stream`) | WebSocket (`ws()`) |
 |---|---|---|
 | Direction | Server → browser | Two-way |
-| Implementation | Fully native: incremental `text/event-stream` response | Handshake and framing written in `@factoria/http`. Node 26 ships only a `WebSocket` client, no server **(tested)** |
+| Implementation | Fully native: incremental `text/event-stream` response | Handshake and framing written in `@factoria-js/http`. Node 26 ships only a `WebSocket` client, no server **(tested)** |
 | Reconnect | Automatic in the browser, resumes from `Last-Event-ID` | Handled by the client |
 | Auth | Same as any route (cookie/session/token) | Checked at handshake; `Origin` must match an allow-list |
 | Validation | — | Incoming messages are validated against `message`, like `body` |
 | Resilience | Periodic comment pings so proxies keep the connection open | Ping/pong, frame size limit, messages-per-second limit |
 | Shutdown | Streams close cleanly on SIGTERM | Connections close with code `1001` on SIGTERM |
-| Multiple servers | Through `@factoria/broadcast` | Through `@factoria/broadcast` |
+| Multiple servers | Through `@factoria-js/broadcast` | Through `@factoria-js/broadcast` |
 
-`@factoria/broadcast` relays messages between servers: built-in `database` driver (a Redis driver does not exist yet). The `http:upgrade` hook and the `factoria:ws.message` channel are part of the plugin system ([§13](13-plugin-system.md)).
+`@factoria-js/broadcast` relays messages between servers: built-in `database` driver (a Redis driver does not exist yet). The `http:upgrade` hook and the `factoria:ws.message` channel are part of the plugin system ([§13](13-plugin-system.md)).

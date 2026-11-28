@@ -1,4 +1,4 @@
-# @factoria/testing
+# @factoria-js/testing
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/testing`
@@ -6,21 +6,21 @@
 
 ## README
 
-# @factoria/testing
+# @factoria-js/testing
 
 Test helpers for Factoria apps and plugins, built on `node:test`: `createTestApp`, an in-process HTTP test client, fake time, an events fake, hook recording, and log capture.
 
-Fakes live in the packages they fake: `@factoria/mail` (`fake()` transport with `assertSent`), `@factoria/queue` (`fake()` with `assertDispatched`), `@factoria/http-client` (`client.fake()` and `preventStrayRequests()`). Real database engines for tests come from `@factoria/database/conformance` (`startEngine()`, docker CLI). Per-test database transactions are not provided yet.
+Fakes live in the packages they fake: `@factoria-js/mail` (`fake()` transport with `assertSent`), `@factoria-js/queue` (`fake()` with `assertDispatched`), `@factoria-js/http-client` (`client.fake()` and `preventStrayRequests()`). Real database engines for tests come from `@factoria-js/database/conformance` (`startEngine()`, docker CLI). Per-test database transactions are not provided yet.
 
 ## 1. Install
 
 Inside this monorepo, add it as a dev dependency of the package that runs the tests:
 
 ```json
-{ "devDependencies": { "@factoria/testing": "workspace:*" } }
+{ "devDependencies": { "@factoria-js/testing": "workspace:*" } }
 ```
 
-`@factoria/core` is a peer dependency. `@factoria/http` is an optional peer: only `testApp.http` and `testApp.kernel()` need it, and it is loaded on first use.
+`@factoria-js/core` is a peer dependency. `@factoria-js/http` is an optional peer: only `testApp.http` and `testApp.kernel()` need it, and it is loaded on first use.
 
 ## 2. `createTestApp`
 
@@ -39,8 +39,8 @@ Every other `createApp` option (`plugins`, `providers`, `config`, `env`, `shutdo
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { definePlugin } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
+import { definePlugin } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
 
 const greeter = definePlugin({
   name: '@acme/greeter',
@@ -78,7 +78,7 @@ test('the plugin installs and logs when the app is ready', async () => {
 
 <!-- file: migrations.ts -->
 ```ts
-import { defineMigration } from '@factoria/database'
+import { defineMigration } from '@factoria-js/database'
 
 export const migrations = {
   '0001_create_posts': defineMigration({
@@ -98,8 +98,8 @@ export const migrations = {
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createMigrator, database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { createTestApp } from '@factoria/testing'
+import { createMigrator, database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { createTestApp } from '@factoria-js/testing'
 import { migrations } from './migrations.ts'
 
 const config = defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } })
@@ -117,13 +117,13 @@ test('the schema is ready before the test runs', async () => {
 
 ## 3. HTTP test client
 
-`testApp.http` sends requests straight to `kernel.fetch`; no socket is opened. Add routes with `routes`, or install the `http()` plugin: its routes and server config are reused. With `@factoria/auth` and `@factoria/session` installed, `testApp.http.withCookies().actingAs(user, { guard? })` signs in through the real session guard and stores the regenerated cookie in that client's jar. `actingAs()` is available only on cookie clients returned by `createTestApp`; it uses a random test-only route and a one-time header token, and production `createApp()` does not mount that route. Token guards cannot sign in this way.
+`testApp.http` sends requests straight to `kernel.fetch`; no socket is opened. Add routes with `routes`, or install the `http()` plugin: its routes and server config are reused. With `@factoria-js/auth` and `@factoria-js/session` installed, `testApp.http.withCookies().actingAs(user, { guard? })` signs in through the real session guard and stores the regenerated cookie in that client's jar. `actingAs()` is available only on cookie clients returned by `createTestApp`; it uses a random test-only route and a one-time header token, and production `createApp()` does not mount that route. Token guards cannot sign in this way.
 
 ```ts
 import { test } from 'node:test'
-import type { HttpContext } from '@factoria/core'
-import { schema } from '@factoria/validator'
-import { createTestApp } from '@factoria/testing'
+import type { HttpContext } from '@factoria-js/core'
+import { schema } from '@factoria-js/validator'
+import { createTestApp } from '@factoria-js/testing'
 
 const CreateUser = schema.object({ name: schema.string().min(2), email: schema.string().email() })
 
@@ -159,7 +159,7 @@ Only one of `json`, `form`, `multipart`, and `body` may be set. `withHeaders(hea
 
 ```ts
 import { test } from 'node:test'
-import { createTestApp } from '@factoria/testing'
+import { createTestApp } from '@factoria-js/testing'
 
 test('a session cookie is replayed', async () => {
   await using testApp = await createTestApp({
@@ -201,7 +201,7 @@ Each `TestResponse` has `status`, `headers`, `text`, `json()`, and the raw `Resp
 import assert from 'node:assert/strict'
 import { access } from 'node:fs/promises'
 import { test } from 'node:test'
-import { tempDir } from '@factoria/testing'
+import { tempDir } from '@factoria-js/testing'
 
 test('the directory exists until the scope ends', async () => {
   await using dir = await tempDir('upload-')
@@ -220,7 +220,7 @@ test('the directory exists until the scope ends', async () => {
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { expectGolden, fakeHttpServer, tempDir } from '@factoria/testing'
+import { expectGolden, fakeHttpServer, tempDir } from '@factoria-js/testing'
 
 test('the client posts JSON and the payload matches the golden file', async () => {
   await using dir = await tempDir('golden-')
@@ -240,7 +240,7 @@ In a real suite, keep golden files under your test folder and commit them; the e
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { fakeTime } from '@factoria/testing'
+import { fakeTime } from '@factoria-js/testing'
 
 test('a token expires after 15 minutes', (t) => {
   using time = fakeTime({ mock: t.mock })
@@ -281,7 +281,7 @@ test('a token expires after 15 minutes', (t) => {
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { assertSameResponse, fakeDatabase, waitFor } from '@factoria/testing'
+import { assertSameResponse, fakeDatabase, waitFor } from '@factoria-js/testing'
 
 test('waitFor, assertSameResponse, and fakeDatabase work together', async () => {
   const db = fakeDatabase({
@@ -332,7 +332,7 @@ test('waitFor, assertSameResponse, and fakeDatabase work together', async () => 
 
 ```ts
 /**
- * Public API of `@factoria/testing`: `createTestApp`, an in-process HTTP test client, fake time on
+ * Public API of `@factoria-js/testing`: `createTestApp`, an in-process HTTP test client, fake time on
  * `node:test` mock timers, an events fake, hook recording, and test helpers. Importing it has no side effects.
  */
 export type * from './contracts.ts'

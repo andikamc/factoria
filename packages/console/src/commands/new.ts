@@ -2,7 +2,7 @@ import { AGENTS, agentFiles } from './agents-install.ts'
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { DOCKER_PNPM_VERSION, FACTORIA_REGISTRY, dockerfile, dockerignore } from '../docker.ts'
 import { frameworkVersions } from '../framework-versions.ts'
@@ -27,9 +27,9 @@ CSRF_SECRET=
 `
 
 /** The web kit's additions to factoria.config.ts. */
-const WEB_CONFIG_IMPORTS = `import { security } from '@factoria/security'
-import { template } from '@factoria/template'
-import { view } from '@factoria/view'
+const WEB_CONFIG_IMPORTS = `import { security } from '@factoria-js/security'
+import { template } from '@factoria-js/template'
+import { view } from '@factoria-js/view'
 `
 const WEB_CONFIG_ORM_NOTE = '    // Models in app/models are found by `fct make:migration --diff`.\n'
 const WEB_CONFIG_PLUGINS = `    // Pages: resources/views/<name>.tpl.html, rendered with ctx.view.render('posts.index', data).
@@ -60,7 +60,7 @@ function webKitFiles(): Record<string, string> {
 const CLI_VERSION = (JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { version: string }).version
 
 /**
- * Version range written for one `@factoria/*` dependency: the version that package had when this CLI was released,
+ * Version range written for one `@factoria-js/*` dependency: the version that package had when this CLI was released,
  * and anything newer in its major. Each package has its own version, so the range is per package. It must be that
  * exact version, not `^<major>.0.0`: a project made by a beta CLI uses what that beta added, and `^1.0.0` never
  * matches a prerelease, so it would install the older stable. `^1.5.0-beta.0` matches every later 1.5.0 beta and
@@ -71,11 +71,12 @@ function factoriaRange(name: string): string {
 }
 
 /**
- * The auth key for that registry, without the URL scheme. The registry is public, so no token is needed;
- * if it is ever made private again, the token goes in `~/.npmrc` (pnpm 12 never reads credentials or
- * `${VAR}` from a project `.npmrc`), or in CI in `pnpm_config__auth`.
+ * The GitHub Packages mirror of every `@factoria-js/*` release. npmjs needs no token; the mirror always does, and
+ * the token goes in `~/.npmrc` (pnpm 12 never reads credentials or `${VAR}` from a project `.npmrc`), or in CI in
+ * `pnpm_config__auth`.
  */
-const REGISTRY_AUTH_KEY = FACTORIA_REGISTRY.replace(/^https?:/, '')
+const MIRROR_REGISTRY = 'https://npm.pkg.github.com/'
+const MIRROR_AUTH_KEY = MIRROR_REGISTRY.replace(/^https?:/, '')
 
 /**
  * The generated `.env.example`: every variable the framework reads, with placeholders only. `fct serve`
@@ -110,33 +111,34 @@ DB_PASSWORD=
 # ── Optional packages ────────────────────────────────────────────────────────
 # Nothing reads these names by itself: pass them to the package options in factoria.config.ts,
 # e.g. s3({ accessKeyId: process.env.S3_KEY, … }). They are the names the package READMEs use.
-# @factoria/auth (OIDC sign-in)
+# @factoria-js/auth (OIDC sign-in)
 # OIDC_ISSUER=https://login.example.com
 # OIDC_CLIENT_ID=
 # OIDC_CLIENT_SECRET=
-# @factoria/mail (SMTP)
+# @factoria-js/mail (SMTP)
 # SMTP_HOST=smtp.example.com
 # SMTP_PORT=587
 # SMTP_USERNAME=
 # SMTP_PASSWORD=
-# @factoria/storage (S3-compatible disk)
+# @factoria-js/storage (S3-compatible disk)
 # S3_ENDPOINT=https://s3.example.com
 # S3_BUCKET=
 # S3_REGION=
 # S3_KEY=
 # S3_SECRET=
-# @factoria/payment
+# @factoria-js/payment
 # MIDTRANS_SERVER_KEY=SB-Mid-server-REPLACE_ME
 # XENDIT_SECRET_KEY=
 # XENDIT_CALLBACK_TOKEN=
-# @factoria/env-crypt: key for fct env:encrypt / env:decrypt (never commit it)
+# @factoria-js/env-crypt: key for fct env:encrypt / env:decrypt (never commit it)
 # FACTORIA_ENV_KEY=
 
-# ── Installing @factoria/* ────────────────────────────────────────────────────
-# .npmrc points @factoria/* at the Factoria registry, which anyone can read: no token is needed.
-# Only if the registry is made private: create a registry token with read access, export it as
-# FACTORIA_NPM_TOKEN and add to your own ~/.npmrc (pnpm ignores tokens in a project .npmrc):
-#   ${REGISTRY_AUTH_KEY}:_authToken=\${FACTORIA_NPM_TOKEN}
+# ── Installing @factoria-js/* ────────────────────────────────────────────────────
+# .npmrc points @factoria-js/* at npmjs, which anyone can read: no token is needed.
+# To install from the GitHub Packages mirror instead, set @factoria-js:registry=${MIRROR_REGISTRY} in .npmrc,
+# create a GitHub token with read:packages, export it as FACTORIA_NPM_TOKEN and add to your own ~/.npmrc
+# (pnpm ignores tokens in a project .npmrc):
+#   ${MIRROR_AUTH_KEY}:_authToken=\${FACTORIA_NPM_TOKEN}
 # FACTORIA_NPM_TOKEN=
 `
 
@@ -147,16 +149,16 @@ export const FACTORIA_DOCS_URL = 'https://docs.factoria.id'
 const PLACEHOLDER_DIRS: readonly (readonly [string, string])[] = [
   ['app/controllers', 'HTTP controllers (fct make:controller)'],
   ['app/middleware', 'Route middleware (fct make:middleware)'],
-  ['app/models', 'ORM models, loaded by @factoria/orm (fct make:model)'],
-  ['app/policies', 'Authorization policies (@factoria/auth definePolicy)'],
-  ['app/jobs', 'Queue jobs (@factoria/queue defineJob)'],
+  ['app/models', 'ORM models, loaded by @factoria-js/orm (fct make:model)'],
+  ['app/policies', 'Authorization policies (@factoria-js/auth definePolicy)'],
+  ['app/jobs', 'Queue jobs (@factoria-js/queue defineJob)'],
   ['app/commands', 'Custom fct commands (fct make:command)'],
   ['app/providers', 'Service providers (fct make:provider)'],
   ['config', 'Typed config modules imported by factoria.config.ts'],
   ['database/migrations', 'Migrations run by fct migrate (fct make:migration)'],
   ['database/seeders', 'Seeders run by fct db:seed'],
-  ['resources/views', 'Templates for @factoria/template (.tpl.html); components/ holds <x-…> components'],
-  ['lang', 'Translations for @factoria/i18n: <locale>.json'],
+  ['resources/views', 'Templates for @factoria-js/template (.tpl.html); components/ holds <x-…> components'],
+  ['lang', 'Translations for @factoria-js/i18n: <locale>.json'],
   ['public', 'Static files; Vite builds into public/build'],
   ['storage', 'SQLite database, compiled views, uploads and logs; never served, git-ignored contents'],
 ]
@@ -181,19 +183,19 @@ function projectFiles(name: string, kit: Kit, queue: boolean): Record<string, st
       ...(queue ? { worker: 'node bin/worker.ts' } : {}),
     },
     dependencies: {
-      '@factoria/core': factoriaRange('@factoria/core'),
-      '@factoria/database': factoriaRange('@factoria/database'),
-      '@factoria/health': factoriaRange('@factoria/health'),
-      '@factoria/http': factoriaRange('@factoria/http'),
-      '@factoria/orm': factoriaRange('@factoria/orm'),
-      ...(queue ? { '@factoria/queue': factoriaRange('@factoria/queue') } : {}),
-      ...(web ? { '@factoria/security': factoriaRange('@factoria/security'), '@factoria/template': factoriaRange('@factoria/template') } : {}),
-      '@factoria/validator': factoriaRange('@factoria/validator'),
-      ...(web ? { '@factoria/view': factoriaRange('@factoria/view') } : {}),
+      '@factoria-js/core': factoriaRange('@factoria-js/core'),
+      '@factoria-js/database': factoriaRange('@factoria-js/database'),
+      '@factoria-js/health': factoriaRange('@factoria-js/health'),
+      '@factoria-js/http': factoriaRange('@factoria-js/http'),
+      '@factoria-js/orm': factoriaRange('@factoria-js/orm'),
+      ...(queue ? { '@factoria-js/queue': factoriaRange('@factoria-js/queue') } : {}),
+      ...(web ? { '@factoria-js/security': factoriaRange('@factoria-js/security'), '@factoria-js/template': factoriaRange('@factoria-js/template') } : {}),
+      '@factoria-js/validator': factoriaRange('@factoria-js/validator'),
+      ...(web ? { '@factoria-js/view': factoriaRange('@factoria-js/view') } : {}),
     },
     devDependencies: {
-      '@factoria/console': factoriaRange('@factoria/console'),
-      '@factoria/testing': factoriaRange('@factoria/testing'),
+      '@factoria-js/console': factoriaRange('@factoria-js/console'),
+      '@factoria-js/testing': factoriaRange('@factoria-js/testing'),
       '@types/node': '^26.6.5',
       typescript: '^7.0.2',
     },
@@ -223,18 +225,18 @@ function projectFiles(name: string, kit: Kit, queue: boolean): Record<string, st
   return {
     'package.json': `${JSON.stringify(packageJson, null, 2)}\n`,
     'tsconfig.json': `${JSON.stringify(tsconfig, null, 2)}\n`,
-    // Where @factoria/* comes from. No token here: pnpm ignores credentials in a project .npmrc.
-    '.npmrc': `# @factoria/* comes from the Factoria registry (public, no token needed). Never put a token here (see .env.example).\n@factoria:registry=${FACTORIA_REGISTRY}\n`,
+    // Where @factoria-js/* comes from. No token here: pnpm ignores credentials in a project .npmrc.
+    '.npmrc': `# @factoria-js/* comes from npmjs (public, no token needed). Never put a token here (see .env.example).\n@factoria-js:registry=${FACTORIA_REGISTRY}\n`,
     // pnpm 12 holds back any version younger than one day and, when every version is that young, pins the
-    // OLDEST it finds and lists it here. A fresh @factoria release would then install an older, possibly
+    // OLDEST it finds and lists it here. A fresh @factoria-js release would then install an older, possibly
     // broken version. The framework's own releases are trusted; everything else keeps the one-day delay.
     'pnpm-workspace.yaml': `# pnpm settings (pnpm reads them here, not from .npmrc). The same supply-chain policy as the framework.
 # Hold every new third-party release back for one day…
 minimumReleaseAge: 1440
-# …but always take the newest @factoria/* release: they come from the project's own registry, and the
+# …but always take the newest @factoria-js/* release: they come from the project's own registry, and the
 # lockfile pins each version with its sha512, so install with --frozen-lockfile in CI and Docker.
 minimumReleaseAgeExclude:
-  - '@factoria/*'
+  - '@factoria-js/*'
 # Refuse a version whose trust level dropped compared to earlier releases.
 trustPolicy: no-downgrade
 # Transitive dependencies may not come from git or direct tarballs.
@@ -242,13 +244,13 @@ blockExoticSubdeps: true
 # Dependencies whose engines do not match the running Node are refused.
 engineStrict: true
 `,
-    'factoria.config.ts': `import { defineConfig } from '@factoria/core'
-import { database, sqlite } from '@factoria/database'
-import { health } from '@factoria/health'
-import { http } from '@factoria/http'
-import { orm } from '@factoria/orm'
-${queue ? "import { queue } from '@factoria/queue'\nimport { exampleJob } from './app/jobs/example.ts'\n" : ''}${web ? WEB_CONFIG_IMPORTS : ''}// OIDC sign-in: add \`@factoria/auth\` (see its README) and uncomment the auth() entry below.
-// import { auth } from '@factoria/auth'
+    'factoria.config.ts': `import { defineConfig } from '@factoria-js/core'
+import { database, sqlite } from '@factoria-js/database'
+import { health } from '@factoria-js/health'
+import { http } from '@factoria-js/http'
+import { orm } from '@factoria-js/orm'
+${queue ? "import { queue } from '@factoria-js/queue'\nimport { exampleJob } from './app/jobs/example.ts'\n" : ''}${web ? WEB_CONFIG_IMPORTS : ''}// OIDC sign-in: add \`@factoria-js/auth\` (see its README) and uncomment the auth() entry below.
+// import { auth } from '@factoria-js/auth'
 
 // Configuration is read from the environment at run time, never baked into \`fct build\` output.
 export default defineConfig({
@@ -265,12 +267,12 @@ export default defineConfig({
     }),
 ${queue ? "    // Jobs are stored in the database; the worker is bin/worker.ts (pnpm worker).\n    queue({ jobs: [exampleJob] }),\n" : ''}${web ? WEB_CONFIG_ORM_NOTE : ''}    orm(),
     health(),
-${web ? WEB_CONFIG_PLUGINS : ''}    // auth({ /* issuer, clientId, … — see the @factoria/auth documentation */ }),
+${web ? WEB_CONFIG_PLUGINS : ''}    // auth({ /* issuer, clientId, … — see the @factoria-js/auth documentation */ }),
   ],
 })
 `,
-    'bin/server.ts': `import { createApp } from '@factoria/core'
-import { createHttpServer } from '@factoria/http'
+    'bin/server.ts': `import { createApp } from '@factoria-js/core'
+import { createHttpServer } from '@factoria-js/http'
 import config from '../factoria.config.ts'
 
 const app = createApp(config)
@@ -284,8 +286,8 @@ app.handleSignals()
     // The queue worker entry, only with --queue: built like bin/server.ts, and it runs the queue until it is stopped.
     ...(queue
       ? {
-          'bin/worker.ts': `import { createApp } from '@factoria/core'
-import { runWorker } from '@factoria/queue'
+          'bin/worker.ts': `import { createApp } from '@factoria-js/core'
+import { runWorker } from '@factoria-js/queue'
 import config from '../factoria.config.ts'
 
 const app = createApp(config)
@@ -293,7 +295,7 @@ await app.run()
 // SIGTERM/SIGINT: the job in progress finishes, then the app shuts down and the process exits.
 process.exitCode = await runWorker(app)
 `,
-          'app/jobs/example.ts': `import { defineJob } from '@factoria/queue'
+          'app/jobs/example.ts': `import { defineJob } from '@factoria-js/queue'
 
 // A job: a named handler with a retry policy. Dispatch it from a controller with
 // \`await queue.dispatch(exampleJob, { message: 'hello' })\`, where \`queue\` comes from the container.
@@ -309,7 +311,7 @@ export const exampleJob = defineJob<{ message: string }>({
   },
 })
 `,
-          'database/migrations/20260101000001_create_queue_tables.ts': `import { queueMigration } from '@factoria/queue'
+          'database/migrations/20260101000001_create_queue_tables.ts': `import { queueMigration } from '@factoria-js/queue'
 
 // The job and failed-job tables the queue driver uses. Apply with \`pnpm fct migrate\`.
 export default queueMigration()
@@ -329,9 +331,9 @@ permissions:
   contents: read
 
 env:
-  # @factoria/* is public, so install needs no token. If the registry is made private, set the repository
-  # secret FACTORIA_NPM_TOKEN (a registry token with read access). The install step passes it in
-  # pnpm_config__auth only when it is set: an empty token makes the registry answer 401 even when public.
+  # @factoria-js/* is public on npmjs, so install needs no token. When .npmrc points at a registry that needs one,
+  # set the repository secret FACTORIA_NPM_TOKEN. The install step passes it in pnpm_config__auth only when it
+  # is set: an empty token makes a registry answer 401 even for a public package.
   FACTORIA_NPM_TOKEN: \${{ secrets.FACTORIA_NPM_TOKEN }}
 
 jobs:
@@ -351,7 +353,7 @@ jobs:
       - name: Install
         run: |
           if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
+            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
           fi
           pnpm install --frozen-lockfile
       - run: pnpm typecheck
@@ -374,7 +376,7 @@ jobs:
       - name: Install
         run: |
           if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
+            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
           fi
           pnpm install --frozen-lockfile
       - run: pnpm test
@@ -385,7 +387,7 @@ jobs:
 #   variable IMAGE              the image name with its registry host and no tag, e.g. registry.example.com/team/blog
 #   secret   REGISTRY_USER      the account that may push to that registry
 #   secret   REGISTRY_TOKEN     that account's token with write access to the package (never write it in this file)
-#   secret   FACTORIA_NPM_TOKEN  only if the @factoria registry is made private (see ci.yml)
+#   secret   FACTORIA_NPM_TOKEN  only if .npmrc points at a registry that needs a token (see ci.yml)
 # Only plain docker commands run here: no action beyond the ones ci.yml already uses.
 
 name: Release
@@ -417,7 +419,7 @@ jobs:
       - name: Install
         run: |
           if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
+            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
           fi
           pnpm install --frozen-lockfile
       - run: pnpm test
@@ -550,7 +552,7 @@ The image runs as a non-root user and reports health on \`/health/live\`. Set \`
 
 /** The api kit: one route and its test. */
 const API_KIT_FILES: Readonly<Record<string, string>> = {
-    'app/routes.ts': `import { defineRoutes } from '@factoria/http'
+    'app/routes.ts': `import { defineRoutes } from '@factoria-js/http'
 
 export default defineRoutes((router) => {
   router.get('/ping', () => 'pong')
@@ -558,8 +560,8 @@ export default defineRoutes((router) => {
 `,
     'tests/ping.test.ts': `import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import routes from '../app/routes.ts'
 
 describe('GET /ping', () => {

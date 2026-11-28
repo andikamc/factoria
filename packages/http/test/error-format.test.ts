@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
-import type { ProblemDetails } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { ProblemDetails } from '@factoria-js/core'
 import { createTestServer, readJson } from './helpers.ts'
 
 const boom = (router: { get: (path: string, handler: () => unknown) => unknown }) => {

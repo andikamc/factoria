@@ -6,12 +6,12 @@ A browser app needs sessions, CSRF protection, and per-client rate limits. Sessi
 <!-- no-test -->
 ```ts
 // factoria.config.ts
-import { defineConfig } from '@factoria/core'
-import { http } from '@factoria/http'
-import { database, databaseFromEnv } from '@factoria/database'
-import { cache, defineCacheConfig, databaseStore } from '@factoria/cache'
-import { session } from '@factoria/session'
-import { security } from '@factoria/security'
+import { defineConfig } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { database, databaseFromEnv } from '@factoria-js/database'
+import { cache, defineCacheConfig, databaseStore } from '@factoria-js/cache'
+import { session } from '@factoria-js/session'
+import { security } from '@factoria-js/security'
 
 export default defineConfig({
   plugins: [
@@ -51,4 +51,4 @@ router.group({ use: ['session', 'csrf'] }, (web) => {
   - Each client gets its own bucket by `ctx.clientIp`, the socket peer. That is the first `X-Forwarded-For` hop only when `trustProxy` trusts the peer, so clients cannot choose their bucket.
   - Over the limit, the response is 429 `FCT_E092` with `Retry-After`.
   - Use the database cache store so every replica shares the count.
-- **Sign-in.** Call `regenerate()` on login so the session id changes. That stops session fixation. The `session` guard of `@factoria/auth` does it for you.
+- **Sign-in.** Call `regenerate()` on login so the session id changes. That stops session fixation. The `session` guard of `@factoria-js/auth` does it for you.

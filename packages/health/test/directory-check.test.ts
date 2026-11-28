@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { createApp } from '@factoria/core'
-import { createHttpServer, http } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { createHttpServer, http } from '@factoria-js/http'
 import { directoryCheck, health } from '../src/index.ts'
 
 const root = mkdtempSync(join(tmpdir(), 'fct-health-dir-'))

@@ -1,5 +1,5 @@
 /**
- * Wave 1 of @factoria/reports: datatable request shapes, the exported LIKE helpers, stall and run timeouts,
+ * Wave 1 of @factoria-js/reports: datatable request shapes, the exported LIKE helpers, stall and run timeouts,
  * `onActive: 'attach'`, and `visibility`. One test per behaviour, on SQLite with the sync queue.
  */
 import { strict as assert } from 'node:assert'
@@ -8,20 +8,20 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager, Row } from '@factoria/database'
-import { useDatabase } from '@factoria/orm'
-import { createQueue } from '@factoria/queue'
-import { local } from '@factoria/storage'
-import type { LocalDisk, PutOptions } from '@factoria/storage'
-import { schema } from '@factoria/validator'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, Row } from '@factoria-js/database'
+import { useDatabase } from '@factoria-js/orm'
+import { createQueue } from '@factoria-js/queue'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk, PutOptions } from '@factoria-js/storage'
+import { schema } from '@factoria-js/validator'
 import { createExportTables, createExports, datatable, defineExport, likeCondition, likeValue } from '../src/index.ts'
 
 const code = (expected: string) => (error: unknown) => isFactoriaError(error) && error.code === expected
 const anyParams = schema.object({}).passthrough()
 
-describe('@factoria/reports wave 1 [sqlite]', () => {
+describe('@factoria-js/reports wave 1 [sqlite]', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk

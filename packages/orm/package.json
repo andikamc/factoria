@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/orm",
+  "name": "@factoria-js/orm",
   "version": "1.0.0",
   "description": "Factoria ORM: schema-first models, relations, eager loading, mass-assignment and lazy-loading guards, factories, schema diff",
   "license": "MIT",
@@ -39,15 +39,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/console": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/validator": "workspace:*"
+    "@factoria-js/console": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/validator": "workspace:*"
   },
   "repository": {
     "type": "git",

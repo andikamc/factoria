@@ -1,7 +1,7 @@
 import { timingSafeEqual } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import { createHttpClient } from '@factoria/http-client'
-import type { HttpClient } from '@factoria/http-client'
+import { FactoriaError } from '@factoria-js/core'
+import { createHttpClient } from '@factoria-js/http-client'
+import type { HttpClient } from '@factoria-js/http-client'
 import type { ChargeRequest, PaymentDriver, PaymentState, PaymentStatus } from './contracts.ts'
 
 export interface XenditOptions {

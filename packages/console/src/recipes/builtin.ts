@@ -7,15 +7,15 @@ import { defineRecipe } from './define.ts'
  * to install). Third-party packages ship their own `./recipe` export instead.
  */
 const http = defineRecipe({
-  package: '@factoria/http',
-  imports: [{ names: ['http'], from: '@factoria/http' }],
+  package: '@factoria-js/http',
+  imports: [{ names: ['http'], from: '@factoria-js/http' }],
   plugins: ['http()'],
   files: [
     {
       path: 'bin/server.ts',
       content: `import { fileURLToPath } from 'node:url'
-import { createApp } from '@factoria/core'
-import { createHttpServer } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { createHttpServer } from '@factoria-js/http'
 import config from '../factoria.config.ts'
 
 // Boots the app from factoria.config.ts and serves HTTP until SIGTERM/SIGINT.
@@ -28,7 +28,7 @@ app.handleSignals({ exit: true })
 `,
     },
   ],
-  env: [{ key: 'PORT', example: '3333', comment: 'HTTP port for @factoria/http (default 3333).' }],
+  env: [{ key: 'PORT', example: '3333', comment: 'HTTP port for @factoria-js/http (default 3333).' }],
   nextSteps: [
     'Add routes with http({ routes: [defineRoutes((router) => router.get(\'/\', () => \'ok\'))] }) in factoria.config.ts.',
     'Run `fct serve --watch` to start the server.',
@@ -37,27 +37,27 @@ app.handleSignals({ exit: true })
 })
 
 const validator = defineRecipe({
-  package: '@factoria/validator',
-  nextSteps: ["Import { schema } from '@factoria/validator' and pass schemas as route `body`, `query` or `params`."],
+  package: '@factoria-js/validator',
+  nextSteps: ["Import { schema } from '@factoria-js/validator' and pass schemas as route `body`, `query` or `params`."],
 })
 
 const testing = defineRecipe({
-  package: '@factoria/testing',
+  package: '@factoria-js/testing',
   dependencies: [],
-  devDependencies: ['@factoria/testing'],
-  nextSteps: ["Write tests with createTestApp() from '@factoria/testing' and run them with `node --test`."],
+  devDependencies: ['@factoria-js/testing'],
+  nextSteps: ["Write tests with createTestApp() from '@factoria-js/testing' and run them with `node --test`."],
 })
 
 const BUILTIN: ReadonlyMap<string, Recipe> = new Map([
-  ['@factoria/http', http],
+  ['@factoria-js/http', http],
   ['http', http],
-  ['@factoria/validator', validator],
+  ['@factoria-js/validator', validator],
   ['validator', validator],
-  ['@factoria/testing', testing],
+  ['@factoria-js/testing', testing],
   ['testing', testing],
 ])
 
-/** The built-in recipe for a package name or alias (`http` → `@factoria/http`). */
+/** The built-in recipe for a package name or alias (`http` → `@factoria-js/http`). */
 export function builtinRecipe(name: string): Recipe | undefined {
   return BUILTIN.get(name)
 }

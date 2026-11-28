@@ -5,7 +5,7 @@
  */
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { schema } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
 import { User, Post } from './fixtures/models.ts'
 
 async function typeChecks(): Promise<void> {

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/view",
+  "name": "@factoria-js/view",
   "version": "1.0.0",
   "description": "Factoria view layer: the ViewEngine contract, engine registry and ctx.view",
   "license": "MIT",
@@ -39,12 +39,12 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

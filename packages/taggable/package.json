@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/taggable",
+  "name": "@factoria-js/taggable",
   "version": "1.0.0",
   "description": "Factoria taggable: polymorphic, typed, slugged tags with optional translated names over the query builder (inspired by spatie/laravel-tags)",
   "license": "MIT",
@@ -39,13 +39,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

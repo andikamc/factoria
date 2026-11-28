@@ -1,4 +1,4 @@
-# @factoria/queue
+# @factoria-js/queue
 
 ## 1.0.0
 

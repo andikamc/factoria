@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/hono",
+  "name": "@factoria-js/hono",
   "version": "1.0.0",
   "description": "Factoria HTTP driver on Hono (via @hono/node-server): Hono carries the transport, the Factoria kernel owns every request",
   "license": "MIT",
@@ -40,16 +40,16 @@
   },
   "peerDependencies": {
     "@hono/node-server": "^2.0.0",
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
     "hono": "^4.0.0"
   },
   "devDependencies": {
     "@hono/node-server": "2.1.11",
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/validator": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/validator": "workspace:*",
     "hono": "4.13.19"
   },
   "repository": {

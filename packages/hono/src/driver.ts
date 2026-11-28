@@ -3,8 +3,8 @@ import type { AddressInfo, Socket } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { createAdaptorServer } from '@hono/node-server'
 import { Hono } from 'hono'
-import { FactoriaError } from '@factoria/core'
-import type { HttpDriver, HttpKernel, ListenOptions } from '@factoria/http'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpDriver, HttpKernel, ListenOptions } from '@factoria-js/http'
 
 export interface HonoDriverOptions {
   /**

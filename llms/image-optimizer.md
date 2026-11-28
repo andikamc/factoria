@@ -1,4 +1,4 @@
-# @factoria/image-optimizer
+# @factoria-js/image-optimizer
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/image-optimizer`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/image-optimizer
+# @factoria-js/image-optimizer
 
 Shrinks image files with the optimizer programs already installed on the machine. Each program is optional: a
 missing one is skipped, and the rest still run.
@@ -20,7 +20,7 @@ missing one is skipped, and the rest still run.
 No runtime dependencies. The programs run without a shell, so a file name can never run a command.
 
 ```ts
-import { createImageOptimizer } from '@factoria/image-optimizer'
+import { createImageOptimizer } from '@factoria-js/image-optimizer'
 
 const optimizer = createImageOptimizer()
 const result = await optimizer.optimize('/tmp/upload-1234.jpg')
@@ -29,7 +29,7 @@ console.log(result.before, result.after, result.ran, result.errors)
 ```
 
 Call `optimize()` on the temp upload before you store it. This package does not integrate with
-`@factoria/storage`.
+`@factoria-js/storage`.
 
 ## Installing the optimizers
 
@@ -78,7 +78,7 @@ contains NUL) and for an abort.
 The plugin binds the same service:
 
 ```ts
-import { imageOptimizer } from '@factoria/image-optimizer'
+import { imageOptimizer } from '@factoria-js/image-optimizer'
 
 export const plugins = [imageOptimizer({ timeoutMs: 30_000 })]
 ```
@@ -109,7 +109,7 @@ Then `container.make('imageOptimizer')` gives the service.
 
 The idea and the shape of this package are inspired by
 [spatie/image-optimizer](https://github.com/spatie/image-optimizer) by [Spatie](https://spatie.be), the
-image optimizer for PHP (MIT licence). `@factoria/image-optimizer` is a separate implementation written for
+image optimizer for PHP (MIT licence). `@factoria-js/image-optimizer` is a separate implementation written for
 Factoria: no code was copied.
 
 ## Public entry point
@@ -118,13 +118,13 @@ Factoria: no code was copied.
 
 ```ts
 /**
- * Public API of `@factoria/image-optimizer`: shrinks JPEG, PNG, GIF, WebP and SVG files with the external
+ * Public API of `@factoria-js/image-optimizer`: shrinks JPEG, PNG, GIF, WebP and SVG files with the external
  * optimizer binaries installed on the machine, without a shell. Inspired by spatie/image-optimizer
  * (https://github.com/spatie/image-optimizer).
  */
 // Type-only and erased on emit: the module augmentation of the container bindings must be reachable.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/core'
+import type {} from '@factoria-js/core'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { imageOptimizer } from './plugin.ts'

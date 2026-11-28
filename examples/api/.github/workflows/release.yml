@@ -3,7 +3,7 @@
 #   variable IMAGE              the image name with its registry host and no tag, e.g. registry.example.com/team/blog
 #   secret   REGISTRY_USER      the account that may push to that registry
 #   secret   REGISTRY_TOKEN     that account's token with write access to the package (never write it in this file)
-#   secret   FACTORIA_NPM_TOKEN  only if the @factoria registry is made private (see ci.yml)
+#   secret   FACTORIA_NPM_TOKEN  only if .npmrc points at a registry that needs a token (see ci.yml)
 # Only plain docker commands run here: no action beyond the ones ci.yml already uses.
 
 name: Release
@@ -35,7 +35,7 @@ jobs:
       - name: Install
         run: |
           if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\"https://registry.factoria.id/\":{\"@factoria\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
+            export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
           fi
           pnpm install --frozen-lockfile
       - run: pnpm test

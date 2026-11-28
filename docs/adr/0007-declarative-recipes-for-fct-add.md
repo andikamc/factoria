@@ -13,11 +13,11 @@ Facts verified on Node.js 26.13.0 **(tested)**:
 
 - `node:module` `stripTypeScriptTypes()` throws `ERR_INVALID_TYPESCRIPT_SYNTAX` on malformed input, so it can validate a codemod result without a compiler.
 - Node refuses to strip types under `node_modules` (`ERR_UNSUPPORTED_NODE_MODULES_TYPE_STRIPPING`), so published recipes must be `.js`.
-- Inside the framework workspace, `pnpm add --workspace @factoria/http --offline` links the local package, while a plain `pnpm add` tries the public registry and fails.
+- Inside the framework workspace, `pnpm add --workspace @factoria-js/http --offline` links the local package, while a plain `pnpm add` tries the public registry and fails.
 
 ## Decision
 
-We will make recipes **data**, declared with `defineRecipe()` in `@factoria/console`. A recipe lists the following, and nothing else:
+We will make recipes **data**, declared with `defineRecipe()` in `@factoria-js/console`. A recipe lists the following, and nothing else:
 
 - imports and plugin expressions for `factoria.config.ts`;
 - files to create;
@@ -39,4 +39,4 @@ This replaces the `configure()` export named in design §5; the design is update
 - No package code runs before the user confirms, and a declined or failed run changes nothing (tested).
 - Recipes cannot express arbitrary edits. A package that needs more prints next steps, or ships a new recipe field through a later ADR.
 - The codemod refuses configs it does not understand rather than guessing, so `fct add` can fail on hand-structured configs. The error says what to change by hand.
-- First-party recipes live in `@factoria/console`, so `fct add http` works before `@factoria/http` is installed. They must be kept in step with the packages they configure.
+- First-party recipes live in `@factoria-js/console`, so `fct add http` works before `@factoria-js/http` is installed. They must be kept in step with the packages they configure.

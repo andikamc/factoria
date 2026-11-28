@@ -6,7 +6,7 @@
 import { createWriteStream } from 'node:fs'
 import { unlink } from 'node:fs/promises'
 import type { Writable } from 'node:stream'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { ZipWriter } from './zip/writer.ts'
 
 const DEFAULT_MAX_BYTES = 40 * 1024 * 1024

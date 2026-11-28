@@ -1,7 +1,10 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
-/** The npm registry that serves `@factoria/*` (ADR 0015). Anyone can read it; publishing needs a token. */
-export const FACTORIA_REGISTRY = 'https://registry.factoria.id/'
+/**
+ * The npm registry apps install `@factoria-js/*` from (ADR 0015): the public npm registry, so no token is needed.
+ * Every release is mirrored to GitHub Packages (`https://npm.pkg.github.com/`) under the same name.
+ */
+export const FACTORIA_REGISTRY = 'https://registry.npmjs.org/'
 
 /** pnpm version installed in the image and written to a new app's `packageManager`; matches the framework's own. */
 export const DOCKER_PNPM_VERSION = '12.16.1'
@@ -13,12 +16,13 @@ export const DOCKER_PNPM_VERSION = '12.16.1'
  * it runs as the non-root `node` user and never receives `.env*`
  * (the `.dockerignore` excludes them; configuration comes from the environment at run time).
  *
- * The Factoria registry is public, so `docker build .` needs nothing else. If it is made private, pass the
- * read token as a BuildKit secret (`--secret id=FACTORIA_NPM_TOKEN`): it reaches only the install step
- * through `pnpm_config__auth` and is never written to a layer or kept in the image.
+ * `@factoria-js/*` installs from npmjs with no token, so `docker build .` needs nothing else. An app that points
+ * `.npmrc` at the GitHub Packages mirror instead passes a read token as a BuildKit secret
+ * (`--secret id=FACTORIA_NPM_TOKEN`): it reaches only the install step through `pnpm_config__auth` and is never
+ * written to a layer or kept in the image.
  */
 export function dockerfile(out = 'dist', options: DockerfileOptions = {}): string {
-  // Only for an app with @factoria/health: a check against a route that does not exist would mark a healthy
+  // Only for an app with @factoria-js/health: a check against a route that does not exist would mark a healthy
   // container unhealthy, and an orchestrator restarts unhealthy containers.
   const healthcheck = options.healthcheck !== true ? '' : HEALTHCHECK
   const nodeImage = options.nodeImage ?? 'node:26-alpine'
@@ -34,17 +38,17 @@ export function dockerfile(out = 'dist', options: DockerfileOptions = {}): strin
   // One RUN before USER node: the folders are created and owned by root until chown, so this must come first.
   const writableLines = writable.length === 0 ? '' : `RUN mkdir -p ${writable.join(' ')} && chown node:node ${writable.join(' ')}\n`
   return `# syntax=docker/dockerfile:1
-# Build: docker build -t my-app .   (private registry: add --secret id=FACTORIA_NPM_TOKEN)
+# Build: docker build -t my-app .   (from the GitHub Packages mirror: add --secret id=FACTORIA_NPM_TOKEN)
 FROM ${nodeImage} AS build
 WORKDIR /app
 RUN npm install --global pnpm@${DOCKER_PNPM_VERSION}
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
 ${patches}# The optional registry token exists only while this step runs; it is not in any layer or in the final image.
-# An empty or wrong token makes the registry answer 401 even though it is public, so the auth setting is
+# An empty or wrong token makes a registry answer 401 even for a public package, so the auth setting is
 # only passed when a token was given.
 RUN --mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN,required=false \\
     if [ -n "\${FACTORIA_NPM_TOKEN:-}" ]; then \\
-      export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"; \\
+      export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"; \\
     fi; \\
     if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 COPY . .
@@ -64,7 +68,7 @@ ${healthcheck}CMD ["node", "${out}/bin/server.js"]
 
 /** Options of {@link dockerfile}. */
 export interface DockerfileOptions {
-  /** Add the HEALTHCHECK on /health/live; only for an app with @factoria/health. */
+  /** Add the HEALTHCHECK on /health/live; only for an app with @factoria-js/health. */
   readonly healthcheck?: boolean
   /** Folders of the project copied into the runtime stage (`resources`, `public`, `lang`), relative to the project root. */
   readonly copy?: readonly string[]
@@ -90,11 +94,11 @@ function checkPlainPath(dir: string): void {
 }
 
 /**
- * Docker marks the container unhealthy when the app stops answering. `/health/live` comes from @factoria/health and
+ * Docker marks the container unhealthy when the app stops answering. `/health/live` comes from @factoria-js/health and
  * answers 200 while the process runs, without touching the database. Node's own fetch, as the image has no curl.
  * PORT is the variable the app listens on (the starter's factoria.config.ts reads it).
  */
-const HEALTHCHECK = `# Docker marks the container unhealthy when the app stops answering: /health/live (from @factoria/health) answers
+const HEALTHCHECK = `# Docker marks the container unhealthy when the app stops answering: /health/live (from @factoria-js/health) answers
 # 200 while the process runs, without touching the database. Node's fetch, as the image has no curl.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \\
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health/live').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"

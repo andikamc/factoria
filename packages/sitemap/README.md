@@ -1,4 +1,4 @@
-# @factoria/sitemap
+# @factoria-js/sitemap
 
 Builds sitemap XML from your data. It does not crawl your site: you give it the URLs (from your database, your
 routes or your CMS), and it writes valid sitemaps.org XML, splits large sets into files, and serves them.
@@ -12,7 +12,7 @@ routes or your CMS), and it writes valid sitemaps.org XML, splits large sets int
 No runtime dependencies. Works with the node, Fastify and Hono drivers.
 
 ```ts
-import { createSitemap } from '@factoria/sitemap'
+import { createSitemap } from '@factoria-js/sitemap'
 
 const xml = createSitemap()
   .add('https://example.com/')
@@ -25,8 +25,8 @@ const xml = createSitemap()
 The `sitemap()` plugin serves `GET /sitemap.xml` (or `path`) as `application/xml; charset=utf-8`:
 
 ```ts
-import { http } from '@factoria/http'
-import { sitemap } from '@factoria/sitemap'
+import { http } from '@factoria-js/http'
+import { sitemap } from '@factoria-js/sitemap'
 
 const posts: { readonly slug: string; readonly updatedAt: Date }[] = []
 
@@ -47,8 +47,8 @@ fit one file, the same path serves a sitemap index and `sitemap-<n>.xml` serves 
 Static routes, plus dynamic pages from your data:
 
 ```ts
-import { createRouter } from '@factoria/http'
-import { createSitemap, sitemapFromRoutes, robotsTxt } from '@factoria/sitemap'
+import { createRouter } from '@factoria-js/http'
+import { createSitemap, sitemapFromRoutes, robotsTxt } from '@factoria-js/sitemap'
 
 const router = createRouter()
 router.get('/about', () => new Response('about'))
@@ -88,5 +88,5 @@ Routes with a `:param` or `*` wildcard are not added: list their pages from your
 
 The idea and the shape of this package are inspired by
 [spatie/laravel-sitemap](https://github.com/spatie/laravel-sitemap) by [Spatie](https://spatie.be), the sitemap
-package for Laravel (MIT licence). `@factoria/sitemap` is a separate implementation written for Factoria: no code
+package for Laravel (MIT licence). `@factoria-js/sitemap` is a separate implementation written for Factoria: no code
 was copied. Unlike Spatie's package, it does not crawl: it generates from data you provide.

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/http",
+  "name": "@factoria-js/http",
   "version": "1.0.0",
   "description": "Factoria HTTP: kernel, router, controllers, middleware, Problem Details, security headers, node driver",
   "license": "MIT",
@@ -47,18 +47,18 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/testing": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/testing": "workspace:^"
   },
   "peerDependenciesMeta": {
-    "@factoria/testing": {
+    "@factoria-js/testing": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/validator": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/validator": "workspace:*",
     "fast-check": "4.11.0"
   },
   "repository": {

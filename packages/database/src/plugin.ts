@@ -1,9 +1,9 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import { createDatabaseCommands } from './commands.ts'
 import type { DatabaseConfig, DatabaseManager, DatabasePluginOptions } from './contracts.ts'
 import { createDatabaseManager } from './manager.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     db: DatabaseManager
   }
@@ -24,7 +24,7 @@ export function pluginOptionsOf(container: object): DatabasePluginOptions | unde
 }
 
 const databasePlugin = definePlugin<DatabasePluginInput>({
-  name: '@factoria/database',
+  name: '@factoria-js/database',
   register({ container, config, logger }) {
     PLUGIN_OPTIONS.set(container, config.options)
     // A singleton with Symbol.asyncDispose: the container closes every opened connection at
@@ -60,7 +60,7 @@ const databasePlugin = definePlugin<DatabasePluginInput>({
 })
 
 /**
- * The `@factoria/database` plugin: binds `'db'` (the DatabaseManager), a deploy check for every
+ * The `@factoria-js/database` plugin: binds `'db'` (the DatabaseManager), a deploy check for every
  * connection and the `migrate`, `migrate:rollback`, `migrate:status`, `db:seed` and `db:wipe` commands.
  */
 export function database(config: DatabaseConfig, options: DatabasePluginOptions = {}) {

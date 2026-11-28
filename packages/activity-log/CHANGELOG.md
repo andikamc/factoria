@@ -1,4 +1,4 @@
-# @factoria/activity-log
+# @factoria-js/activity-log
 
 ## 1.0.0
 

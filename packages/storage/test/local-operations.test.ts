@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, stat, symlink, writeFile } from 'node:fs/
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { local } from '../src/index.ts'
 import type { LocalDisk } from '../src/index.ts'
 

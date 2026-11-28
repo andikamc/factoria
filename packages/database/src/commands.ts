@@ -1,14 +1,14 @@
 /**
  * The `fct` database commands of: `migrate`, `migrate:rollback`, `migrate:status`,
- * `db:seed` and `db:wipe`. They are declared structurally (same shape as `@factoria/console`'s
+ * `db:seed` and `db:wipe`. They are declared structurally (same shape as `@factoria-js/console`'s
  * `Command`) so this package never imports the console at runtime; the console kernel picks them
  * up from `app.extensions.get('command')`.
  */
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FactoriaError, isFactoriaError } from '@factoria/core'
-import type { AppContext, Lazy } from '@factoria/core'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
+import type { AppContext, Lazy } from '@factoria-js/core'
 import type { Database, DatabasePluginOptions, Migration, MigrationRunResult, Seeder } from './contracts.ts'
 import { importLaravelMigration, laravelMigrationName } from './laravel.ts'
 import { createMigrator } from './migrations.ts'

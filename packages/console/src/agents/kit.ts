@@ -1,10 +1,10 @@
 /**
  * The agent kit: the files that make a coding agent look the framework up in its docs instead of
- * reading `node_modules/@factoria/*`. Instructions alone do not do it (agents read the code anyway), so
+ * reading `node_modules/@factoria-js/*`. Instructions alone do not do it (agents read the code anyway), so
  * the kit also enforces it where the agent allows:
  *
  * - Claude Code: a `PreToolUse` hook (`.claude/hooks/factoria-docs-guard.mjs`) denies `Read`, `Grep`,
- *   `Glob` and shell reads (`cat`, `grep`, `rg`, `sed`, `head`, `find`, …) of `@factoria` package files,
+ *   `Glob` and shell reads (`cat`, `grep`, `rg`, `sed`, `head`, `find`, …) of `@factoria-js` package files,
  *   and the denial tells the agent the exact `fct docs` command to run instead. Settings also deny
  *   `Read` on those paths, so the rule holds even if the hook script is removed.
  * - Every MCP client: `.mcp.json` registers `fct docs:mcp`, whose `docs_search`, `docs_read`, `api_lookup`
@@ -39,7 +39,7 @@ export const CLAUDE_SETTINGS = {
     ],
   },
   permissions: {
-    deny: ['Read(./node_modules/@factoria/**)', 'Read(./node_modules/.pnpm/@factoria+*/**)'],
+    deny: ['Read(./node_modules/@factoria-js/**)', 'Read(./node_modules/.pnpm/@factoria-js+*/**)'],
     allow: ['Bash(npx fct docs:*)', 'Bash(npx fct explain:*)', 'mcp__factoria__docs_search', 'mcp__factoria__docs_read', 'mcp__factoria__api_lookup', 'mcp__factoria__explain_error'],
   },
 } as const
@@ -134,12 +134,12 @@ export function agentsMarkdown(docsUrl: string): string {
   return `# Working on this app (for AI coding agents)
 
 This is a Factoria app: a TypeScript backend framework that runs \`.ts\` directly on Node.js 26. The framework is the
-\`@factoria/*\` packages in \`node_modules\`. Your own code is \`app/\`, \`config/\`, \`database/\`, \`resources/\`,
+\`@factoria-js/*\` packages in \`node_modules\`. Your own code is \`app/\`, \`config/\`, \`database/\`, \`resources/\`,
 \`tests/\` and \`factoria.config.ts\`.
 
 ## Look the framework up in its docs, not its code
 
-Do not read, grep or list files under \`node_modules/@factoria/\`. Ask the docs, which are built from the installed
+Do not read, grep or list files under \`node_modules/@factoria-js/\`. Ask the docs, which are built from the installed
 packages and so describe exactly the version this app runs:
 
 | You want | Run | MCP tool (\`fct mcp\`) |
@@ -151,7 +151,7 @@ packages and so describe exactly the version this app runs:
 
 Add \`--json\` to any \`fct\` command for machine-readable output.
 
-In Claude Code this is enforced: reads of \`node_modules/@factoria/\` are blocked and the block message names the docs
+In Claude Code this is enforced: reads of \`node_modules/@factoria-js/\` are blocked and the block message names the docs
 command to run instead. If the docs truly do not answer a question, say which question in your reply, so the docs can
 be extended; the user can then allow source reads for a session with \`FACTORIA_ALLOW_SOURCE=1\`.
 
@@ -161,7 +161,7 @@ The CLI reads this project, so it is always current:
 
 - \`npx fct route:list --json\`, \`npx fct config:show <path> --json\`, \`npx fct plugin:list\`, \`npx fct about\`.
 - \`npx fct check\`: system checks, \`--deploy\` for production readiness.
-- \`npx fct docs:mcp\` (registered in \`.mcp.json\`) serves the docs tools above; with \`@factoria/mcp\` installed,
+- \`npx fct docs:mcp\` (registered in \`.mcp.json\`) serves the docs tools above; with \`@factoria-js/mcp\` installed,
   \`npx fct mcp\` serves them too, plus \`app_info\`, \`list_routes\`, \`database_schema\`, \`config\` and \`last_error\`.
 
 ## Conventions this app follows

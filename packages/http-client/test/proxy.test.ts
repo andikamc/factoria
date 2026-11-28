@@ -3,7 +3,7 @@ import { createServer as createHttpServer } from 'node:http'
 import { connect, createServer } from 'node:net'
 import type { AddressInfo, Server } from 'node:net'
 import { after, before, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { closeProxyPools, createHttpClient, parseProxyUrl, proxyPoolCount, redactProxyUrl, shouldBypassProxy } from '../src/index.ts'
 
 const listen = (server: Server): Promise<number> =>

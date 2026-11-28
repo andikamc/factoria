@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
-import type { Router } from '@factoria/http'
+import { FactoriaError } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
+import type { Router } from '@factoria-js/http'
 import { ignition, scriptJson } from '../src/index.ts'
 
 function failingHandler(): never {

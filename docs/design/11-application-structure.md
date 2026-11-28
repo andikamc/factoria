@@ -11,18 +11,18 @@ database/
   migrations/        # fct migrate, fct make:migration
   seeders/           # fct db:seed
 resources/views/     # .tpl.html templates; components/ for <x-…>
-lang/                # @factoria/i18n catalogs: <locale>.json
+lang/                # @factoria-js/i18n catalogs: <locale>.json
 public/              # static files; Vite builds into public/build (web kit: app.js, served at /app.js)
 storage/             # SQLite file, compiled views, uploads (git-ignored)
 tests/
 factoria.config.ts    # name, plugins, entry
 .env.example         # every variable the framework reads, placeholders only
-.npmrc               # @factoria/* comes from the Factoria registry; never a token
-pnpm-workspace.yaml  # supply-chain policy; @factoria/* is excluded from the one-day release delay
+.npmrc               # @factoria-js/* comes from npmjs; never a token
+pnpm-workspace.yaml  # supply-chain policy; @factoria-js/* is excluded from the one-day release delay
 AGENTS.md            # for AI coding agents: docs before framework code (CLAUDE.md, GEMINI.md point here)
 ```
 
-`fct new` creates every folder above, each with a `.gitkeep` that says what goes there, so the layout is visible from the first commit. The default paths are the ones the packages read (`@factoria/orm` loads `app/models`, `@factoria/database` runs `database/migrations`, `@factoria/template` reads `resources/views`), so registering a package needs no path settings. [`examples/api`](../../examples/api) is that generated project, kept in sync with the generator by a test.
+`fct new` creates every folder above, each with a `.gitkeep` that says what goes there, so the layout is visible from the first commit. The default paths are the ones the packages read (`@factoria-js/orm` loads `app/models`, `@factoria-js/database` runs `database/migrations`, `@factoria-js/template` reads `resources/views`), so registering a package needs no path settings. [`examples/api`](../../examples/api) is that generated project, kept in sync with the generator by a test.
 
 ## Environment
 

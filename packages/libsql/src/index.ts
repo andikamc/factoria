@@ -1,6 +1,6 @@
-import { FactoriaError } from '@factoria/core'
-import { sqliteColumnType, sqliteDialect, toInteger } from '@factoria/database'
-import type { ConnectionConfig, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { sqliteColumnType, sqliteDialect, toInteger } from '@factoria-js/database'
+import type { ConnectionConfig, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type { Client, InStatement, InValue, ResultSet, Transaction } from '@libsql/client'
 
 export interface LibsqlOptions {

@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { Database, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import type { Database, Row } from '@factoria-js/database'
 import type { DatabaseResolver, DatabaseSessionStoreOptions, SessionRecord, SessionStore } from './contracts.ts'
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/

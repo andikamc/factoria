@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 /** One compiled path segment. Matching never uses a regular expression. */
 export type Segment =

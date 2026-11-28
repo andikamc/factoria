@@ -1,10 +1,10 @@
 /**
- * Immutable schema engine shared by every builder of `@factoria/validator`.
+ * Immutable schema engine shared by every builder of `@factoria-js/validator`.
  *
  * A schema is a `kind`, a type kernel and an ordered config (default, preprocessors, checks,
  * transforms). Every modifier returns a copy, so schemas can be shared and reused safely.
  */
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import type { Schema, UnknownKeys, ValidationIssueOut } from './contracts.ts'
 
 /** An issue raised while validating, before it reaches the Standard Schema result. */

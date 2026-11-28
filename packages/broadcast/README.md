@@ -1,14 +1,14 @@
-# @factoria/broadcast
+# @factoria-js/broadcast
 
 Relays messages between app instances, so a WebSocket or SSE client on one server receives what another server publishes. The `database` driver needs no extra infrastructure: every instance polls one table.
 
 ## Use it
 
 ```ts
-import { createApp } from '@factoria/core'
-import { database, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { broadcast, databaseBroadcast } from '@factoria/broadcast'
+import { createApp } from '@factoria-js/core'
+import { database, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { broadcast, databaseBroadcast } from '@factoria-js/broadcast'
 
 export const app = createApp({
   name: 'chat',

@@ -9,7 +9,7 @@ import type { RunningEngine } from '../src/conformance/engines.ts'
 // CI entry: MySQL 8.4 in a throwaway container started with the docker CLI (ADR 0009).
 // Without docker the suite is skipped with the reason, unless FCT_REQUIRE_DOCKER=1 (then it fails).
 if (!(await dockerAvailable())) {
-  describe('@factoria/database conformance: mysql', () => {
+  describe('@factoria-js/database conformance: mysql', () => {
     if (process.env.FCT_REQUIRE_DOCKER === '1') {
       it('needs docker (FCT_REQUIRE_DOCKER=1)', () => {
         throw new Error('FCT_REQUIRE_DOCKER=1 but the docker daemon is not reachable')

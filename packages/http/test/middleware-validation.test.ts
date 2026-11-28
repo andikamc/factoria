@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { schema } from '@factoria/validator'
-import type { StandardSchemaV1 } from '@factoria/core'
-import { definePlugin } from '@factoria/core'
+import { schema } from '@factoria-js/validator'
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import { definePlugin } from '@factoria-js/core'
 import { defineController, get, post } from '../src/index.ts'
 import type { Middleware, ValidatorAdapter } from '../src/index.ts'
 import { createTestServer, foreignSchema, readJson } from './helpers.ts'
@@ -121,7 +121,7 @@ describe('validation', () => {
     return typeof email === 'string' && email.includes('@') ? { value: { email } } : { issues: [{ message: 'Invalid email', path: ['email'] }] }
   })
 
-  for (const [label, body] of [['@factoria/validator schema', builtIn], ['a foreign Standard Schema', foreign]] as const) {
+  for (const [label, body] of [['@factoria-js/validator schema', builtIn], ['a foreign Standard Schema', foreign]] as const) {
     it(`validates the body with ${label}`, async () => {
       const server = await createTestServer({ register: (router) => router.post('/users', { body }, ({ body: input }) => ({ email: (input as { email: string }).email })) })
       const ok = await server.request('/users', json({ email: 'a@b.co' }))

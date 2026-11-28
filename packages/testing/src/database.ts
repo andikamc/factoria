@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { tracingChannels } from '@factoria/core'
+import { tracingChannels } from '@factoria-js/core'
 import type {
   ColumnDefinition,
   Database,
@@ -11,7 +11,7 @@ import type {
   Row,
   SchemaBuilder,
   Transaction,
-} from '@factoria/database'
+} from '@factoria-js/database'
 
 /** One SQL query recorded by {@link fakeDatabase} or {@link spyDatabase}. */
 export interface RecordedQuery {

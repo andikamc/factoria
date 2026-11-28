@@ -7,7 +7,7 @@
  * also covers MariaDB) and PostgreSQL are first-class alternatives, chosen per connection or at
  * deploy time with `databaseFromEnv()`.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ConnectionConfig } from '../contracts.ts'
 import { mysqlDialect } from '../dialects/mysql.ts'
 import { postgresDialect } from '../dialects/postgres.ts'

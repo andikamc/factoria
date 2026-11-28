@@ -1,4 +1,4 @@
-# @factoria/console
+# @factoria-js/console
 
 ## 1.0.0
 

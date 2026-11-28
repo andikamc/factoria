@@ -1,17 +1,17 @@
 /**
  * The release channel of the version being published, as an npm dist-tag. pnpm puts every version on `latest`
  * unless `--tag` says otherwise, prerelease or not (checked with pnpm 12.16.1), so a beta published without a
- * tag becomes what `pnpm add @factoria/core` installs. `.github/workflows/publish.yml` passes this tag.
+ * tag becomes what `pnpm add @factoria-js/core` installs. `.github/workflows/publish.yml` passes this tag.
  *
  *   1.5.0          → latest   (stable)
  *   1.5.0-beta.0   → beta
  *   1.6.0-alpha.3  → alpha
  *   1.5.0-rc.1     → rc
  *
- * Every @factoria/* package has its own version (no Changesets `fixed` group), and each release is one git tag per
- * package, `@factoria/<name>@<version>`, made by `--tags-since` below (not `changeset tag`, which tags every untagged package). The tag must equal that package's version.
+ * Every @factoria-js/* package has its own version (no Changesets `fixed` group), and each release is one git tag per
+ * package, `@factoria-js/<name>@<version>`, made by `--tags-since` below (not `changeset tag`, which tags every untagged package). The tag must equal that package's version.
  *   node scripts/release-channel.ts                          list every package with its version and dist-tag
- *   node scripts/release-channel.ts @factoria/http@1.7.0      check the tag, then print "<name> <dist-tag> <dir>"
+ *   node scripts/release-channel.ts @factoria-js/http@1.7.0      check the tag, then print "<name> <dist-tag> <dir>"
  *   node scripts/release-channel.ts --tags-since <git-ref>   print the tags of the versions changed since <git-ref>
  *   node scripts/release-channel.ts --catch-up <name>        after a stable publish, move that package's stale tags
  */
@@ -51,7 +51,7 @@ interface PublicPackage {
   readonly dir: string
 }
 
-/** Public @factoria/* packages with their own versions, from `packagesDir` (default: this repository's). */
+/** Public @factoria-js/* packages with their own versions, from `packagesDir` (default: this repository's). */
 export function workspacePackages(packagesDir = join(root, 'packages')): PublicPackage[] {
   const found: PublicPackage[] = []
   for (const dir of readdirSync(packagesDir).toSorted()) {
@@ -67,10 +67,10 @@ export function workspacePackages(packagesDir = join(root, 'packages')): PublicP
   return found
 }
 
-/** `@factoria/http@1.7.0-beta.0` → name and version. The version is everything after the last `@`. */
+/** `@factoria-js/http@1.7.0-beta.0` → name and version. The version is everything after the last `@`. */
 export function parseReleaseTag(tag: string): { readonly name: string; readonly version: string } {
   const at = tag.lastIndexOf('@')
-  if (!tag.startsWith('@factoria/') || at <= '@factoria/'.length) throw new Error(`"${tag}" is not a release tag: expected @factoria/<package>@<version>, e.g. @factoria/http@1.7.0.`)
+  if (!tag.startsWith('@factoria-js/') || at <= '@factoria-js/'.length) throw new Error(`"${tag}" is not a release tag: expected @factoria-js/<package>@<version>, e.g. @factoria-js/http@1.7.0.`)
   const name = tag.slice(0, at)
   const version = tag.slice(at + 1)
   channelOf(version)
@@ -198,7 +198,7 @@ async function catchUp(name: string): Promise<void> {
 async function main(args: readonly string[]): Promise<void> {
   const [first, second] = args
   if (first === '--catch-up') {
-    if (second === undefined) throw new Error('Usage: --catch-up @factoria/<package>')
+    if (second === undefined) throw new Error('Usage: --catch-up @factoria-js/<package>')
     await catchUp(second)
   } else if (first === '--tags-since') {
     if (second === undefined) throw new Error('Usage: --tags-since <git-ref>')

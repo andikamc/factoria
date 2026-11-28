@@ -86,7 +86,7 @@ describe('Built-in command human output and error paths', () => {
     const dir = makeDir('plugin-table-')
     writeConfig(
       dir,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const richPlugin = definePlugin({
   name: 'rich-plugin',
@@ -124,7 +124,7 @@ export default defineConfig({
 
   it('plugin:list prints a placeholder when no plugins are registered', async () => {
     const dir = makeDir('plugin-empty-')
-    writeConfig(dir, `import { defineConfig } from '@factoria/core'\n\nexport default defineConfig({ plugins: [] })\n`)
+    writeConfig(dir, `import { defineConfig } from '@factoria-js/core'\n\nexport default defineConfig({ plugins: [] })\n`)
 
     const stdout = createCapture()
     const stderr = createCapture()
@@ -137,7 +137,7 @@ export default defineConfig({
 
   it('env:check prints ok for a passing env', async () => {
     const dir = makeDir('env-ok-')
-    writeConfig(dir, `import { defineConfig } from '@factoria/core'\n\nexport default defineConfig({ name: 'env-ok' })\n`)
+    writeConfig(dir, `import { defineConfig } from '@factoria-js/core'\n\nexport default defineConfig({ name: 'env-ok' })\n`)
     const stdout = createCapture()
     const stderr = createCapture()
     const kernel = createKernel({ cwd: dir, stdout, stderr, env: {} })
@@ -151,8 +151,8 @@ export default defineConfig({
     const dir = makeDir('env-fail-')
     writeConfig(
       dir,
-      `import { defineConfig } from '@factoria/core'
-import { defineEnv, Env } from '@factoria/core'
+      `import { defineConfig } from '@factoria-js/core'
+import { defineEnv, Env } from '@factoria-js/core'
 
 export default defineConfig({
   name: 'env-app',
@@ -179,8 +179,8 @@ export default defineConfig({
     const dir = makeDir('env-fail-json-')
     writeConfig(
       dir,
-      `import { defineConfig } from '@factoria/core'
-import { defineEnv, Env } from '@factoria/core'
+      `import { defineConfig } from '@factoria-js/core'
+import { defineEnv, Env } from '@factoria-js/core'
 
 export default defineConfig({
   name: 'env-app',
@@ -208,7 +208,7 @@ export default defineConfig({
 
   it('about prints a human table', async () => {
     const dir = makeDir('about-')
-    writeConfig(dir, `import { defineConfig } from '@factoria/core'\n\nexport default defineConfig({ name: 'about-app' })\n`)
+    writeConfig(dir, `import { defineConfig } from '@factoria-js/core'\n\nexport default defineConfig({ name: 'about-app' })\n`)
 
     const stdout = createCapture()
     const stderr = createCapture()
@@ -228,7 +228,7 @@ export default defineConfig({
 
   it('route:list prints a human message when no router is bound', async () => {
     const dir = makeDir('route-none-')
-    writeConfig(dir, `import { defineConfig } from '@factoria/core'\n\nexport default defineConfig({ name: 'no-http' })\n`)
+    writeConfig(dir, `import { defineConfig } from '@factoria-js/core'\n\nexport default defineConfig({ name: 'no-http' })\n`)
 
     const stdout = createCapture()
     const stderr = createCapture()
@@ -236,15 +236,15 @@ export default defineConfig({
 
     const code = await kernel.run(['route:list'])
     assert.equal(code, 0)
-    assert.equal(stdout.output, 'No HTTP router registered (install and configure @factoria/http).\n')
+    assert.equal(stdout.output, 'No HTTP router registered (install and configure @factoria-js/http).\n')
   })
 
-  it('route:list prints a table and JSON for real routes bound through @factoria/http', async () => {
+  it('route:list prints a table and JSON for real routes bound through @factoria-js/http', async () => {
     const dir = makeDir('route-real-')
     writeConfig(
       dir,
-      `import { defineConfig } from '@factoria/core'
-import { defineRoutes, get, http, post } from '@factoria/http'
+      `import { defineConfig } from '@factoria-js/core'
+import { defineRoutes, get, http, post } from '@factoria-js/http'
 
 export default defineConfig({
   name: 'route-app',
@@ -285,8 +285,8 @@ export default defineConfig({
     const dir = makeDir('route-types-')
     writeConfig(
       dir,
-      `import { defineConfig } from '@factoria/core'
-import { defineRoutes, get, http } from '@factoria/http'
+      `import { defineConfig } from '@factoria-js/core'
+import { defineRoutes, get, http } from '@factoria-js/http'
 
 export default defineConfig({
   name: 'route-types-app',
@@ -311,13 +311,13 @@ export default defineConfig({
     const result = JSON.parse(stdout.output) as { file: string; routes: number }
     assert.equal(result.routes, 1)
     const generated = readFileSync(resolve(dir, '.factoria/types/routes.d.ts'), 'utf8')
-    assert.match(generated, /declare module '@factoria\/http'/)
+    assert.match(generated, /declare module '@factoria-js\/http'/)
     assert.match(generated, /'users\.show': \{ id: string \| number \}/)
   })
 
   it('route:types fails without the http plugin', async () => {
     const dir = makeDir('route-types-none-')
-    writeConfig(dir, `import { defineConfig } from '@factoria/core'\n\nexport default defineConfig({ name: 'no-http' })\n`)
+    writeConfig(dir, `import { defineConfig } from '@factoria-js/core'\n\nexport default defineConfig({ name: 'no-http' })\n`)
     const stdout = createCapture()
     const stderr = createCapture()
     const kernel = createKernel({ cwd: dir, stdout, stderr })
@@ -331,7 +331,7 @@ export default defineConfig({
     writeConfig(
       dir,
       `import { readFileSync, writeFileSync } from 'node:fs'
-import { defineConfig, defineProvider } from '@factoria/core'
+import { defineConfig, defineProvider } from '@factoria-js/core'
 
 const file = ${JSON.stringify(counter)}
 const bump = (key) => {
@@ -365,7 +365,7 @@ export default defineConfig({
     const dir = makeDir('config-redact-')
     writeConfig(
       dir,
-      `import { defineConfig } from '@factoria/core'
+      `import { defineConfig } from '@factoria-js/core'
 
 export default defineConfig({
   name: 'redact-app',
@@ -398,7 +398,7 @@ export default defineConfig({
     const dir = makeDir('check-human-')
     writeConfig(
       dir,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const checkPlugin = definePlugin({
   name: 'check-plugin',
@@ -433,7 +433,7 @@ export default defineConfig({
     const dir = makeDir('check-skip-')
     writeConfig(
       dir,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const checkPlugin = definePlugin({
   name: 'skip-plugin',
@@ -476,7 +476,7 @@ export default defineConfig({
     const dir = makeDir('check-lazy-')
     writeConfig(
       dir,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const checkPlugin = definePlugin({
   name: 'lazy-check-plugin',
@@ -508,7 +508,7 @@ export default defineConfig({
     const dir = makeDir('check-throw-')
     writeConfig(
       dir,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const checkPlugin = definePlugin({
   name: 'throwing-plugin',
@@ -553,10 +553,10 @@ export default defineConfig({
     const untyped = resolve(dir, 'node_modules', 'untyped-plugin')
     mkdirSync(untyped, { recursive: true })
     writeFileSync(resolve(untyped, 'package.json'), JSON.stringify({ name: 'untyped-plugin', main: 'index.js' }))
-    writeFileSync(resolve(untyped, 'index.ts'), `import { x } from '@factoria/core/internal'\nexport const y = x\n`, 'utf8')
+    writeFileSync(resolve(untyped, 'index.ts'), `import { x } from '@factoria-js/core/internal'\nexport const y = x\n`, 'utf8')
     writeConfig(
       dir,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 export default defineConfig({
   name: 'meta-app',
@@ -577,7 +577,7 @@ export default defineConfig({
     assert.match(types.message, /Plugin "untyped-plugin" has no type declarations/)
     const internal = json.checks.find((c: { id: string }) => c.id === 'console.internal_imports')
     assert.equal(internal.status, 'warn')
-    assert.match(internal.message, /Plugin "untyped-plugin" imports internal APIs in index\.ts: @factoria\/core\/internal/)
+    assert.match(internal.message, /Plugin "untyped-plugin" imports internal APIs in index\.ts: @factoria-js\/core\/internal/)
   })
 
   it('kernel: a non-Factoria error from a command exits 1 with message on stderr', async () => {
@@ -628,7 +628,7 @@ export default defineConfig({
     const stderr = createCapture()
     const kernel = createKernel({ cwd: dir, stdout, stderr })
     const { defineCommand } = await import('../src/command.ts')
-    const { FactoriaError } = await import('@factoria/core')
+    const { FactoriaError } = await import('@factoria-js/core')
     kernel.register(
       defineCommand('boom-factoria', {
         description: 'Throws a factoria error',

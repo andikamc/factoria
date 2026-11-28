@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { createKernel } from '../src/kernel.ts'
 
-// Inside the package, so the config's `@factoria/core` import resolves through node_modules.
+// Inside the package, so the config's `@factoria-js/core` import resolves through node_modules.
 const tmpBase = resolve('packages/console/test/.tmp')
 
 function createCapture() {
@@ -19,7 +19,7 @@ function createCapture() {
   }
 }
 
-const SOURCE = `import { defineConfig, defineEnv, Env } from '@factoria/core'
+const SOURCE = `import { defineConfig, defineEnv, Env } from '@factoria-js/core'
 
 export default defineConfig({
   name: 'env-example-app',
@@ -126,7 +126,7 @@ describe('fct env:example', () => {
 
   it('--include-core writes core variables under # ── App ── with no secret values', async () => {
     const dir = makeDir('env-example-core-')
-    writeFileSync(resolve(dir, 'factoria.config.ts'), `import { defineConfig } from '@factoria/core'\nexport default defineConfig({ name: 'core-only' })\n`, 'utf8')
+    writeFileSync(resolve(dir, 'factoria.config.ts'), `import { defineConfig } from '@factoria-js/core'\nexport default defineConfig({ name: 'core-only' })\n`, 'utf8')
     const stdout = createCapture()
     const stderr = createCapture()
     const code = await createKernel({

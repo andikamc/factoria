@@ -3,7 +3,7 @@ import { it } from 'node:test'
 import { currentGuides, expectedGuides, shippedGuide } from './sync-guides.ts'
 import { measure } from './doc-coverage.ts'
 
-it('the guides shipped in @factoria/console are the docs/ pages (run: node scripts/sync-guides.ts)', () => {
+it('the guides shipped in @factoria-js/console are the docs/ pages (run: node scripts/sync-guides.ts)', () => {
   const expected = expectedGuides()
   const current = currentGuides()
   assert.deepEqual([...current.keys()].toSorted(), [...expected.keys()].toSorted())

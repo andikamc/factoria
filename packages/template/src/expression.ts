@@ -1,5 +1,5 @@
 /**
- * The safe expression subset of `@factoria/template`: identifiers, member access, calls, literals,
+ * The safe expression subset of `@factoria-js/template`: identifiers, member access, calls, literals,
  * operators and the ternary. An expression is parsed into a small tree and printed as JavaScript that
  * reads only from the frozen `d` scope and the template's own loop variables; nothing is evaluated here.
  */

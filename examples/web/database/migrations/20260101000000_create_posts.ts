@@ -1,4 +1,4 @@
-import { defineMigration } from '@factoria/database'
+import { defineMigration } from '@factoria-js/database'
 
 // Written by `fct make:migration create_posts --diff` from app/models/post.ts. After you change the model,
 // run that command again: it writes the next migration from the difference. Apply with `fct migrate`.

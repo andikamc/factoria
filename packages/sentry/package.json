@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/sentry",
+  "name": "@factoria-js/sentry",
   "version": "1.0.0",
   "description": "Factoria Sentry: reports server faults (5xx and unexpected throws) with route, request id and path, never query strings, headers or bodies",
   "license": "MIT",
@@ -39,14 +39,14 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
     "@sentry/node": "^11.16.0"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/validator": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/validator": "workspace:*",
     "@sentry/node": "11.16.0"
   },
   "repository": {

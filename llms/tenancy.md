@@ -1,4 +1,4 @@
-# @factoria/tenancy
+# @factoria-js/tenancy
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/tenancy`
@@ -6,16 +6,16 @@
 
 ## README
 
-# @factoria/tenancy
+# @factoria-js/tenancy
 
 Multi-tenancy that fails closed: code that needs a tenant and has none throws `FCT_E114` (404); a write that names another tenant throws `FCT_E115` (403).
 
 ## Resolve the tenant per request
 
 ```ts
-import { createApp } from '@factoria/core'
-import { http } from '@factoria/http'
-import { header, path, subdomain, tenancy } from '@factoria/tenancy'
+import { createApp } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { header, path, subdomain, tenancy } from '@factoria-js/tenancy'
 
 const tenants = new Map([['acme', { id: 'acme' }]])
 
@@ -50,15 +50,15 @@ Row level security does not apply to superusers or, without `FORCE`, to the tabl
 `packages/tenancy/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/tenancy`. */
+/** Public API of `@factoria-js/tenancy`. */
 // Type-only and erased on emit. `tsc -p tsconfig.build.json` checks one package at a time (and any package that
 // imports this one reads this file too), so the module augmentations declared by the packages below (hook names,
 // container bindings, request types) must be reachable from here. Without it the package builds in the root
 // project but not on its own, and publishing fails.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/cache'
-import type {} from '@factoria/database'
-import type {} from '@factoria/http'
+import type {} from '@factoria-js/cache'
+import type {} from '@factoria-js/database'
+import type {} from '@factoria-js/http'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { currentTenant, domain, enableRowLevelSecurity, header, path, requireTenant, runAsTenant, subdomain, tenancy, tenantCache, tenantDatabases, tenantScoped, withTenantSession } from './tenancy.ts'

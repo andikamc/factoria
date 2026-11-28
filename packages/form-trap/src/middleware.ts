@@ -1,6 +1,6 @@
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { Middleware } from '@factoria/http'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { Middleware } from '@factoria-js/http'
 import type { FormTrap, FormTrapOptions, FormTrapReason } from './contracts.ts'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])

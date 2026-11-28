@@ -1,4 +1,4 @@
-# @factoria/notifications
+# @factoria-js/notifications
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/notifications`
@@ -6,17 +6,17 @@
 
 ## README
 
-# @factoria/notifications
+# @factoria-js/notifications
 
 One notification, several channels: mail and a database inbox are built in, and `extend` adds more.
 
 ## Define and send
 
 ```ts
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { mail, smtp } from '@factoria/mail'
-import { defineNotification, notifications } from '@factoria/notifications'
-import type { Notifiable } from '@factoria/notifications'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { mail, smtp } from '@factoria-js/mail'
+import { defineNotification, notifications } from '@factoria-js/notifications'
+import type { Notifiable } from '@factoria-js/notifications'
 
 interface User extends Notifiable {
   readonly name: string
@@ -41,7 +41,7 @@ export const plugins = [
 ## Inbox
 
 ```ts
-import type { Notifications } from '@factoria/notifications'
+import type { Notifications } from '@factoria-js/notifications'
 
 export async function readInbox(service: Notifications, user: { id: number }): Promise<number> {
   const unread = await service.unread(user)
@@ -54,7 +54,7 @@ export async function readInbox(service: Notifications, user: { id: number }): P
 
 ## Queue a notification
 
-Set `queue: true` and install `queue()` from `@factoria/queue`: `notify` then dispatches one job and returns; a worker (`fct queue:work`) delivers it on every channel. List the notification in `notifications({ notifications: [...] })` so a worker can resolve it by `type`.
+Set `queue: true` and install `queue()` from `@factoria-js/queue`: `notify` then dispatches one job and returns; a worker (`fct queue:work`) delivers it on every channel. List the notification in `notifications({ notifications: [...] })` so a worker can resolve it by `type`.
 
 ## More channels
 
@@ -75,17 +75,17 @@ A notification supplies the payload for a custom channel with `toChannel: { broa
 
 ```ts
 /**
- * Public API of `@factoria/notifications`: mail and database channels, an inbox with
- * `unread`/`markAsRead`, optional queueing through `@factoria/queue`, and `extend` for more channels.
+ * Public API of `@factoria-js/notifications`: mail and database channels, an inbox with
+ * `unread`/`markAsRead`, optional queueing through `@factoria-js/queue`, and `extend` for more channels.
  */
 // Type-only and erased on emit. `tsc -p tsconfig.build.json` checks one package at a time (and any package that
 // imports this one reads this file too), so the module augmentations declared by the packages below (hook names,
 // container bindings, request types) must be reachable from here. Without it the package builds in the root
 // project but not on its own, and publishing fails.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/database'
-import type {} from '@factoria/mail'
-import type {} from '@factoria/queue'
+import type {} from '@factoria-js/database'
+import type {} from '@factoria-js/mail'
+import type {} from '@factoria-js/queue'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { createDatabaseInbox, inboxTableSql } from './inbox.ts'

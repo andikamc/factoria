@@ -1,4 +1,4 @@
-# @factoria/typesense
+# @factoria-js/typesense
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/typesense`
@@ -6,15 +6,15 @@
 
 ## README
 
-# @factoria/typesense
+# @factoria-js/typesense
 
-A [Typesense](https://typesense.org) driver for `@factoria/search`. It talks to Typesense over its REST API with the global `fetch`, so it has no runtime dependencies. It passes the `@factoria/search` conformance suite against a real Typesense container.
+A [Typesense](https://typesense.org) driver for `@factoria-js/search`. It talks to Typesense over its REST API with the global `fetch`, so it has no runtime dependencies. It passes the `@factoria-js/search` conformance suite against a real Typesense container.
 
 ## Use it
 
 ```ts
-import { typesense } from '@factoria/typesense'
-import type { SearchIndexDefinition } from '@factoria/search/contracts'
+import { typesense } from '@factoria-js/typesense'
+import type { SearchIndexDefinition } from '@factoria-js/search/contracts'
 
 const driver = typesense({ host: 'http://127.0.0.1:8108', apiKey: process.env['TYPESENSE_API_KEY'] ?? '' })
 
@@ -63,7 +63,7 @@ The test starts `typesense/typesense:27.1` as `factoria-conformance-typesense-<p
 `packages/typesense/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/typesense`. */
+/** Public API of `@factoria-js/typesense`. */
 export { typesense } from './driver.ts'
 export type { TypesenseOptions } from './driver.ts'
 ```

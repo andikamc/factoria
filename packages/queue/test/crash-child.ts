@@ -2,7 +2,7 @@
  * Child process for the outbox crash test: opens a SQLite file, dispatches a job inside a transaction,
  * commits, then exits immediately (no in-memory hook, no shutdown) — a crash right after commit.
  */
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { createQueue, createQueueTables, databaseQueueDriver, defineJob } from '../src/index.ts'
 
 const file = process.argv[2]

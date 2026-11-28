@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { after, before, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { createDatabaseManager, defineDatabaseConfig, sqlite } from '../src/index.ts'
 import type { DatabaseManager } from '../src/index.ts'
 

@@ -1,13 +1,13 @@
 /** Runs the writes suite against a real server in a throwaway container (the conformance-mysql.test.ts pattern). */
 import { after, before, describe, it } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, mysql, postgres } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
-import { dockerAvailable, startEngine } from '@factoria/database/conformance'
-import type { EngineName, RunningEngine } from '@factoria/database/conformance'
+import { createDatabaseManager, defineDatabaseConfig, mysql, postgres } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
+import { dockerAvailable, startEngine } from '@factoria-js/database/conformance'
+import type { EngineName, RunningEngine } from '@factoria-js/database/conformance'
 import { writesSuite } from './writes-suite.ts'
 
 export async function writesOnEngine(engine: EngineName): Promise<void> {
-  const title = `@factoria/orm writes [${engine}]`
+  const title = `@factoria-js/orm writes [${engine}]`
   // Without docker the suite is skipped with the reason, unless FCT_REQUIRE_DOCKER=1 (then it fails).
   if (!(await dockerAvailable())) {
     describe(title, () => {

@@ -6,8 +6,8 @@
  */
 import { createInterface } from 'node:readline'
 import type { Readable, Writable } from 'node:stream'
-import { redact } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
+import { redact } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
 import { reportTools } from './report-tools.ts'
 
 export const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'] as const
@@ -70,7 +70,7 @@ function builtInTools(app: AppContext): McpTool[] {
       description: 'Every HTTP route: method, pattern, name, middleware',
       inputSchema: NO_INPUT,
       run: () => {
-        if (!has('http.router')) return { routes: [], note: '@factoria/http is not installed' }
+        if (!has('http.router')) return { routes: [], note: '@factoria-js/http is not installed' }
         const router = app.container.make('http.router' as never) as { list(): readonly { method: string; pattern: string; name?: string; middleware: readonly string[] }[] }
         return { routes: router.list().map((route) => ({ method: route.method, pattern: route.pattern, name: route.name ?? null, middleware: route.middleware })) }
       },
@@ -80,7 +80,7 @@ function builtInTools(app: AppContext): McpTool[] {
       description: 'Tables and columns of the default database connection',
       inputSchema: NO_INPUT,
       run: async () => {
-        if (!has('db')) return { tables: [], note: '@factoria/database is not installed' }
+        if (!has('db')) return { tables: [], note: '@factoria-js/database is not installed' }
         const db = app.container.make('db' as never) as { dialect: { name: string }; rawQuery(sql: string): Promise<{ rows: Record<string, unknown>[] }> }
         const sql =
           db.dialect.name === 'sqlite'
@@ -132,7 +132,7 @@ export function createMcpHandler(options: McpServerOptions) {
             protocolVersion: version,
             capabilities: { tools: { listChanged: false }, prompts: { listChanged: false } },
             serverInfo: { name: 'factoria', title: `Factoria app ${options.app.name}`, version: options.version ?? '1.0.0' },
-            instructions: 'Read-only view of a Factoria app. For how the framework works, use docs_search, docs_read, api_lookup and explain_error (built from the installed version) instead of reading node_modules/@factoria. For this app, use list_routes, database_schema, config and last_error before changing code. With @factoria/reports installed, list_export_runs, get_export_run and list_import_batches show what the app already exported and imported.',
+            instructions: 'Read-only view of a Factoria app. For how the framework works, use docs_search, docs_read, api_lookup and explain_error (built from the installed version) instead of reading node_modules/@factoria-js. For this app, use list_routes, database_schema, config and last_error before changing code. With @factoria-js/reports installed, list_export_runs, get_export_run and list_import_batches show what the app already exported and imported.',
           })
         }
         case 'notifications/initialized':

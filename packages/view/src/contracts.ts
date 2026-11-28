@@ -1,8 +1,8 @@
 /**
- * Contracts of `@factoria/view`. Engines (template, Vue, ...) implement
+ * Contracts of `@factoria-js/view`. Engines (template, Vue, ...) implement
  * {@link ViewEngine}; handlers use {@link ViewContext} through `ctx.view`.
  */
-import type { HttpContext } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
 
 /** Per-request context handed to an engine so it can read request state (CSRF token, cookies). */
 export interface ViewRenderContext {
@@ -15,17 +15,17 @@ export interface ViewEngine {
 }
 
 /**
- * Services other packages contribute and engines consume, so that `@factoria/template` does not depend on
- * `@factoria/vite` or `@factoria/security`. Each plugin sets its own entry when it boots.
+ * Services other packages contribute and engines consume, so that `@factoria-js/template` does not depend on
+ * `@factoria-js/vite` or `@factoria-js/security`. Each plugin sets its own entry when it boots.
  */
 export interface ViewHelpers {
-  /** Tags for Vite entries (`@vite(...)`): set by `@factoria/vite`. */
+  /** Tags for Vite entries (`@vite(...)`): set by `@factoria-js/vite`. */
   vite?: (entries: readonly string[]) => string | Promise<string>
-  /** The CSRF token of the request (`@csrf`): set by `@factoria/template` when `@factoria/security` is installed. */
+  /** The CSRF token of the request (`@csrf`): set by `@factoria-js/template` when `@factoria-js/security` is installed. */
   csrfToken?: (ctx: HttpContext) => string
-  /** The asset version (a hash of the Vite manifest, `''` in development): set by `@factoria/vite`. */
+  /** The asset version (a hash of the Vite manifest, `''` in development): set by `@factoria-js/vite`. */
   assetVersion?: () => string | Promise<string>
-  /** The hidden spam-trap fields of a form (`@formTrap`): set by `@factoria/form-trap`. */
+  /** The hidden spam-trap fields of a form (`@formTrap`): set by `@factoria-js/form-trap`. */
   formTrap?: () => string
 }
 
@@ -48,7 +48,7 @@ export interface ViewContext {
 }
 
 /**
- * What the `@inertia` directive of a template reads from the `$inertia` variable. `@factoria/inertia`
+ * What the `@inertia` directive of a template reads from the `$inertia` variable. `@factoria-js/inertia`
  * passes it when it renders the root view.
  */
 export interface InertiaRoot {

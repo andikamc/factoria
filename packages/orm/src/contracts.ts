@@ -1,8 +1,8 @@
 /**
- * Locked public contracts of `@factoria/orm` (design §8).
+ * Locked public contracts of `@factoria-js/orm` (design §8).
  * Changing an exported type here changes the ORM API and needs an ADR.
  */
-import type { ColumnType, Database, DbValue, Direction, Operator, Transaction } from '@factoria/database'
+import type { ColumnType, Database, DbValue, Direction, Operator, Transaction } from '@factoria-js/database'
 
 /** Offset page of models (same shape as the database `Page`, which is limited to rows). */
 export interface Page<T> {

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/access",
+  "name": "@factoria-js/access",
   "version": "1.0.0",
   "description": "Factoria access: database-backed roles and permissions with guards, route middleware and ctx.auth.can (inspired by spatie/laravel-permission)",
   "license": "MIT",
@@ -39,18 +39,18 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/auth": "workspace:^",
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/auth": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/auth": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/session": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/auth": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/session": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

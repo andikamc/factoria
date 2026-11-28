@@ -1,4 +1,4 @@
-# @factoria/vite
+# @factoria-js/vite
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/vite`
@@ -6,17 +6,17 @@
 
 ## README
 
-# @factoria/vite
+# @factoria-js/vite
 
-Vite integration for `@factoria/view`: `@vite(...)` tags and hashed asset serving. No runtime dependencies.
+Vite integration for `@factoria-js/view`: `@vite(...)` tags and hashed asset serving. No runtime dependencies.
 
 ## Set up
 
 ```ts
-import { http } from '@factoria/http'
-import { template } from '@factoria/template'
-import { view } from '@factoria/view'
-import { vite } from '@factoria/vite'
+import { http } from '@factoria-js/http'
+import { template } from '@factoria-js/template'
+import { view } from '@factoria-js/view'
+import { vite } from '@factoria-js/vite'
 
 export const plugins = [http(), view(), template(), vite({ devServerUrl: 'http://localhost:5173' })]
 ```
@@ -49,11 +49,11 @@ For other static files, put a reverse proxy or CDN in front, or serve `public/` 
 
 ## Asset version
 
-`@factoria/inertia` uses a hash of the manifest as its asset version, so clients reload after a deploy.
+`@factoria-js/inertia` uses a hash of the manifest as its asset version, so clients reload after a deploy.
 It is empty in development.
 
 ```ts
-import { createVite } from '@factoria/vite'
+import { createVite } from '@factoria-js/vite'
 
 const assets = createVite({ local: false, devServerUrl: undefined, hotFile: 'public/hot', manifestFile: 'public/build/.vite/manifest.json', base: '/build/' })
 
@@ -66,7 +66,7 @@ export const tags = (): Promise<string> => assets.tags(['resources/app.ts'])
 
 ```ts
 /**
- * Public API of `@factoria/vite`: `@vite` tags for the Vite dev server and the production manifest,
+ * Public API of `@factoria-js/vite`: `@vite` tags for the Vite dev server and the production manifest,
  * and a static handler for the hashed build assets.
  */
 // Type-only and erased on emit. `tsc -p tsconfig.build.json` checks one package at a time (and any package that
@@ -74,8 +74,8 @@ export const tags = (): Promise<string> => assets.tags(['resources/app.ts'])
 // container bindings, request types) must be reachable from here. Without it the package builds in the root
 // project but not on its own, and publishing fails.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/http'
-import type {} from '@factoria/view'
+import type {} from '@factoria-js/http'
+import type {} from '@factoria-js/view'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { IMMUTABLE_CACHE_CONTROL, serveAsset } from './assets.ts'

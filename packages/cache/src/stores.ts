@@ -1,6 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
-import { FactoriaError, isFactoriaError } from '@factoria/core'
-import type { Database, DbValue } from '@factoria/database/contracts'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
+import type { Database, DbValue } from '@factoria-js/database/contracts'
 import type { CacheStore, DatabaseStoreOptions, StoreConfig } from './contracts.ts'
 
 function storeFailed(error: unknown): FactoriaError {

@@ -1,6 +1,6 @@
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { WebSocketHandlers, WebSocketRoute, WebSocketRouteOptions } from './websocket.ts'
 import { createWebSocketServer } from './websocket.ts'
 
@@ -19,8 +19,8 @@ export function ws<M = string | Uint8Array>(path: string, options: WebSocketRout
 }
 
 const websocketsPlugin = definePlugin<WebSocketsOptions>({
-  name: '@factoria/http-websockets',
-  requires: { plugins: ['@factoria/http'] },
+  name: '@factoria-js/http-websockets',
+  requires: { plugins: ['@factoria-js/http'] },
   boot({ hooks, config, container }) {
     const server = createWebSocketServer()
     const routes = new Map(config.routes.map((route) => [route.path, route]))
@@ -41,7 +41,7 @@ const websocketsPlugin = definePlugin<WebSocketsOptions>({
 })
 
 /**
- * WebSocket routes, served by `@factoria/http` on the HTTP port:
+ * WebSocket routes, served by `@factoria-js/http` on the HTTP port:
  *
  * ```ts
  * websockets({ routes: [ws('/chat', { origins: ['https://app.example.com'] }, { message: (socket, data) => socket.send(data) })] })

@@ -24,7 +24,7 @@ Facts **(tested)** on MariaDB 11.4 (`mariadb:11.4` image):
 - Every MySQL/MariaDB difference must be expressed in that dialect and proven by the conformance suite on both engines.
 - `postgres()` and `sqlite()` stay first-class. A connection is chosen per name in `config/database.ts`, so one app can use several engines.
 - `databaseFromEnv()` reads `DB_CONNECTION` (`mariadb`, the default, or `mysql`, `postgres`, `sqlite`) and `DATABASE_URL` / `DB_*`. Switching engines is then a deploy-time setting, not a code change.
-- Other engines remain third-party drivers that pass `@factoria/database/conformance` (design §8).
+- Other engines remain third-party drivers that pass `@factoria-js/database/conformance` (design §8).
 
 **CI.** We run CI on GitHub Actions on GitHub-hosted runners, so npm trusted publishing (OIDC) stays possible.
 

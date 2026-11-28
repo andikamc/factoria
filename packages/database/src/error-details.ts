@@ -1,4 +1,4 @@
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 
 /** Driver-level details extracted from an error or its `cause` chain, without SQL text or bindings. */
 export interface DbErrorDetails {

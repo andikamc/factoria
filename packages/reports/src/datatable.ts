@@ -2,11 +2,11 @@
  * Server-side datatable protocol (DataTables style). Only declared columns are searched or ordered;
  * the primary key is appended so paging is stable; search text is bound with `like ? escape '!'`.
  */
-import type { DbValue, Dialect, QueryBuilder, Row } from '@factoria/database'
+import type { DbValue, Dialect, QueryBuilder, Row } from '@factoria-js/database'
 import type { DatatableOptions, DatatableRequest, DatatableResponse, FilterSet } from './contracts.ts'
 import { applyParsed, parseFilters } from './filters.ts'
 import { likeCondition, likeValue, rowKey, scoped, unknownField } from './util.ts'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 export interface DatatableSource {
   /** The rows: a query builder with joins and selects, but no where() conditions (put those in `scope`). */

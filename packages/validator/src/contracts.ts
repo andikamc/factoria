@@ -1,9 +1,9 @@
 /**
- * Locked public contracts of `@factoria/validator`.
- * Every schema is a Standard Schema v1 (`vendor: 'factoria'`), so `@factoria/http` treats it
+ * Locked public contracts of `@factoria-js/validator`.
+ * Every schema is a Standard Schema v1 (`vendor: 'factoria'`), so `@factoria-js/http` treats it
  * exactly like Zod, Valibot or ArkType.
  */
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 
 /** A schema producing `Output` from `Input`. Immutable: every modifier returns a new schema. */
 export interface Schema<Input = unknown, Output = Input> extends StandardSchemaV1<Input, Output> {

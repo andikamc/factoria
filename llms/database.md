@@ -1,4 +1,4 @@
-# @factoria/database
+# @factoria-js/database
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/database`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/database
+# @factoria-js/database
 
 Connections, a query builder, transactions, a schema builder, and migrations for Factoria ([design §8](../../docs/design/08-database.md) to).
 
@@ -36,7 +36,7 @@ A second connection can read its own variables with `databaseFromEnv(env, { pref
 
 <!-- no-test -->
 ```ts
-import { databaseFromEnv } from '@factoria/database'
+import { databaseFromEnv } from '@factoria-js/database'
 
 const archive = databaseFromEnv(process.env, { prefix: 'ARCHIVE_', pool: { max: 4 } })
 ```
@@ -44,7 +44,7 @@ const archive = databaseFromEnv(process.env, { prefix: 'ARCHIVE_', pool: { max: 
 <!-- no-test -->
 ```ts
 // config/database.ts — the engine follows the environment
-import { databaseFromEnv, defineDatabaseConfig, mysql } from '@factoria/database'
+import { databaseFromEnv, defineDatabaseConfig, mysql } from '@factoria-js/database'
 
 export default defineDatabaseConfig({
   default: 'main',
@@ -68,7 +68,7 @@ By default `mysql()` returns DECIMAL columns and `SUM()` / `AVG()` results as st
 
 <!-- no-test -->
 ```ts
-import { mysql, postgres } from '@factoria/database'
+import { mysql, postgres } from '@factoria-js/database'
 
 mysql({ url: process.env.DB_URL!, decimal: 'number' })
 postgres({ url: process.env.DB_URL!, numeric: 'number' })
@@ -82,7 +82,7 @@ Values that JSON cannot carry (`bigint`, `Temporal` dates and instants, and byte
 
 <!-- no-test -->
 ```ts
-import { jsonRow } from '@factoria/database'
+import { jsonRow } from '@factoria-js/database'
 
 const rows = fetchedRows.map(jsonRow) // rows as the driver returned them
 ```
@@ -93,7 +93,7 @@ Both `postgres({ session })` and `mysql({ session })` apply session-level variab
 
 <!-- no-test -->
 ```ts
-import { mysql, postgres } from '@factoria/database'
+import { mysql, postgres } from '@factoria-js/database'
 
 postgres({ url: process.env.PG_URL!, session: { statement_timeout: '5s', application_name: 'reports' } })
 mysql({ url: process.env.MY_URL!, session: { wait_timeout: 120, sql_mode: 'STRICT_ALL_TABLES' } })
@@ -103,7 +103,7 @@ mysql({ url: process.env.MY_URL!, session: { wait_timeout: 120, sql_mode: 'STRIC
 
 <!-- no-test -->
 ```ts
-import { mysql } from '@factoria/database'
+import { mysql } from '@factoria-js/database'
 
 mysql({ url: process.env.REPORTS_URL!, timezone: '+07:00' })      // every session in UTC+7 (WIB)
 mysql({ url: process.env.REPORTS_URL!, timezone: 'Asia/Jakarta' }) // a zone name: the server needs its time-zone tables loaded
@@ -120,7 +120,7 @@ The tested examples below use in-memory SQLite, so they run without a database s
 
 <!-- file: config/database.ts -->
 ```ts
-import { defineDatabaseConfig, sqlite } from '@factoria/database'
+import { defineDatabaseConfig, sqlite } from '@factoria-js/database'
 
 export default defineDatabaseConfig({
   default: 'main',
@@ -139,7 +139,7 @@ Register the plugin in `factoria.config.ts` with `database(config)`. It binds `'
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager } from '@factoria/database'
+import { createDatabaseManager } from '@factoria-js/database'
 import config from './config/database.ts'
 
 test('query builder', async () => {
@@ -174,7 +174,7 @@ Identifiers are always quoted, and they must be plain names (`users`, `users.id`
 - `upsert(rows, { uniqueBy, update?, chunkSize? })` writes rows in chunks of 500 (or `chunkSize`) with `on conflict` (PostgreSQL, SQLite) or `on duplicate key update` (MySQL, MariaDB). `update` defaults to every column not in `uniqueBy`; `update: []` does nothing on conflict. It resolves the affected row count, and 0 for no rows.
 - `insertOrIgnore(rows)` skips rows that collide with a unique key. On MySQL it uses `on duplicate key update <first column> = <first column>` rather than `insert ignore`, so data errors still fail.
 
-These SQL compilers sit behind `upsert()` and `insertOrIgnore()`, and `@factoria/orm`'s `Model.upsert` uses the same code. They are pure: they return SQL and bindings without running anything. `compileUpsert(dialect, table, columns, rows, uniqueBy, update)` returns `{ sql, bindings }` for one batch. `compileInsertIfAbsent(dialect, table, columns, row)` returns `{ sql, bindings }` with `on conflict do nothing` (plus `returning *` where the dialect supports it); the ORM's `firstOrCreate()` uses it. `assertUpsertDialect(dialect)` returns nothing and `hasOnConflict(dialect)` returns a boolean, true for PostgreSQL, SQLite and libSQL. Any dialect without upsert SQL makes the compilers and `assertUpsertDialect` throw `FCT_E075`; MySQL and MariaDB are supported by the upsert path.
+These SQL compilers sit behind `upsert()` and `insertOrIgnore()`, and `@factoria-js/orm`'s `Model.upsert` uses the same code. They are pure: they return SQL and bindings without running anything. `compileUpsert(dialect, table, columns, rows, uniqueBy, update)` returns `{ sql, bindings }` for one batch. `compileInsertIfAbsent(dialect, table, columns, row)` returns `{ sql, bindings }` with `on conflict do nothing` (plus `returning *` where the dialect supports it); the ORM's `firstOrCreate()` uses it. `assertUpsertDialect(dialect)` returns nothing and `hasOnConflict(dialect)` returns a boolean, true for PostgreSQL, SQLite and libSQL. Any dialect without upsert SQL makes the compilers and `assertUpsertDialect` throw `FCT_E075`; MySQL and MariaDB are supported by the upsert path.
 - `chunkById(size, { column?, after? })` iterates batches in ascending key order (default `id`), keeping the `where()` and join clauses. It refuses `orderBy()`, `limit()` and `offset()` with `FCT_E075`.
 - `min(column)`, `max(column)` and `sum(column)` respect `where()` and joins, and resolve `null` for no rows. They refuse `groupBy()` with `FCT_E075`.
 - `join(table, [[left, operator, right], …])` and `leftJoin` AND several conditions together. An empty list fails with `FCT_E075`.
@@ -191,7 +191,7 @@ These SQL compilers sit behind `upsert()` and `insertOrIgnore()`, and `@factoria
 
 <!-- file: rows.ts -->
 ```ts
-import { rowOf } from '@factoria/database'
+import { rowOf } from '@factoria-js/database'
 
 const row = rowOf({ id: 7, total: '12.5', paid: 1, shipped_at: null })
 const id = row.number('id') // 7
@@ -206,7 +206,7 @@ Report tools sometimes let a user run their own query. `singleStatement`, `count
 
 <!-- file: client-sql.ts -->
 ```ts
-import { mysqlDialect, countSql, hasTrailingLimit, singleStatement } from '@factoria/database'
+import { mysqlDialect, countSql, hasTrailingLimit, singleStatement } from '@factoria-js/database'
 
 const statement = singleStatement('select id, total from orders where status = \'paid\' limit 50;', mysqlDialect)
 const counted = countSql(statement, mysqlDialect)
@@ -225,7 +225,7 @@ console.log(counted, paged)
 
 <!-- no-test -->
 ```ts
-import { pageClientSql } from '@factoria/database'
+import { pageClientSql } from '@factoria-js/database'
 
 const page = await pageClientSql(db, 'select id, name, city from people order by id desc', {
   search: { value: '50%', columns: ['name', 'city'] },
@@ -248,7 +248,7 @@ const page = await pageClientSql(db, 'select id, name, city from people order by
 
 <!-- no-test -->
 ```ts
-import { compareRanges, copyRange, deleteCopied, missingKeys } from '@factoria/database'
+import { compareRanges, copyRange, deleteCopied, missingKeys } from '@factoria-js/database'
 
 const plan = await copyRange({ source: db, target: archive, table: 'orders', key: 'id', from: 1, to: 5000 })
 const result = await copyRange({
@@ -283,7 +283,7 @@ Comment and string rules follow `dialect.name`. On `mysql` (MySQL and MariaDB) t
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager } from '@factoria/database'
+import { createDatabaseManager } from '@factoria-js/database'
 import config from './config/database.ts'
 
 test('transactions', async () => {
@@ -315,7 +315,7 @@ When the callback throws, the transaction rolls back and the **original** error 
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, createMigrator, defineMigration } from '@factoria/database'
+import { createDatabaseManager, createMigrator, defineMigration } from '@factoria-js/database'
 import config from './config/database.ts'
 
 const createPosts = defineMigration({
@@ -356,7 +356,7 @@ For release-job entry points, `runMigrations(app, { connection?, migrations?, dr
 
 <!-- no-test -->
 ```ts
-import { runMigrations } from '@factoria/database'
+import { runMigrations } from '@factoria-js/database'
 
 const applied = await runMigrations(app)
 ```
@@ -364,11 +364,11 @@ const applied = await runMigrations(app)
 **Migrations change the schema; seeders write rows.** A migration creates, alters and drops tables, columns and indexes; it does not insert data, not even rows the app needs to start (roles, permissions, settings, lookup values). Those go in a seeder:
 
 - A row inserted by a migration runs once per database and never again. When the list changes (a new permission), the migration cannot be edited after it has run, so the change needs another data migration, and `migrate:rollback` deletes the data along with the schema.
-- A seeder runs whenever `fct db:seed` runs. Written with `firstOrCreate` / `updateOrCreate` (see `@factoria/orm`), it is safe to run again, so it can always bring a database up to the current list. Run it in every environment that needs the rows, production included (`--force`).
+- A seeder runs whenever `fct db:seed` runs. Written with `firstOrCreate` / `updateOrCreate` (see `@factoria-js/orm`), it is safe to run again, so it can always bring a database up to the current list. Run it in every environment that needs the rows, production included (`--force`).
 
 <!-- file: database/seeders/01_roles.ts -->
 ```ts
-import { defineSeeder } from '@factoria/database'
+import { defineSeeder } from '@factoria-js/database'
 
 // Rows the app needs to work. Rerunnable: an existing row is left as it is.
 export default defineSeeder({
@@ -405,7 +405,7 @@ Microseconds survive the round trip on every engine **(tested)**. MySQL `TIMESTA
 
 <!-- no-test -->
 ```ts
-import { createDatabaseManager, defineDatabaseConfig, mysql, rowOf } from '@factoria/database'
+import { createDatabaseManager, defineDatabaseConfig, mysql, rowOf } from '@factoria-js/database'
 
 const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: mysql({ url: process.env.DB_URL!, json: 'object' }) } }))
 const row = (await db.rawQuery('select settings from users where id = ?', [1])).rows[0]!
@@ -420,7 +420,7 @@ const settings = rowOf(row).json('settings')
 ```ts
 import { strict as assert } from 'node:assert'
 import { it } from 'node:test'
-import { tempSqliteDatabase } from '@factoria/database/conformance'
+import { tempSqliteDatabase } from '@factoria-js/database/conformance'
 
 it('queries a fresh temporary database', async () => {
   await using temp = await tempSqliteDatabase({ prefix: 'orders-' })
@@ -430,11 +430,11 @@ it('queries a fresh temporary database', async () => {
 })
 ```
 
-`@factoria/database/conformance` runs 48 cases over connections, the query builder, pagination, transactions, types, constraints, migrations, streaming, and cancellation. The engines are real: SQLite in memory, `mysql` against MySQL 8.4 and MariaDB 11.4 servers, and PostgreSQL 17, in containers started with the docker CLI ([ADR 0009](../../docs/adr/0009-database-engines-through-docker-cli.md)). Without Docker the engine suites are skipped. With `FCT_REQUIRE_DOCKER=1` they fail instead.
+`@factoria-js/database/conformance` runs 48 cases over connections, the query builder, pagination, transactions, types, constraints, migrations, streaming, and cancellation. The engines are real: SQLite in memory, `mysql` against MySQL 8.4 and MariaDB 11.4 servers, and PostgreSQL 17, in containers started with the docker CLI ([ADR 0009](../../docs/adr/0009-database-engines-through-docker-cli.md)). Without Docker the engine suites are skipped. With `FCT_REQUIRE_DOCKER=1` they fail instead.
 
 <!-- no-test -->
 ```ts
-import { runDatabaseConformance } from '@factoria/database/conformance'
+import { runDatabaseConformance } from '@factoria-js/database/conformance'
 import { myDriverConfig } from './my-driver.ts'
 
 runDatabaseConformance({ name: 'my-engine', connection: () => myDriverConfig({ url: process.env.DATABASE_URL! }) })
@@ -450,7 +450,7 @@ The default `{ attempts: 5, maxMs: 2000 }` waits about 50–100, 100–200, 200�
 
 <!-- file: config/retry.ts -->
 ```ts
-import { defineDatabaseConfig, mysql, postgres } from '@factoria/database'
+import { defineDatabaseConfig, mysql, postgres } from '@factoria-js/database'
 
 export default defineDatabaseConfig({
   default: 'main',
@@ -481,8 +481,8 @@ import { mkdtemp } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
-import { createDatabaseManager, createOutageGuard, defineDatabaseConfig, isConnectionError, sqlite } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, createOutageGuard, defineDatabaseConfig, isConnectionError, sqlite } from '@factoria-js/database'
 
 it('classifies a connection error before alerting', async () => {
   const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
@@ -539,7 +539,7 @@ Some apps connect to client databases whose credentials arrive at run time. `cre
 ```ts
 import { strict as assert } from 'node:assert'
 import { it } from 'node:test'
-import { createConnectionRegistry, sqlite } from '@factoria/database'
+import { createConnectionRegistry, sqlite } from '@factoria-js/database'
 
 it('reuses one pool per spec and refuses hosts that are not allowed', async () => {
   const registry = createConnectionRegistry({
@@ -585,7 +585,7 @@ To inspect the underlying driver error (`{ code?, errno?, sqlState?, message }`)
 
 <!-- no-test -->
 ```ts
-import { dbErrorDetails } from '@factoria/database'
+import { dbErrorDetails } from '@factoria-js/database'
 
 const details = dbErrorDetails(error)
 ```
@@ -614,7 +614,7 @@ fct db:wipe                      # drop every table, after a confirmation
 
 ```ts
 /**
- * Public API of `@factoria/database` (design §8). This entry never imports `pg` or
+ * Public API of `@factoria-js/database` (design §8). This entry never imports `pg` or
  * `mysql2`: drivers load on first use of their connection.
  */
 export type * from './contracts.ts'

@@ -1,4 +1,4 @@
-# @factoria/queue
+# @factoria-js/queue
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/queue`
@@ -6,15 +6,15 @@
 
 ## README
 
-# @factoria/queue
+# @factoria-js/queue
 
 Background jobs with retries and backoff, a database driver that never hands one job to two workers, a transactional outbox, a `sync` driver and a `fake()` for tests.
 
 ## Define and dispatch a job
 
 ```ts
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { defineJob, queue } from '@factoria/queue'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { defineJob, queue } from '@factoria-js/queue'
 
 export const sendInvoice = defineJob<{ invoiceId: number }>({
   name: 'invoice.send',
@@ -53,7 +53,7 @@ Every job attempt dispatched through the `queue()` plugin (or `createQueue({ con
 A small app needs no separate worker process: `queue({ inlineWorker: true })` runs the worker loop when the app is ready (only when `app.role === 'web'`, the default; skipped for `'worker'` and `'task'`) and stops it on shutdown, after the job in progress. Pass `{ queue, pollMs }` to choose the queues and the idle poll interval. It does nothing with the `'sync'` driver.
 
 ```ts
-import { queue } from '@factoria/queue'
+import { queue } from '@factoria-js/queue'
 
 export const plugins = [queue({ inlineWorker: { queue: ['billing', 'default'], pollMs: 1000 } })]
 ```
@@ -67,7 +67,7 @@ export const plugins = [queue({ inlineWorker: { queue: ['billing', 'default'], p
 `queueMigration()` creates the job and failed-job tables from a migration. Pass the same `table` and `failedTable` names you give `queue()`.
 
 ```ts
-import { queueMigration } from '@factoria/queue'
+import { queueMigration } from '@factoria-js/queue'
 
 export default queueMigration()
 ```
@@ -85,8 +85,8 @@ On PostgreSQL, MySQL and MariaDB a worker reserves with `SELECT … FOR UPDATE S
 Pass the transaction to `dispatch`: the job row is written in it. A rollback drops the job, a commit makes it durable — even if the process dies right after the commit.
 
 ```ts
-import type { DatabaseManager } from '@factoria/database'
-import { createQueue, databaseQueueDriver, defineJob } from '@factoria/queue'
+import type { DatabaseManager } from '@factoria-js/database'
+import { createQueue, databaseQueueDriver, defineJob } from '@factoria-js/queue'
 
 declare const db: DatabaseManager
 
@@ -106,18 +106,18 @@ The queue tables must already exist when you dispatch inside a transaction (the 
 
 ## The actor follows the job (audit columns stay filled in workers)
 
-When `dispatch()` runs where `currentActor()` (from `@factoria/core`) returns an actor — typically an HTTP request after `setActor({ id, type, name })` — the queue stores that actor with the job: in the job row (database driver, outbox included) and in memory for the sync driver. Every attempt of the job then runs in a new request context whose actor is the stored one, so `currentActor()` inside the handler returns the dispatcher's actor and code that fills `created_by` / `updated_by` from it works the same in a worker as in the request. The actor is also on `ctx.actor`.
+When `dispatch()` runs where `currentActor()` (from `@factoria-js/core`) returns an actor — typically an HTTP request after `setActor({ id, type, name })` — the queue stores that actor with the job: in the job row (database driver, outbox included) and in memory for the sync driver. Every attempt of the job then runs in a new request context whose actor is the stored one, so `currentActor()` inside the handler returns the dispatcher's actor and code that fills `created_by` / `updated_by` from it works the same in a worker as in the request. The actor is also on `ctx.actor`.
 
 What else the job's context holds depends on the driver:
 
-- **Database driver (and outbox):** the context starts **empty** apart from the actor. The job runs in a worker, possibly in another process, so nothing from the dispatching request is there; restore what you need explicitly (for a tenant, `runAsTenant()` from `@factoria/tenancy`).
+- **Database driver (and outbox):** the context starts **empty** apart from the actor. The job runs in a worker, possibly in another process, so nothing from the dispatching request is there; restore what you need explicitly (for a tenant, `runAsTenant()` from `@factoria-js/tenancy`).
 - **Sync driver:** the job runs inline for the request, so its context starts with a **copy of the request's locals** as they were at dispatch: `currentTenant()` and anything else the request set still answer inside the job. Each attempt gets its own copy, and writes inside the job do not reach the request.
 
-In both cases `memo()` from `@factoria/core` caches per attempt: memo entries are never copied, so a job never sees values the request computed, and nothing leaks between jobs of different users.
+In both cases `memo()` from `@factoria-js/core` caches per attempt: memo entries are never copied, so a job never sees values the request computed, and nothing leaks between jobs of different users.
 
 ```ts
-import { createRequestContext, currentActor, runWithContext, setActor } from '@factoria/core'
-import { createQueue, defineJob } from '@factoria/queue'
+import { createRequestContext, currentActor, runWithContext, setActor } from '@factoria-js/core'
+import { createQueue, defineJob } from '@factoria-js/queue'
 
 const audit = defineJob<{ invoiceId: number }>({
   name: 'invoice.audit',
@@ -140,7 +140,7 @@ A stored actor is validated when a worker reads the job: `id` must be a finite n
 ## Testing
 
 ```ts
-import { defineJob, fake } from '@factoria/queue'
+import { defineJob, fake } from '@factoria-js/queue'
 
 const job = defineJob<{ id: number }>({ name: 'report.build', handler: () => {} })
 const queue = fake()
@@ -157,8 +157,8 @@ queue.assertNotDispatched('other.job')
 `loggedJob(handler, { name, logger })` wraps a handler so each attempt logs `Job started` (job name, `jobId`, `queue`, `attempt`) and, on success, `Job finished` (job name, `jobId`, `attempt`, `ms`). The payload is never logged, because payloads can hold credentials. A failed attempt logs no `Job finished`. The handler's result or error passes through unchanged, and a logger that throws never fails the job.
 
 ```ts
-import { createLogger } from '@factoria/core'
-import { defineJob, loggedJob } from '@factoria/queue'
+import { createLogger } from '@factoria-js/core'
+import { defineJob, loggedJob } from '@factoria-js/queue'
 
 const logger = createLogger({ level: 'info' })
 
@@ -179,7 +179,7 @@ export const sendInvoice = defineJob({
 
 ```ts
 /**
- * Public API of `@factoria/queue`: jobs with retries and backoff, a database driver
+ * Public API of `@factoria-js/queue`: jobs with retries and backoff, a database driver
  * that reserves with SKIP LOCKED, a transactional outbox, a sync driver and a fake.
  */
 // Type-only and erased on emit. `tsc -p tsconfig.build.json` checks one package at a time (and any package that
@@ -187,7 +187,7 @@ export const sendInvoice = defineJob({
 // container bindings, request types) must be reachable from here. Without it the package builds in the root
 // project but not on its own, and publishing fails.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/database'
+import type {} from '@factoria-js/database'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { DEFAULT_QUEUE } from './contracts.ts'

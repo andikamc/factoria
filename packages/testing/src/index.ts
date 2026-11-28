@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/testing`: `createTestApp`, an in-process HTTP test client, fake time on
+ * Public API of `@factoria-js/testing`: `createTestApp`, an in-process HTTP test client, fake time on
  * `node:test` mock timers, an events fake, hook recording, and test helpers. Importing it has no side effects.
  */
 export type * from './contracts.ts'

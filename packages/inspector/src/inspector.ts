@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { FactoriaError, currentContext, definePlugin, tracingChannels } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError, currentContext, definePlugin, tracingChannels } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 import { summarizeQueries } from './query-log.ts'
 
 export type EntryType = 'request' | 'query' | 'exception' | 'job' | 'mail' | 'log' | (string & {})
@@ -75,8 +75,8 @@ function dashboard(entries: readonly InspectorEntry[], path: string): string {
 }
 
 const inspectorPlugin = definePlugin<InspectorOptions>({
-  name: '@factoria/inspector',
-  requires: { plugins: ['@factoria/http'] },
+  name: '@factoria-js/inspector',
+  requires: { plugins: ['@factoria-js/http'] },
   boot({ app, config, container, extend, hooks }) {
     const inspector = createInspector(config.limit ?? 1000)
     container.instance('inspector' as never, inspector as never)

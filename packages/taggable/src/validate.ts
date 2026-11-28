@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { Subject } from './contracts.ts'
 
 const TYPE = /^[A-Za-z][A-Za-z0-9_.:-]*$/

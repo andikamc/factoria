@@ -1,6 +1,6 @@
 import { existsSync, realpathSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { loadProject } from '../project.ts'
 import { runNodeChild } from './serve.ts'

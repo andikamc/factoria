@@ -1,4 +1,4 @@
-# @factoria/grpc
+# @factoria-js/grpc
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/grpc`
@@ -6,9 +6,9 @@
 
 ## README
 
-# @factoria/grpc
+# @factoria-js/grpc
 
-gRPC on [Connect](https://connectrpc.com) for `@factoria/http`. One service definition is served over three protocols. Runtime dependencies: `@connectrpc/connect`, `@connectrpc/connect-node`, `@bufbuild/protobuf`.
+gRPC on [Connect](https://connectrpc.com) for `@factoria-js/http`. One service definition is served over three protocols. Runtime dependencies: `@connectrpc/connect`, `@connectrpc/connect-node`, `@bufbuild/protobuf`.
 
 | Protocol | Where | Needs |
 |---|---|---|
@@ -21,8 +21,8 @@ Native gRPC needs HTTP trailers, which the Fetch-based kernel cannot send, so it
 ## Set up
 
 ```ts
-import { grpc, GreetService } from '@factoria/grpc'
-import { http } from '@factoria/http'
+import { grpc, GreetService } from '@factoria-js/grpc'
+import { http } from '@factoria-js/http'
 
 export const plugins = [
   http(),
@@ -55,7 +55,7 @@ The Connect protocol is plain HTTP with a JSON body:
 ```ts
 import { createClient } from '@connectrpc/connect'
 import { createConnectTransport, createGrpcTransport } from '@connectrpc/connect-node'
-import { GreetService } from '@factoria/grpc'
+import { GreetService } from '@factoria-js/grpc'
 
 // Connect protocol on the app's port.
 const connect = createClient(GreetService, createConnectTransport({ baseUrl: 'http://127.0.0.1:3333', httpVersion: '1.1' }))
@@ -80,7 +80,7 @@ export const greetings = [await connect.greet({ name: 'Ann' }), await native.gre
 // container bindings, request types) must be reachable from here. Without it the package builds in the root
 // project but not on its own, and publishing fails.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/http'
+import type {} from '@factoria-js/http'
 // oxlint-enable unicorn/require-module-specifiers
 export { grpc } from './plugin.ts'
 export { GreetRequestSchema, GreetResponseSchema, GreetService } from './example.ts'

@@ -1,7 +1,7 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { RequestLogOptions } from './contracts.ts'
 
-/** Liveness and readiness probes of `@factoria/health` at its default `/health` path. */
+/** Liveness and readiness probes of `@factoria-js/health` at its default `/health` path. */
 const DEFAULT_SKIP_PATHS: readonly string[] = ['/health/live', '/health/ready']
 
 /**
@@ -10,7 +10,7 @@ const DEFAULT_SKIP_PATHS: readonly string[] = ['/health/live', '/health/ready']
  * Never changes the response, and never throws.
  */
 const requestLogPlugin = definePlugin<RequestLogOptions | undefined>({
-  name: '@factoria/http/request-log',
+  name: '@factoria-js/http/request-log',
   boot({ hooks, logger, config }) {
     const skip = new Set(config?.skipPaths ?? DEFAULT_SKIP_PATHS)
     // Keyed by context: each request keeps its own start time, dropped with the request.
@@ -49,7 +49,7 @@ const requestLogPlugin = definePlugin<RequestLogOptions | undefined>({
  * body is included. Never changes the response, and never throws.
  */
 const serverErrorLogPlugin = definePlugin({
-  name: '@factoria/http/server-error-log',
+  name: '@factoria-js/http/server-error-log',
   boot({ hooks, logger }) {
     const thrown = new WeakSet<object>()
     hooks.on('http:error', (_error, ctx) => {

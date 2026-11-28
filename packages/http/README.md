@@ -1,18 +1,18 @@
-# @factoria/http
+# @factoria-js/http
 
-`@factoria/http` provides a typed router, HTTP kernel, Node server driver, middleware pipeline, schema validation, response conversion, and HTTP plugin. It uses the Fetch API `Request` and `Response` types internally and requires Node.js ≥ 26.13.0. The examples below are checked against the public exports and types (**tested**).
+`@factoria-js/http` provides a typed router, HTTP kernel, Node server driver, middleware pipeline, schema validation, response conversion, and HTTP plugin. It uses the Fetch API `Request` and `Response` types internally and requires Node.js ≥ 26.13.0. The examples below are checked against the public exports and types (**tested**).
 
 ## 1. Install
 
-Install from the Factoria registry: an app from `fct new` already has `@factoria:registry=https://registry.factoria.id/` in its `.npmrc`, and no token is needed. In this monorepo, `@factoria/http` is a workspace package. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, `@factoria-js/http` is a workspace package. The license is the internal-use license in [`LICENSE`](../../LICENSE).
 
 ## 2. Quick start
 
 Register the `http()` plugin with the app, add routes to its router, then construct and listen on the server. `createHttpServer()` defaults to the Node driver, host `0.0.0.0`, and port `3333`.
 
 ```ts
-import { createApp } from '@factoria/core'
-import { createHttpServer, get, http } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { createHttpServer, get, http } from '@factoria-js/http'
 
 const app = createApp({
   plugins: [http({ host: '127.0.0.1', port: 3333 })],
@@ -50,7 +50,7 @@ Routes support literal segments and named parameters; route patterns do not acce
 Invalid regex patterns raise `FCT_E045`. `get`, `post`, `put`, `patch`, and `del` create route definitions; `routes` provides the same builders as an object, with `routes.delete` for DELETE. On a router, `router.on(method, path, options?, handler)` registers a route for a dynamic `HttpMethod` with the same validation. `aliases` registers extra paths for the same handler (optionally `{ path, deprecated }` per alias), refused on collision (`FCT_E046`) and marked with `alias: true` in `router.list()`.
 
 ```ts
-import { createRouter, defineController, get, post } from '@factoria/http'
+import { createRouter, defineController, get, post } from '@factoria-js/http'
 
 const users = defineController('users', {
   prefix: '/users',
@@ -69,8 +69,8 @@ router.on('OPTIONS', '/users', () => ({ allow: ['GET', 'POST'] }))
 `withQuery(path, query)` appends a query string to a path, such as the result of `route()`. `undefined` and `null` values are skipped, arrays repeat the key once per item, booleans become `true` or `false`, and an existing `?` or a `#fragment` is kept. It returns `path` unchanged when nothing is added. `pageHref(ctx, patch)` builds a link to the current page from `ctx.url`: a patched key replaces all its values, `null` or `undefined` removes the key, and the result has no origin.
 
 ```ts
-import { pageHref, withQuery } from '@factoria/http'
-import type { HttpContext } from '@factoria/core'
+import { pageHref, withQuery } from '@factoria-js/http'
+import type { HttpContext } from '@factoria-js/core'
 
 export function pageLinks(ctx: HttpContext): { next: string; first: string } {
   const page = Number(ctx.query.page ?? 1)
@@ -88,7 +88,7 @@ export const users = withQuery('/users', { sort: 'name', active: true, tag: ['a'
 `defineController(name, { prefix, use, routes })` groups named route definitions. By default, route names are `<controller>.<key>`; a route `name` option overrides that. `defineRoutes(register)` creates a route file, commonly exported as a default value and loaded through `ServerConfig.routes`.
 
 ```ts
-import { defineRoutes } from '@factoria/http'
+import { defineRoutes } from '@factoria-js/http'
 
 export default defineRoutes((router) => {
   router.get('/health', () => ({ status: 'ok' }))
@@ -102,7 +102,7 @@ A router can also register inline routes or nest `group({ prefix, use, plugins, 
 Middleware has the shape `(ctx, next) => Response | Promise<Response>`. It may return early or call `next()` and modify the response. Execution order is global, group, controller, then route; after `next()` resolves, unwinding occurs in reverse order. A middleware can store request-local scratch data on `ctx.state`.
 
 ```ts
-import type { Middleware } from '@factoria/http'
+import type { Middleware } from '@factoria-js/http'
 
 const requireAuth: Middleware = (ctx, next) => {
   if (!ctx.headers.has('authorization')) {
@@ -119,8 +119,8 @@ Set `params`, `query`, or `body` schemas in route options. Factoria validator sc
 Validation failure returns `422` with `application/problem+json`, code `FCT_E042`, and pointers such as `#/body/email`. Param, query, and body issues are collected together. The parsed schema output is the type received by the handler.
 
 ```ts
-import { schema } from '@factoria/validator'
-import { createRouter, post } from '@factoria/http'
+import { schema } from '@factoria-js/validator'
+import { createRouter, post } from '@factoria-js/http'
 
 const createUser = schema.object({
   email: schema.string().email(),
@@ -135,8 +135,8 @@ router.post('/users', { body: createUser }, ({ body }) => ({ email: body.email }
 Set `response` in route options to validate handler data before sending. By default the validator’s object schema strips keys not present in the schema. Invalid output returns `500` (`FCT_E050`) and does not expose the invalid data. An explicit `Response` returned by a handler is sent as-is.
 
 ```ts
-import { schema } from '@factoria/validator'
-import { createRouter, get } from '@factoria/http'
+import { schema } from '@factoria-js/validator'
+import { createRouter, get } from '@factoria-js/http'
 
 const publicUser = schema.object({ id: schema.number(), name: schema.string() })
 const router = createRouter()
@@ -162,8 +162,8 @@ When `app.debug` is on (by default only in the `local` environment, which `fct s
 `errorFormat` in the `ServerConfig` (the `http()` options) runs for every error answer, after the 5xx is logged and before the development error page. Return a `Response` to send it as is, `ProblemDetails` to send that body as Problem Details (FCT_E041 keeps its `allow` header), or `undefined` to keep the default. A formatter that throws is logged with `errorFormat threw` and the default body is used. A deprecated route keeps its `Deprecation`, `Sunset` and `Link` headers on the formatted answer.
 
 ```ts
-import { http } from '@factoria/http'
-import type { ServerConfig } from '@factoria/http'
+import { http } from '@factoria-js/http'
+import type { ServerConfig } from '@factoria-js/http'
 
 const config: ServerConfig = {
   errorFormat: (problem, error, ctx) => {
@@ -178,7 +178,7 @@ const config: ServerConfig = {
 export const plugin = http(config)
 ```
 
-For the Ignition UI instead of this page, add [`@factoria/ignition`](../ignition/README.md). An `http:response` filter can replace the page with any other one; `parseStack` and `prefersHtml` (below) are exported for that.
+For the Ignition UI instead of this page, add [`@factoria-js/ignition`](../ignition/README.md). An `http:response` filter can replace the page with any other one; `parseStack` and `prefersHtml` (below) are exported for that.
 
 ## 9. Security defaults
 
@@ -201,7 +201,7 @@ Responses are compressed by default according to `Accept-Encoding`, preferring z
 A response is sent uncompressed when it is HEAD, 1xx, 204, or 304; already has `Content-Encoding`; has `Cache-Control: no-transform`; is `text/event-stream` (SSE); is already-compressed media (images other than SVG, video, audio, WOFF fonts, ZIP, gzip, zstd, 7z, RAR, PDF, or `application/octet-stream`); or has a known `Content-Length` under the threshold.
 
 ```ts
-import type { ServerConfig } from '@factoria/http'
+import type { ServerConfig } from '@factoria-js/http'
 
 export const server: ServerConfig = {
   compression: { encodings: ['br', 'gzip'], threshold: 2048 }, // or `false` to turn it off
@@ -216,7 +216,7 @@ The helper throws rather than returning a 404 `Response`, so the kernel answers 
 
 <!-- no-test -->
 ```ts
-import { staticFile } from '@factoria/http'
+import { staticFile } from '@factoria-js/http'
 
 router.get('/assets/*path', (ctx) =>
   staticFile('public', ctx.params.path, {
@@ -232,7 +232,7 @@ router.get('/assets/*path', (ctx) =>
 
 <!-- no-test -->
 ```ts
-import { ssePoll } from '@factoria/http'
+import { ssePoll } from '@factoria-js/http'
 
 router.get('/jobs/:id/events', (ctx) =>
   ssePoll(ctx, (lastEventId) => jobs.find(ctx.params.id, lastEventId), {
@@ -261,7 +261,7 @@ subscribe('tracing:factoria:http.request:asyncEnd', (message) => {
 `ctx.signal` is aborted when the client disconnects or when the request timeout expires (on timeout, `ctx.signal.reason` is a `FactoriaError` with code `FCT_E044`). Pass it to downstream work that accepts an `AbortSignal` so that work can stop with the request. The 503 is sent without waiting for the handler, but the framework cannot stop JavaScript that is already running: handlers must pass `ctx.signal` to their own I/O (fetch, database queries, timers) to stop work after a timeout.
 
 ```ts
-import { createRouter, get } from '@factoria/http'
+import { createRouter, get } from '@factoria-js/http'
 
 const router = createRouter()
 router.get('/slow', async ({ signal }) => {
@@ -287,12 +287,12 @@ HTTP hooks are added to the core hook registry by this package. Hook listeners r
 
 `requestLog()` and `serverErrorLog()` are opt-in plugins. Neither changes the response, and neither throws.
 
-- `requestLog({ skipPaths })` writes one `Request handled` info line per request: `requestId`, `method`, `path`, `route` (the pattern, when matched), `status` and `ms`. The query string, headers and body are never logged. `skipPaths` defaults to the `@factoria/health` liveness and readiness paths (`/health/live`, `/health/ready`), so load-balancer probes do not flood the log.
+- `requestLog({ skipPaths })` writes one `Request handled` info line per request: `requestId`, `method`, `path`, `route` (the pattern, when matched), `status` and `ms`. The query string, headers and body are never logged. `skipPaths` defaults to the `@factoria-js/health` liveness and readiness paths (`/health/live`, `/health/ready`), so load-balancer probes do not flood the log.
 - `serverErrorLog()` writes `Request returned a server error` (error level) for a 5xx a handler returned. It adds the `error`, `message` or `detail` string from a JSON body. Thrown errors are skipped: the kernel already logs them as `Request failed`.
 
 ```ts
-import { createApp } from '@factoria/core'
-import { http, requestLog, serverErrorLog } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { http, requestLog, serverErrorLog } from '@factoria-js/http'
 
 export const app = createApp({
   name: 'billing',
@@ -305,8 +305,8 @@ export const app = createApp({
 Register a plugin with `{ plugin, scope: 'routes' }`, then enable it on a router group with `plugins`. Hooks owned by the plugin run only for routes inside enabled groups. Plugins are global by default.
 
 ```ts
-import { definePlugin } from '@factoria/core'
-import { createRouter } from '@factoria/http'
+import { definePlugin } from '@factoria-js/core'
+import { createRouter } from '@factoria-js/http'
 
 const audit = definePlugin({ name: '@acme/audit' })
 const router = createRouter()
@@ -321,11 +321,11 @@ router.group({ prefix: '/admin', plugins: [audit] }, (admin) => {
 
 ## 14. Driver conformance suite
 
-`@factoria/http/conformance` is a `node:test` suite that every `HttpDriver` must pass. It starts a real server with the driver and sends requests over real sockets. The suite covers 29 cases in 10 areas: routing, middleware order, validation, Problem Details errors, security headers, streaming without buffering, WebSocket upgrade, timeouts, cancellation, and compression. The built-in `node` driver, `@factoria/fastify` and `@factoria/hono` pass every case **(tested)**.
+`@factoria-js/http/conformance` is a `node:test` suite that every `HttpDriver` must pass. It starts a real server with the driver and sends requests over real sockets. The suite covers 29 cases in 10 areas: routing, middleware order, validation, Problem Details errors, security headers, streaming without buffering, WebSocket upgrade, timeouts, cancellation, and compression. The built-in `node` driver, `@factoria-js/fastify` and `@factoria-js/hono` pass every case **(tested)**.
 
 ```ts
-import { node } from '@factoria/http'
-import { runHttpConformance } from '@factoria/http/conformance'
+import { node } from '@factoria-js/http'
+import { runHttpConformance } from '@factoria-js/http/conformance'
 
 runHttpConformance({
   driver: () => node(),
@@ -334,15 +334,15 @@ runHttpConformance({
 })
 ```
 
-Run the file with `node --test`. `conformanceCases()` returns the case list without running it. The suite needs `@factoria/testing` installed (an optional peer); the main `@factoria/http` entry never loads it.
+Run the file with `node --test`. `conformanceCases()` returns the case list without running it. The suite needs `@factoria-js/testing` installed (an optional peer); the main `@factoria-js/http` entry never loads it.
 
 ## 15. SSE, WebSocket, deprecation and idempotency
 
 `sse(ctx, source)` streams `text/event-stream`: the source gets the client's `Last-Event-ID` to resume, and a keep-alive `: ping` line goes out every 15 s. `websockets({ routes: [ws(path, options, handlers)] })` serves RFC 6455 WebSockets on the same port with no dependencies. An `Origin` allow-list (403) and `auth` (401) run before the handshake. Messages can be schema-validated, size- and rate-limited. Every socket gets close code 1001 on shutdown. The server passes the Autobahn TestSuite: 301 cases, 0 failed, with permessage-deflate (12.*, 13.*) excluded because it is not implemented **(tested)**.
 
 ```ts
-import { createApp } from '@factoria/core'
-import { http, sse, websockets, ws } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { http, sse, websockets, ws } from '@factoria-js/http'
 
 export const app = createApp({
   name: 'live',
@@ -363,12 +363,12 @@ export const events = (ctx: Parameters<typeof sse>[0]) =>
 Route options cover API lifecycle and metadata:
 
 - `deprecated: { at, sunset?, link? }` adds `Deprecation` (RFC 9745), `Sunset` (RFC 8594) and `Link: rel="deprecation"` to every response of the route, including error answers (4xx and 5xx), so clients see the notice even when the route fails.
-- `idempotent: true` (**experimental**) replays the stored response for a repeated `Idempotency-Key`. It returns 409 while the first request still runs, and 422 when the same key arrives with another body. A 5xx is not stored. It needs a `store`, or the `cache` binding from `@factoria/cache`. Pass `key: (ctx) => ...` to read the key from elsewhere (such as a form field). Outside HTTP handlers, `idempotency(store).run(key, fingerprint, work)` reuses the same claim, replay, and conflict rules.
+- `idempotent: true` (**experimental**) replays the stored response for a repeated `Idempotency-Key`. It returns 409 while the first request still runs, and 422 when the same key arrives with another body. A 5xx is not stored. It needs a `store`, or the `cache` binding from `@factoria-js/cache`. Pass `key: (ctx) => ...` to read the key from elsewhere (such as a form field). Outside HTTP handlers, `idempotency(store).run(key, fingerprint, work)` reuses the same claim, replay, and conflict rules.
 - `meta: { … }` attaches free-form data to the route. The kernel freezes a copy at boot, and middleware reads it as `ctx.route.meta`. A route without `meta` has no `ctx.route.meta`. An array or non-object is refused at boot with `FCT_E045`.
 
 ```ts
-import type { Middleware } from '@factoria/http'
-import { createRouter, get } from '@factoria/http'
+import type { Middleware } from '@factoria-js/http'
+import { createRouter, get } from '@factoria-js/http'
 
 const audit: Middleware = (ctx, next) => {
   ctx.state.audit = ctx.route?.meta?.area // "billing" for the route below
@@ -383,8 +383,8 @@ Groups accept `timeout`, `bodyLimit`, `deprecated`, and `errorFormat`. Every rou
 `validateInput(schema, value, part)` validates a value the handler read itself, such as one multipart field, with the same 422 `FCT_E042` problem as route validation. `part` is `'params'`, `'query'` or `'body'` and sets the pointer prefix of each issue (for example `#/body/title`).
 
 ```ts
-import { schema } from '@factoria/validator'
-import { createRouter, parseMultipart, post, validateInput } from '@factoria/http'
+import { schema } from '@factoria-js/validator'
+import { createRouter, parseMultipart, post, validateInput } from '@factoria-js/http'
 
 const title = schema.string().min(1).max(120)
 const router = createRouter()
@@ -397,7 +397,7 @@ router.post('/posts', { bodyLimit: 2 * 1024 * 1024 }, async (ctx) => {
 })
 ```
 
-`describeRoutes(router)` returns each route with its schemas, for tools such as `@factoria/openapi`.
+`describeRoutes(router)` returns each route with its schemas, for tools such as `@factoria-js/openapi`.
 
 ### Streaming multipart uploads
 
@@ -409,7 +409,7 @@ import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web'
-import { createRouter, parseMultipart } from '@factoria/http'
+import { createRouter, parseMultipart } from '@factoria-js/http'
 
 const router = createRouter()
 router.post('/imports', { bodyLimit: 512 * 1024 * 1024 }, async (ctx) => {
@@ -436,11 +436,11 @@ router.post('/imports', { bodyLimit: 512 * 1024 * 1024 }, async (ctx) => {
 - Every exceeded limit except `maxFileSize`, a malformed or missing boundary (quoted or unquoted `boundary=` both work), an oversized header block, a part without `Content-Disposition`, repeated or folded part headers and a body that ends before the closing boundary are `FCT_E124` (400). A file over `maxFileSize` is `FCT_E043` (413), with `field` and `maxFileSize` in its meta. The route's `bodyLimit` still applies to the whole body (`FCT_E043`, 413), so raise it for upload routes.
 - A file stream you do not read is drained (read and discarded, limits still enforced) when the loop asks for the next part; reading it afterwards errors. Breaking out of the loop cancels the rest of the body.
 - `filename` is for **display only**: it is reduced to its base name, with path separators, control characters and bidirectional-override characters removed (`displayFilename()` does the same to any string). It is still client-controlled, so never use it as a path or storage key. `filename*=` (RFC 5987, UTF-8 or ISO-8859-1) takes precedence over `filename`.
-- `type` is the client's claim. Sniff the first bytes before trusting it; `storeUploads()` in `@factoria/storage` does that for you.
+- `type` is the client's claim. Sniff the first bytes before trusting it; `storeUploads()` in `@factoria-js/storage` does that for you.
 
 ## 16. Reference
 
-Value exports from `@factoria/http`:
+Value exports from `@factoria-js/http`:
 
 | Export | Purpose |
 |---|---|

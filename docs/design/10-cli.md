@@ -6,9 +6,9 @@
 | `fct hooks:install [--force]` | Write and configure the repository's `.githooks/pre-commit` hook |
 | `fct serve [--watch]` | Dev server; `--watch` restarts on file changes |
 | `fct add <name>` | Install and configure an integration from its recipe (built in: `http`, `validator`, `testing`) |
-| `fct make:controller\|middleware\|command\|provider\|plugin\|test`; `make:model\|migration` (from `@factoria/orm`) | Generators |
-| `fct make:auth` | Password sign-in and reset forms, routes and a users migration (from `@factoria/auth`) |
-| `fct migrate`, `migrate:rollback`, `migrate:status`, `db:seed`, `db:wipe`, `db:import-laravel` | Database (from `@factoria/database`) |
+| `fct make:controller\|middleware\|command\|provider\|plugin\|test`; `make:model\|migration` (from `@factoria-js/orm`) | Generators |
+| `fct make:auth` | Password sign-in and reset forms, routes and a users migration (from `@factoria-js/auth`) |
+| `fct migrate`, `migrate:rollback`, `migrate:status`, `db:seed`, `db:wipe`, `db:import-laravel` | Database (from `@factoria-js/database`) |
 | `fct route:list`, `route:types`, `config:show`, `env:check`, `plugin:list`, `about`, `model:show` | Inspection |
 | `fct check [--deploy]` | System checks (see [§14.3](14-lessons-from-other-frameworks.md#143-operations)) |
 | `fct explain <code>` | Explain an `FCT_E*` or `FCT_DEP*` code |
@@ -25,4 +25,4 @@
 | `fct upgrade --to <version>` | Run upgrade codemods shipped by each package |
 | `fct mcp` | Read-only MCP server for AI coding agents |
 
-Commands marked "from `@factoria/…`" appear once that package's plugin is registered. Custom commands use `defineCommand('report:daily', { … })` and can be exposed by packages. Every command takes `--json` for machine-readable output. When the CLI detects it is run by an AI agent (`CLAUDECODE`, `CURSOR_AGENT`, `CODEX_SANDBOX`, `GEMINI_CLI`, … set), output is condensed: no color, no spinners, tables as `key=value` lines (AdonisJS v7 pattern).
+Commands marked "from `@factoria-js/…`" appear once that package's plugin is registered. Custom commands use `defineCommand('report:daily', { … })` and can be exposed by packages. Every command takes `--json` for machine-readable output. When the CLI detects it is run by an AI agent (`CLAUDECODE`, `CURSOR_AGENT`, `CODEX_SANDBOX`, `GEMINI_CLI`, … set), output is condensed: no color, no spinners, tables as `key=value` lines (AdonisJS v7 pattern).

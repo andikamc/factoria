@@ -2,7 +2,7 @@
 
 - **Status:** Accepted (2026-11-25, approved by the maintainer when the work was requested)
 - **Date:** 2026-11-25
-- **Amends:** the locked contracts of `@factoria/database`, `@factoria/spreadsheet`, `@factoria/reports`, `@factoria/storage`, `@factoria/auth` and `@factoria/console` ([ADR 0006](0006-monorepo-tooling-and-locked-contracts.md)).
+- **Amends:** the locked contracts of `@factoria-js/database`, `@factoria-js/spreadsheet`, `@factoria-js/reports`, `@factoria-js/storage`, `@factoria-js/auth` and `@factoria-js/console` ([ADR 0006](0006-monorepo-tooling-and-locked-contracts.md)).
 
 ## Context
 
@@ -10,12 +10,12 @@ Apps asked for two things: JSON columns returned as objects, and Excel print set
 
 ## Decision
 
-1. **`@factoria/database`.** A connection option `json: 'text' | 'object'`, default `'text'` (unchanged). With `'object'`, JSON columns come back parsed; invalid JSON stays text. `DbValue` is not widened. `rowOf(row).json(key)` reads either form.
-2. **`@factoria/spreadsheet`.** `WorksheetOptions.print` sets orientation, paper size, fit to width and height, margins, the header row to repeat, grid lines and centring. The writer emits them in the order Excel requires. Without `print`, the output is unchanged. `zipFromUrls()` and `zipEntryName()` are added.
-3. **`@factoria/reports`.** `defineExport({ sheets })` writes several sheets, each with its own columns and queries, through the optional `ExportSink.sheet()`. A writer without `sheet()` refuses sheets at definition time. Single-sheet exports are unchanged. `ExportRun.errorCode` is read from the run's meta when `reportsStageMigration` has run.
-4. **`@factoria/storage`.** A `@factoria/storage/registry` subpath with `fileRegistryMigration()` and `defineFileRegistry()`. `@factoria/database` is an optional peer, used only by that subpath.
-5. **`@factoria/auth`.** A `lazyGuard` whose factory builds a guard of another kind fails with `FCT_E024` (500), not `FCT_E093` (401).
-6. **`@factoria/console`.** `fct new` writes `bin/worker.ts` and `.github/workflows/release.yml`. The release workflow validates the tag, passes it through `env`, and reads credentials from secrets via stdin. In the web kit it also writes `public/app.js` with `data-confirm` and `data-stream`.
+1. **`@factoria-js/database`.** A connection option `json: 'text' | 'object'`, default `'text'` (unchanged). With `'object'`, JSON columns come back parsed; invalid JSON stays text. `DbValue` is not widened. `rowOf(row).json(key)` reads either form.
+2. **`@factoria-js/spreadsheet`.** `WorksheetOptions.print` sets orientation, paper size, fit to width and height, margins, the header row to repeat, grid lines and centring. The writer emits them in the order Excel requires. Without `print`, the output is unchanged. `zipFromUrls()` and `zipEntryName()` are added.
+3. **`@factoria-js/reports`.** `defineExport({ sheets })` writes several sheets, each with its own columns and queries, through the optional `ExportSink.sheet()`. A writer without `sheet()` refuses sheets at definition time. Single-sheet exports are unchanged. `ExportRun.errorCode` is read from the run's meta when `reportsStageMigration` has run.
+4. **`@factoria-js/storage`.** A `@factoria-js/storage/registry` subpath with `fileRegistryMigration()` and `defineFileRegistry()`. `@factoria-js/database` is an optional peer, used only by that subpath.
+5. **`@factoria-js/auth`.** A `lazyGuard` whose factory builds a guard of another kind fails with `FCT_E024` (500), not `FCT_E093` (401).
+6. **`@factoria-js/console`.** `fct new` writes `bin/worker.ts` and `.github/workflows/release.yml`. The release workflow validates the tag, passes it through `env`, and reads credentials from secrets via stdin. In the web kit it also writes `public/app.js` with `data-confirm` and `data-stream`.
 
 ## Consequences
 

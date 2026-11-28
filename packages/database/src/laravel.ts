@@ -345,7 +345,7 @@ export function importLaravelMigration(php: string): LaravelImportResult {
   const up = section('up')
   const down = section('down')
   const source = `// Imported from a Laravel migration by fct db:import-laravel. Review the TODO lines.
-import { defineMigration } from '@factoria/database'
+import { defineMigration } from '@factoria-js/database'
 
 export default defineMigration({
   up({ schema }) {

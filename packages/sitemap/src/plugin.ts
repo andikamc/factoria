@@ -1,6 +1,6 @@
-import { definePlugin } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { Router } from '@factoria/http'
+import { definePlugin } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { Router } from '@factoria-js/http'
 import type { SitemapOptions, SitemapSource } from './contracts.ts'
 import { splitSitemap } from './sitemap.ts'
 import { MAX_URLS, parseHttpUrl } from './xml.ts'
@@ -24,7 +24,7 @@ async function build(options: SitemapOptions, ctx: HttpContext, baseUrl: string)
 }
 
 const sitemapPlugin = definePlugin<SitemapOptions>({
-  name: '@factoria/sitemap',
+  name: '@factoria-js/sitemap',
   boot({ hooks, extend, config }) {
     const path = config.path ?? DEFAULT_PATH
     const url = parseHttpUrl('baseUrl', config.baseUrl)
@@ -55,7 +55,7 @@ const sitemapPlugin = definePlugin<SitemapOptions>({
 })
 
 /**
- * The `@factoria/sitemap` plugin: serves `/sitemap.xml` (or `path`) built from your `entries` function. When the URLs
+ * The `@factoria-js/sitemap` plugin: serves `/sitemap.xml` (or `path`) built from your `entries` function. When the URLs
  * exceed one file, the same path serves the index and `sitemap-<n>.xml` serves each part. No crawling: the data is yours.
  */
 export function sitemap(options: SitemapOptions) {

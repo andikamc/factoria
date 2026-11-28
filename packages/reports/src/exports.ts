@@ -18,12 +18,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
 import { Readable } from 'node:stream'
-import { EventEmitter, FactoriaError, StallWatchdog, currentActor, isFactoriaError } from '@factoria/core'
-import type { Logger } from '@factoria/core'
-import type { Database, DbValue, QueryBuilder, Row } from '@factoria/database'
-import type { Job, Queue } from '@factoria/queue'
-import { defineJob } from '@factoria/queue'
-import type { Disk } from '@factoria/storage'
+import { EventEmitter, FactoriaError, StallWatchdog, currentActor, isFactoriaError } from '@factoria-js/core'
+import type { Logger } from '@factoria-js/core'
+import type { Database, DbValue, QueryBuilder, Row } from '@factoria-js/database'
+import type { Job, Queue } from '@factoria-js/queue'
+import { defineJob } from '@factoria-js/queue'
+import type { Disk } from '@factoria-js/storage'
 import type { ExportColumn, ExportContext, ExportDefinition, ExportInput, ExportPart, ExportProgress, ExportRun, ExportSheetDefinition, ExportStatus, ExportWriter, ReportClient } from './contracts.ts'
 import { isUniqueViolation, parseWith, serialize } from './util.ts'
 import { csvWriter, getSplitConfig, ndjsonWriter } from './writers.ts'
@@ -210,9 +210,9 @@ function notFound(runId: string): FactoriaError {
   return new FactoriaError('FCT_E073', `Export run ${runId} was not found.`, { expose: true })
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface Events {
-    /** Progress of a tracked export (`@factoria/reports`): status changes and every `progressEvery` rows. */
+    /** Progress of a tracked export (`@factoria-js/reports`): status changes and every `progressEvery` rows. */
     'reports.export.progress': ExportProgress
   }
 }
@@ -1122,7 +1122,7 @@ function progressOf(run: ExportRun): ExportProgress {
 
 /**
  * An SSE source for the caller's run: forwards its progress events and ends after done/failed/expired. Use
- * with `sse(ctx, exportEvents(exports, runId, { user }))` from `@factoria/http`.
+ * with `sse(ctx, exportEvents(exports, runId, { user }))` from `@factoria-js/http`.
  *
  * - Owner-checked: another user's run is FCT_E073, like a missing one.
  * - The first event is the current state, so a client that connects late (or reconnects) sees where the run is.

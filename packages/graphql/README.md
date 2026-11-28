@@ -1,6 +1,6 @@
-# @factoria/graphql
+# @factoria-js/graphql
 
-A GraphQL endpoint for `@factoria/http` with limits that run **before** any resolver. One runtime dependency: `graphql` (graphql-js).
+A GraphQL endpoint for `@factoria-js/http` with limits that run **before** any resolver. One runtime dependency: `graphql` (graphql-js).
 
 | Protection | Option | Default | Error `extensions.code` |
 |---|---|---|---|
@@ -17,8 +17,8 @@ A refused query gets HTTP 400 with a standard GraphQL `errors` array, and its re
 
 <!-- no-test -->
 ```ts
-import { http } from '@factoria/http'
-import { graphql } from '@factoria/graphql'
+import { http } from '@factoria-js/http'
+import { graphql } from '@factoria-js/graphql'
 import { GraphQLInt, GraphQLList, GraphQLObjectType, GraphQLSchema, GraphQLString } from 'graphql'
 
 const Report = new GraphQLObjectType({ name: 'Report', fields: { title: { type: GraphQLString } } })
@@ -56,10 +56,10 @@ A field costs `costs['Type.field']`, else `defaultCost`. A list field multiplies
 
 ## Rate limits
 
-`rateLimits` counts one hit per request for each listed object type the query touches, per client (`ctx.clientIp`), in a fixed window. The counter is `rateLimitStore`, else the `'cache'` binding of `@factoria/cache` (shared across processes), else process memory.
+`rateLimits` counts one hit per request for each listed object type the query touches, per client (`ctx.clientIp`), in a fixed window. The counter is `rateLimitStore`, else the `'cache'` binding of `@factoria-js/cache` (shared across processes), else process memory.
 
 ```ts
-import { createMemoryCounter } from '@factoria/graphql'
+import { createMemoryCounter } from '@factoria-js/graphql'
 
 export const counter = createMemoryCounter()
 ```

@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/mail`: mailables, an SMTP transport on `node:net`/`node:tls`,
+ * Public API of `@factoria-js/mail`: mailables, an SMTP transport on `node:net`/`node:tls`,
  * a log transport and a fake with assertions.
  */
 export type * from './contracts.ts'

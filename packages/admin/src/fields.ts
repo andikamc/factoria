@@ -1,6 +1,6 @@
 import type { FieldErrors, FieldSpec, ResourceOptions } from './contracts.ts'
 import { fieldKindFor } from './html.ts'
-import type { ModelCtor } from '@factoria/orm'
+import type { ModelCtor } from '@factoria-js/orm'
 
 /** Builds the form fields from the model's columns, limited to `options.fields`. Unknown names are skipped. */
 export function buildFields(model: ModelCtor, options: ResourceOptions): FieldSpec[] {

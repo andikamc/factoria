@@ -4,7 +4,7 @@
  * Outputs are always fresh, prototype-less objects, so a parsed value can never inherit a
  * polluted prototype from its input.
  */
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import type {
   ArraySchema,
   DateOnlySchema,

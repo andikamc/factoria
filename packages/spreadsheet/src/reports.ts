@@ -1,5 +1,5 @@
 /**
- * Adapters for `@factoria/reports`, on their own subpath (`@factoria/spreadsheet/reports`) so an app that only
+ * Adapters for `@factoria-js/reports`, on their own subpath (`@factoria-js/spreadsheet/reports`) so an app that only
  * writes workbooks never loads `reports`.
  *
  * - `xlsxWriter()` is an `ExportWriter` with `open()`: `defineExport({ format: xlsxWriter() })` streams a
@@ -7,7 +7,7 @@
  * - A column can hold photo URLs: `columns: { photo: { picture: { loader } } }` writes them as picture cells.
  * - `xlsxRows(path)` is an `ImportSource`: a staged import reads an uploaded workbook row by row.
  */
-import type { ExportColumn, ExportSink, ExportWriter, ImportSource } from '@factoria/reports'
+import type { ExportColumn, ExportSink, ExportWriter, ImportSource } from '@factoria-js/reports'
 import { openWorkbook } from './read/workbook.ts'
 import type { ReadOptions, ReadValue } from './read/workbook.ts'
 import type { PictureBox, PictureLoader, PictureResult, PictureValue } from './write/picture-types.ts'
@@ -46,7 +46,7 @@ export interface XlsxWriterOptions extends Omit<WorkbookOptions, 'signal' | 'onP
 /** A streaming `.xlsx` writer for `defineExport({ format: xlsxWriter() })`. */
 /** The synchronous ExportWriter methods: never called, because `writeRows` uses `open()` when it exists. */
 const unsupported = (): never => {
-  throw new Error('xlsxWriter() writes through open(); a @factoria/reports version with ExportWriter.open calls it.')
+  throw new Error('xlsxWriter() writes through open(); a @factoria-js/reports version with ExportWriter.open calls it.')
 }
 
 export function xlsxWriter(options: XlsxWriterOptions = {}): ExportWriter {

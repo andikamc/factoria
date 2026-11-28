@@ -1,4 +1,4 @@
-# @factoria/lsp
+# @factoria-js/lsp
 
 ## 1.0.0
 

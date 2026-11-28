@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { Recipe } from '../contracts.ts'
 
 /** Identifier characters allowed in imported binding names. */

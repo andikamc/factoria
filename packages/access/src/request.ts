@@ -1,5 +1,5 @@
-import type { ApiTokenInfo, AuthUser } from '@factoria/auth'
-import type { HttpContext } from '@factoria/core'
+import type { ApiTokenInfo, AuthUser } from '@factoria-js/auth'
+import type { HttpContext } from '@factoria-js/core'
 import type { AccessGrants, AccessService } from './contracts.ts'
 
 const GRANTS_KEY = 'factoria.access.grants'

@@ -42,7 +42,7 @@ const current = manifestOf(root, 'core').version
 test('every public package is in the one fixed group, and they all share one version', () => {
   const config = JSON.parse(readFileSync(join(root, '.changeset', 'config.json'), 'utf8')) as { fixed?: string[][]; linked?: unknown[] }
   assert.equal(config.fixed?.length, 1, 'exactly one fixed group')
-  assert.deepEqual([...(config.fixed?.[0] ?? [])].toSorted(), ['@factoria/*'])
+  assert.deepEqual([...(config.fixed?.[0] ?? [])].toSorted(), ['@factoria-js/*'])
   assert.deepEqual(config.linked ?? [], [])
   const versions = new Set(packages.map((name) => manifestOf(root, name).version))
   assert.deepEqual([...versions], [current], 'one version across packages/*')
@@ -50,12 +50,12 @@ test('every public package is in the one fixed group, and they all share one ver
 
 test('a minor change in one package moves every package to the same new minor', async () => {
   const [major, minor] = current.split('.').map(Number) as [number, number]
-  const moved = await release("---\n'@factoria/core': minor\n---\n\nA change in core only.\n")
+  const moved = await release("---\n'@factoria-js/core': minor\n---\n\nA change in core only.\n")
   for (const name of publicPackages) assert.equal(moved.get(name), `${major}.${minor + 1}.0`, name)
 })
 
 test('a patch in another package moves every package to the same new patch', async () => {
   const [major, minor, patch] = current.split('.').map(Number) as [number, number, number]
-  const moved = await release("---\n'@factoria/view': patch\n---\n\nA fix in view.\n")
+  const moved = await release("---\n'@factoria-js/view': patch\n---\n\nA fix in view.\n")
   for (const name of publicPackages) assert.equal(moved.get(name), `${major}.${minor}.${patch + 1}`, name)
 })

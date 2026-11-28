@@ -3,7 +3,7 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { createDatabaseManager, createOutageGuard, defineDatabaseConfig, isConnectionError, mysql, sqlite } from '../src/index.ts'
 
 const dirs: string[] = []

@@ -5,16 +5,16 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
 import { setFlagsFromString } from 'node:v8'
 import { runInNewContext } from 'node:vm'
-import { EventEmitter, isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager, Row } from '@factoria/database'
-import { createQueue, createQueueTables, databaseQueueDriver } from '@factoria/queue'
-import { local } from '@factoria/storage'
-import type { LocalDisk } from '@factoria/storage'
+import { EventEmitter, isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, Row } from '@factoria-js/database'
+import { createQueue, createQueueTables, databaseQueueDriver } from '@factoria-js/queue'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk } from '@factoria-js/storage'
 import { createExports, csvField, csvWriter, defineExport, exportEvents } from '../src/index.ts'
 import type { ExportColumn, ExportProgress, ExportWriter } from '../src/index.ts'
 import { resetSchema, seed } from './fixtures.ts'
-import { schema } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
 
 const noParams = schema.object({})
 
@@ -27,7 +27,7 @@ const ordersExport = defineExport<{ readonly status: string }>({
   query: ({ status }, ctx) => ctx.db.from('orders').where('status', status).orderBy('id'),
 })
 
-describe('@factoria/reports exports [sqlite]', () => {
+describe('@factoria-js/reports exports [sqlite]', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk

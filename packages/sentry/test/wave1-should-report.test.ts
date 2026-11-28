@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { shouldReportError } from '../src/index.ts'
 
-/** Shaped like the `ValidationError` of @factoria/validator; sentry has no validator dependency. */
+/** Shaped like the `ValidationError` of @factoria-js/validator; sentry has no validator dependency. */
 class FakeValidationError extends Error {
   readonly issues: readonly { readonly message: string; readonly path: readonly PropertyKey[] }[]
   constructor() {

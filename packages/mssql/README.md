@@ -1,11 +1,11 @@
-# @factoria/mssql
+# @factoria-js/mssql
 
-SQL Server driver for `@factoria/database`. It talks TDS through `mssql` (over `tedious`, pure JavaScript), which is imported on first connect, so an app that never uses SQL Server never loads it.
+SQL Server driver for `@factoria-js/database`. It talks TDS through `mssql` (over `tedious`, pure JavaScript), which is imported on first connect, so an app that never uses SQL Server never loads it.
 
 <!-- no-test -->
 ```ts
-import { createDatabaseManager, defineDatabaseConfig } from '@factoria/database'
-import { mssql } from '@factoria/mssql'
+import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
+import { mssql } from '@factoria-js/mssql'
 
 const db = createDatabaseManager(
   defineDatabaseConfig({

@@ -4,9 +4,9 @@ import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promise
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { isFactoriaError } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { checksumFile, filesystem, local, slugFilename, spoolUploads } from '../src/index.ts'
 import type { SpooledUploads, SpoolUploadOptions } from '../src/index.ts'
 

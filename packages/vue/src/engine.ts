@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { ViewEngine, ViewHelpers } from '@factoria/view'
+import { FactoriaError } from '@factoria-js/core'
+import type { ViewEngine, ViewHelpers } from '@factoria-js/view'
 import { createSSRApp } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import type { VueEngineOptions, VuePageState } from './contracts.ts'
@@ -37,7 +37,7 @@ export function createVueEngine(options: VueEngineOptions, helpers: ViewHelpers 
       const state: VuePageState = { component: name, props }
       let entry = ''
       if (options.entry !== undefined) {
-        if (helpers.vite === undefined) throw new FactoriaError('FCT_E109', 'vue: "entry" needs @factoria/vite to be installed.')
+        if (helpers.vite === undefined) throw new FactoriaError('FCT_E109', 'vue: "entry" needs @factoria-js/vite to be installed.')
         entry = await helpers.vite([options.entry])
       }
       return [

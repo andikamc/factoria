@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
-import { FactoriaError, currentContext, setActor } from '@factoria/core'
-import type { HookEmitter, HttpContext } from '@factoria/core'
-import { sessionOf } from '@factoria/session'
+import { FactoriaError, currentContext, setActor } from '@factoria-js/core'
+import type { HookEmitter, HttpContext } from '@factoria-js/core'
+import { sessionOf } from '@factoria-js/session'
 import type { AuthUser, GuardDependencies, ImpersonatingSessionGuard, ImpersonationEvent, SessionGuardOptions } from './contracts.ts'
 import { AUTH_KEY, authOf } from './errors.ts'
 

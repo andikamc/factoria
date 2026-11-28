@@ -1,14 +1,14 @@
-# @factoria/notifications
+# @factoria-js/notifications
 
 One notification, several channels: mail and a database inbox are built in, and `extend` adds more.
 
 ## Define and send
 
 ```ts
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { mail, smtp } from '@factoria/mail'
-import { defineNotification, notifications } from '@factoria/notifications'
-import type { Notifiable } from '@factoria/notifications'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { mail, smtp } from '@factoria-js/mail'
+import { defineNotification, notifications } from '@factoria-js/notifications'
+import type { Notifiable } from '@factoria-js/notifications'
 
 interface User extends Notifiable {
   readonly name: string
@@ -33,7 +33,7 @@ export const plugins = [
 ## Inbox
 
 ```ts
-import type { Notifications } from '@factoria/notifications'
+import type { Notifications } from '@factoria-js/notifications'
 
 export async function readInbox(service: Notifications, user: { id: number }): Promise<number> {
   const unread = await service.unread(user)
@@ -46,7 +46,7 @@ export async function readInbox(service: Notifications, user: { id: number }): P
 
 ## Queue a notification
 
-Set `queue: true` and install `queue()` from `@factoria/queue`: `notify` then dispatches one job and returns; a worker (`fct queue:work`) delivers it on every channel. List the notification in `notifications({ notifications: [...] })` so a worker can resolve it by `type`.
+Set `queue: true` and install `queue()` from `@factoria-js/queue`: `notify` then dispatches one job and returns; a worker (`fct queue:work`) delivers it on every channel. List the notification in `notifications({ notifications: [...] })` so a worker can resolve it by `type`.
 
 ## More channels
 

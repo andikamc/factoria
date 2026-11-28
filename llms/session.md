@@ -1,4 +1,4 @@
-# @factoria/session
+# @factoria-js/session
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/session`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/session
+# @factoria-js/session
 
 Server-side sessions for Factoria. The browser holds an opaque id in a cookie; the data lives in a store (the database by default).
 
@@ -20,9 +20,9 @@ Server-side sessions for Factoria. The browser holds an opaque id in a cookie; t
 <!-- no-test -->
 ```ts
 // factoria.config.ts
-import { database } from '@factoria/database'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
+import { database } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
 import dbConfig from './config/database.ts'
 
 export default {
@@ -52,9 +52,9 @@ The database store keeps `factoria_sessions(id, data, expires_at)` and creates i
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
+import { createTestApp } from '@factoria-js/testing'
 
 test('a counter that survives requests, and a login that changes the id', async () => {
   await using app = await createTestApp({
@@ -108,13 +108,13 @@ test('a counter that survives requests, and a login that changes the id', async 
 
 ### Sharing flash with views and flashing old input
 
-Pass `shareFlash: ['notice', 'errors']` to `session()` (or use the `shareFlash(['notice', 'errors'])` middleware on specific routes) to copy those flash keys into `ctx.view.share()` on the next request when `@factoria/view` is installed.
+Pass `shareFlash: ['notice', 'errors']` to `session()` (or use the `shareFlash(['notice', 'errors'])` middleware on specific routes) to copy those flash keys into `ctx.view.share()` on the next request when `@factoria-js/view` is installed.
 
 Use `s.flashInput(body)` (or `flashInput(s, body)`) before redirecting back after a validation failure, and `s.old('email')` (or `old(s, 'email')`) when rendering the form. Keys matching sensitive fragments (`password`, `passwd`, `passphrase`, `secret`, `token`, `authorization`, `cookie`, `apikey`, `privatekey`, `credential`, `appkey`, `sessionid`, normalized without `-`/`_`) and any fields in `options.except` are never flashed.
 
 ```ts
-import { flashInput, old, session } from '@factoria/session'
-import type { Session } from '@factoria/session'
+import { flashInput, old, session } from '@factoria-js/session'
+import type { Session } from '@factoria-js/session'
 
 export const plugin = session({ store: 'memory', shareFlash: ['notice', 'errors'] })
 
@@ -126,7 +126,7 @@ export function handleInvalid(s: Session, body: Record<string, unknown>) {
 
 ## 4. Device-session limits
 
-Opt in with `session({ deviceLimit: { limits: { web: 2, mobile: 1 } } })` to allow at most N signed-in sessions per user and device kind. `@factoria/auth`'s `sessionGuard().login()` claims the slot, so most apps add no code.
+Opt in with `session({ deviceLimit: { limits: { web: 2, mobile: 1 } } })` to allow at most N signed-in sessions per user and device kind. `@factoria-js/auth`'s `sessionGuard().login()` claims the slot, so most apps add no code.
 
 | Option | Default | Meaning |
 |---|---|---|
@@ -143,15 +143,15 @@ Opt in with `session({ deviceLimit: { limits: { web: 2, mobile: 1 } } })` to all
 - Signing out frees the slot at once. Signing in again on the same browser keeps its slot.
 - The store keeps one record per user, under `devices:<hash of the user id>`. Each slot holds a SHA-256 of the session id (never the id), the kind and two timestamps.
 - The claim is atomic: the admission decision runs inside `SessionStore.update`, which is one synchronous step in the memory store and a compare-and-set (re-merged on a lost race) in the database store. Devices signing in at the same moment never exceed the limit (tested with concurrent sign-ins on both stores). A custom store without `update` gets the same logic without that guarantee.
-- An impersonating admin (see `@factoria/auth`) never takes a slot.
+- An impersonating admin (see `@factoria-js/auth`) never takes a slot.
 
 <!-- file: devices.test.ts -->
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
+import { createTestApp } from '@factoria-js/testing'
 
 test('one web session per user: the second sign-in gets 409', async () => {
   await using app = await createTestApp({
@@ -184,7 +184,7 @@ test('one web session per user: the second sign-in gets 409', async () => {
 `packages/session/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/session`. */
+/** Public API of `@factoria-js/session`. */
 export type * from './contracts.ts'
 export { OLD_INPUT_KEY, SENSITIVE_INPUT_FRAGMENTS, flashInput, old } from './input.ts'
 export { createSessionMiddleware, newSessionId, sessionOf, shareFlash } from './middleware.ts'

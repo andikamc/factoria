@@ -1,13 +1,13 @@
-# @factoria/tenancy
+# @factoria-js/tenancy
 
 Multi-tenancy that fails closed: code that needs a tenant and has none throws `FCT_E114` (404); a write that names another tenant throws `FCT_E115` (403).
 
 ## Resolve the tenant per request
 
 ```ts
-import { createApp } from '@factoria/core'
-import { http } from '@factoria/http'
-import { header, path, subdomain, tenancy } from '@factoria/tenancy'
+import { createApp } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { header, path, subdomain, tenancy } from '@factoria-js/tenancy'
 
 const tenants = new Map([['acme', { id: 'acme' }]])
 

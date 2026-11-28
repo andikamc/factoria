@@ -8,10 +8,10 @@ import { connect } from 'node:net'
 import type { Socket } from 'node:net'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from 'node:zlib'
-import { definePlugin } from '@factoria/core'
-import type { HttpContext, StandardSchemaV1 } from '@factoria/core'
-import { createTestApp, createTestClient } from '@factoria/testing'
-import type { TestApp, TestClient } from '@factoria/testing'
+import { definePlugin } from '@factoria-js/core'
+import type { HttpContext, StandardSchemaV1 } from '@factoria-js/core'
+import { createTestApp, createTestClient } from '@factoria-js/testing'
+import type { TestApp, TestClient } from '@factoria-js/testing'
 import type { HttpDriver, Middleware, Router } from '../contracts.ts'
 import { createHttpServer } from '../plugin.ts'
 import type { HttpServer } from '../plugin.ts'
@@ -59,7 +59,7 @@ export const freshStream = (): Probes['stream'] => ({ gate: deferred(), lastProd
 export const freshHang = (): Probes['hang'] => ({ started: deferred(), aborted: deferred() })
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Standard Schemas written by hand, so the published suite does not depend on @factoria/validator.
+// Standard Schemas written by hand, so the published suite does not depend on @factoria-js/validator.
 // ─────────────────────────────────────────────────────────────────────────────
 
 function schemaOf<Output>(validate: (value: unknown) => StandardSchemaV1.Result<Output>): StandardSchemaV1<unknown, Output> {
@@ -213,7 +213,7 @@ export async function startFixture(driver: HttpDriver): Promise<Fixture> {
 
   // A WebSocket upgrade is answered 101; any other protocol gets 426 and the socket is destroyed.
   const upgradePlugin = definePlugin({
-    name: '@factoria/http-conformance-upgrade',
+    name: '@factoria-js/http-conformance-upgrade',
     boot({ hooks }) {
       hooks.on('http:upgrade', (req, socket) => {
         if (req.headers.upgrade?.toLowerCase() === 'websocket') {

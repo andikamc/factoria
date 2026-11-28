@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
-import { FactoriaError, createEncrypter } from '@factoria/core'
-import type { Encrypter } from '@factoria/core'
+import { FactoriaError, createEncrypter } from '@factoria-js/core'
+import type { Encrypter } from '@factoria-js/core'
 
 /** First line of a whole-file encrypted env file. */
 export const WHOLE_FILE_MARKER = '# fct-env v1 whole-file\n'

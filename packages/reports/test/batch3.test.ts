@@ -1,5 +1,5 @@
 /**
- * Batch 3 of @factoria/reports: csvWriter options & serialization, splitWriter multi-part exports,
+ * Batch 3 of @factoria-js/reports: csvWriter options & serialization, splitWriter multi-part exports,
  * persistent idempotency + reportsIdempotencyMigration, reuseDoneMs, exports.wait / waitMs,
  * tieredDatatable, and per-column DataTables search. Tested on SQLite.
  */
@@ -9,13 +9,13 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager, Row } from '@factoria/database'
-import { createQueue, createQueueTables, databaseQueueDriver } from '@factoria/queue'
-import { local } from '@factoria/storage'
-import type { LocalDisk } from '@factoria/storage'
-import { schema } from '@factoria/validator'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, Row } from '@factoria-js/database'
+import { createQueue, createQueueTables, databaseQueueDriver } from '@factoria-js/queue'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk } from '@factoria-js/storage'
+import { schema } from '@factoria-js/validator'
 import {
   createExports,
   csvField,
@@ -43,7 +43,7 @@ function collectStatements(db: DatabaseManager, step: () => void): string[] {
   return db.schema.toSQL().slice(before)
 }
 
-describe('@factoria/reports batch 3 [sqlite]', () => {
+describe('@factoria-js/reports batch 3 [sqlite]', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk

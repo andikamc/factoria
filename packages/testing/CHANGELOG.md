@@ -1,4 +1,4 @@
-# @factoria/testing
+# @factoria-js/testing
 
 ## 1.0.0
 

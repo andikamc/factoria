@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { connect } from 'node:net'
 import { describe, it } from 'node:test'
-import { createApp } from '@factoria/core'
+import { createApp } from '@factoria-js/core'
 import { createHttpServer, http } from '../src/index.ts'
 import type { Router } from '../src/index.ts'
 import { acceptAnything, captureLogs, createTestServer, readJson } from './helpers.ts'

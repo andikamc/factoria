@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { LockProvider, Schedule, ScheduledTask, TaskBuilder, TaskHandler, TaskRunResult } from './contracts.ts'
 import { cronMatches, nextCronRun, parseCron } from './cron.ts'
 

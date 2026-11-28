@@ -1,7 +1,7 @@
-import type { Database } from '@factoria/database/contracts'
+import type { Database } from '@factoria-js/database/contracts'
 
 /**
- * Public types of `@factoria/cache`. Locked once written: change them only with an ADR.
+ * Public types of `@factoria-js/cache`. Locked once written: change them only with an ADR.
  */
 
 /** A cache backend. TTLs are in milliseconds; a missing or `undefined` TTL means "never expires". */

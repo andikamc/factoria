@@ -1,9 +1,9 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { Notification, Notifications } from './contracts.ts'
 import { createDatabaseInbox } from './inbox.ts'
 import { createNotifications } from './manager.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     notifications: Notifications
   }
@@ -19,7 +19,7 @@ export interface NotificationsConfig {
 }
 
 const notificationsPlugin = definePlugin<NotificationsConfig>({
-  name: '@factoria/notifications',
+  name: '@factoria-js/notifications',
   register({ container, config }) {
     container.singleton('notifications', () => {
       const inbox = createDatabaseInbox({
@@ -47,7 +47,7 @@ const notificationsPlugin = definePlugin<NotificationsConfig>({
   },
 })
 
-/** The `@factoria/notifications` plugin: binds `'notifications'` with `mail` and `database` channels. */
+/** The `@factoria-js/notifications` plugin: binds `'notifications'` with `mail` and `database` channels. */
 export function notifications(config: NotificationsConfig = {}) {
   return notificationsPlugin(config)
 }

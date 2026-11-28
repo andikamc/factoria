@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { findConfigFile } from './project.ts'
 
 /** The project root: the folder of `factoria.config.ts` found from `cwd`, else `cwd` itself. */

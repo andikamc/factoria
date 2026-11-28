@@ -6,7 +6,7 @@ export interface ActivitySubject {
   readonly id: string | number
 }
 
-/** Who caused an entry. Any object with an `id` fits, including a `@factoria/core` actor or an auth user. */
+/** Who caused an entry. Any object with an `id` fits, including a `@factoria-js/core` actor or an auth user. */
 export interface ActivityCauser {
   /** The causer's id: a non-empty string or a finite number. */
   readonly id: string | number
@@ -25,7 +25,7 @@ export interface ActivityErrorInfo {
   readonly message: string
 }
 
-/** Minimal HTTP request context accepted by {@link ActivityBuilder.request}. Matches `@factoria/core`'s `HttpContext`. */
+/** Minimal HTTP request context accepted by {@link ActivityBuilder.request}. Matches `@factoria-js/core`'s `HttpContext`. */
 export interface ActivityRequestContext {
   /** Client IP address (`ctx.clientIp`). */
   readonly clientIp?: string | undefined
@@ -93,7 +93,7 @@ export interface ActivityBuilder {
   request(ctx: ActivityRequestContext): ActivityBuilder
   /**
    * Writes the entry and resolves with it. Without `by()` the causer is the actor of the current request
-   * (`setActor()` in `@factoria/core`). Resolves with `undefined`, writing nothing, when the log is disabled.
+   * (`setActor()` in `@factoria-js/core`). Resolves with `undefined`, writing nothing, when the log is disabled.
    * @throws FactoriaError FCT_E042 for an invalid description, name, subject or causer.
    */
   log(description: string): Promise<ActivityEntry | undefined>
@@ -148,6 +148,6 @@ export interface ActivityLogOptions {
   readonly table?: string
   /** The type given to a causer that has none, including the request actor. Default `'user'`. */
   readonly causerType?: string
-  /** Extra dotted property paths to redact, on top of the keys `redact()` of `@factoria/core` already hides. */
+  /** Extra dotted property paths to redact, on top of the keys `redact()` of `@factoria-js/core` already hides. */
   readonly redact?: readonly string[]
 }

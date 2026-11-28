@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/http`: kernel, router, route builders, node driver, plugin, route helpers.
+ * Public API of `@factoria-js/http`: kernel, router, route builders, node driver, plugin, route helpers.
  * Importing it has no side effects.
  */
 export type * from './contracts.ts'

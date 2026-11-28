@@ -1,4 +1,4 @@
-# @factoria/health
+# @factoria-js/health
 
 ## 1.0.0
 

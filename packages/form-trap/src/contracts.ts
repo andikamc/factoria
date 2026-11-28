@@ -1,7 +1,7 @@
-import type { HttpContext, Logger } from '@factoria/core'
+import type { HttpContext, Logger } from '@factoria-js/core'
 
 /**
- * Public types of `@factoria/form-trap`: spam protection for HTML forms with a hidden trap field and a
+ * Public types of `@factoria-js/form-trap`: spam protection for HTML forms with a hidden trap field and a
  * minimum fill time. Locked once written: change them only with an ADR.
  */
 
@@ -52,7 +52,7 @@ export interface FormTrapFields {
 
 /** The form trap service, bound as `formTrap` in the container. */
 export interface FormTrap {
-  /** Fresh field names and an encrypted render time, for forms not rendered by `@factoria/template`. */
+  /** Fresh field names and an encrypted render time, for forms not rendered by `@factoria-js/template`. */
   fields(): FormTrapFields
   /** The hidden fields as HTML, wrapped in a `hidden` element (no inline style, so a strict CSP is fine). */
   html(): string

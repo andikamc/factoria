@@ -5,7 +5,7 @@ import { createServer } from 'node:net'
 import { dirname, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
-/** Temp projects live INSIDE the repo so `@factoria/*` resolve through the workspace links. */
+/** Temp projects live INSIDE the repo so `@factoria-js/*` resolve through the workspace links. */
 export const tmpBase = resolve(import.meta.dirname, '.tmp')
 export const repoRoot = resolve(import.meta.dirname, '../../..')
 export const fctBin = resolve(import.meta.dirname, '../src/bin/fct.ts')

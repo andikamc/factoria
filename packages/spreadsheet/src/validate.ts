@@ -7,7 +7,7 @@
  * Rules, by their `rule` id: `content-types`, `relationship-target`, `sheet-order`, `sheet-names`, `defined-names`,
  * `cell-refs`, `styles`, and `part-readable` for a part that cannot be read at all.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { ZipArchive, ZipFormatError } from './zip/reader.ts'
 import type { ReadLimits } from './zip/reader.ts'
 import { XmlScanner, scanXml } from './xml/scan.ts'

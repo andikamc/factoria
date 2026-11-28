@@ -1,4 +1,4 @@
-# @factoria/tenancy
+# @factoria-js/tenancy
 
 ## 1.0.0
 

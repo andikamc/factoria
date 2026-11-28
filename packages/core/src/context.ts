@@ -28,7 +28,7 @@ export function requireContext(): RequestContext {
 
 /**
  * Who is acting in the current request or job: the authenticated user, an API client, a system task.
- * Serializable on purpose, so `@factoria/queue` can store it with a dispatched job and restore it in
+ * Serializable on purpose, so `@factoria-js/queue` can store it with a dispatched job and restore it in
  * the worker (audit columns such as `created_by` stay filled in background jobs).
  */
 export interface Actor {

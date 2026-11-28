@@ -1,11 +1,11 @@
 /**
- * Locked public contracts of `@factoria/http` (design §7).
+ * Locked public contracts of `@factoria-js/http` (design §7).
  * Changing an exported type here changes the driver contract and needs an ADR.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import type { Duplex } from 'node:stream'
-import type { HttpContext, Lazy, ProblemDetails, StandardSchemaV1 } from '@factoria/core'
+import type { HttpContext, Lazy, ProblemDetails, StandardSchemaV1 } from '@factoria-js/core'
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Driver contract
@@ -246,7 +246,7 @@ export type Handler<P extends string, S extends RouteSchemas> = (ctx: HandlerCon
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Middleware. Middleware that adds to `ctx` augments `HttpContext`
-// in `@factoria/core` so the addition is typed everywhere (e.g. `ctx.auth.user`).
+// in `@factoria-js/core` so the addition is typed everywhere (e.g. `ctx.auth.user`).
 // ─────────────────────────────────────────────────────────────────────────────
 
 export type Next = () => Promise<Response>
@@ -300,7 +300,7 @@ export interface RouteOptions extends RouteSchemas {
   readonly meta?: Readonly<Record<string, unknown>>
   /**
    * @experimental Replays the stored response for a repeated `Idempotency-Key`. Needs a
-   * store: pass one, or register a `cache` binding (`@factoria/cache`). `true` uses a 24 h TTL.
+   * store: pass one, or register a `cache` binding (`@factoria-js/cache`). `true` uses a 24 h TTL.
    */
   readonly idempotent?: boolean | IdempotencyOptions
 }
@@ -314,7 +314,7 @@ export interface RouteDeprecation {
   readonly link?: string
 }
 
-/** The two operations idempotency needs; `@factoria/cache` stores satisfy it. */
+/** The two operations idempotency needs; `@factoria-js/cache` stores satisfy it. */
 export interface IdempotencyStore {
   /** Stores `value` only when `key` is absent; true when stored. */
   add(key: string, value: unknown, ttlMs: number): Promise<boolean>
@@ -432,7 +432,7 @@ export interface RouteFile {
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Route codegen: `fct route:types` writes `.factoria/types/routes.d.ts`:
-//   declare module '@factoria/http' { interface RouteRegistry { 'users.show': { id: string } } }
+//   declare module '@factoria-js/http' { interface RouteRegistry { 'users.show': { id: string } } }
 // ─────────────────────────────────────────────────────────────────────────────
 
 export interface RouteRegistry {}
@@ -459,7 +459,7 @@ export interface ValidatorAdapter {
 // Core augmentation: hooks, intercept results, extension points, container bindings.
 // ─────────────────────────────────────────────────────────────────────────────
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface Hooks {
     /** intercept: return a Response to short-circuit before routing. */
     'http:request': [ctx: HttpContext]
@@ -490,6 +490,6 @@ declare module '@factoria/core' {
 
 /** Options of `requestLog()`. */
 export interface RequestLogOptions {
-  /** Paths that are not logged. Default: the `@factoria/health` liveness and readiness paths. */
+  /** Paths that are not logged. Default: the `@factoria-js/health` liveness and readiness paths. */
   readonly skipPaths?: readonly string[]
 }

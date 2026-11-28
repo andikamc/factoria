@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
 import fc from 'fast-check'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import type { Dialect } from '../src/index.ts'
 import { countSql, hasTrailingLimit, mysqlDialect, postgresDialect, singleStatement, sqliteDialect, substituteSqlTokens } from '../src/index.ts'
 import { createDialect } from '../src/index.ts'

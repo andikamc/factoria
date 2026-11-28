@@ -1,4 +1,4 @@
-# @factoria/view
+# @factoria-js/view
 
 ## 1.0.0
 

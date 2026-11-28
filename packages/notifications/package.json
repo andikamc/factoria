@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/notifications",
+  "name": "@factoria-js/notifications",
   "version": "1.0.0",
   "description": "Factoria notifications: mail and database channels, optional queueing, channel registry",
   "license": "MIT",
@@ -39,17 +39,17 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/mail": "workspace:^",
-    "@factoria/queue": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/mail": "workspace:^",
+    "@factoria-js/queue": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/mail": "workspace:*",
-    "@factoria/queue": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/mail": "workspace:*",
+    "@factoria-js/queue": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { CorsOptions } from './contracts.ts'
 import { addVary, withHeaders } from './util.ts'
 import type { Middleware } from './util.ts'
@@ -9,7 +9,7 @@ const DEFAULT_METHODS = ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE']
 /** Throws FCT_E024 for a policy browsers would refuse: a wildcard origin together with credentials. */
 export function assertCorsOptions(options: CorsOptions): void {
   if (options.credentials === true && options.origins.includes('*')) {
-    throw new FactoriaError('FCT_E024', '[@factoria/security] Invalid cors options: origins: [\'*\'] cannot be combined with credentials: true. List the exact origins instead.')
+    throw new FactoriaError('FCT_E024', '[@factoria-js/security] Invalid cors options: origins: [\'*\'] cannot be combined with credentials: true. List the exact origins instead.')
   }
 }
 

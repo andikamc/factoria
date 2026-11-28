@@ -1,4 +1,4 @@
-# @factoria/database
+# @factoria-js/database
 
 ## 1.0.0
 

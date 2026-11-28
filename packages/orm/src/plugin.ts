@@ -1,9 +1,9 @@
 import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import { snakeCase } from './columns.ts'
-import type { AppContext } from '@factoria/core'
+import type { AppContext } from '@factoria-js/core'
 import type { ModelCtor, OrmPluginOptions } from './contracts.ts'
 import { diffSchema, isEmptyDiff, renderMigration } from './diff.ts'
 import { relationsOf, useDatabase } from './model.ts'
@@ -58,8 +58,8 @@ interface CommandContextLike {
 }
 
 const ormPlugin = definePlugin<OrmPluginOptions | undefined>({
-  name: '@factoria/orm',
-  requires: { plugins: ['@factoria/database'] },
+  name: '@factoria-js/orm',
+  requires: { plugins: ['@factoria-js/database'] },
   boot({ container, app, logger, config, extend }) {
     const options = config ?? {}
     // Lazy loading throws outside production so N+1 queries surface in dev and tests.
@@ -89,7 +89,7 @@ const ormPlugin = definePlugin<OrmPluginOptions | undefined>({
             }
             source = renderMigration(diff)
           } else {
-            source = "import { defineMigration } from '@factoria/database'\n\nexport default defineMigration({\n  up({ schema }) {},\n  down({ schema }) {},\n})\n"
+            source = "import { defineMigration } from '@factoria-js/database'\n\nexport default defineMigration({\n  up({ schema }) {},\n  down({ schema }) {},\n})\n"
           }
           mkdirSync(directory, { recursive: true })
           const file = join(directory, `${stamp()}_${name}.ts`)
@@ -124,7 +124,7 @@ const ormPlugin = definePlugin<OrmPluginOptions | undefined>({
           const file = join(directory, `${snakeCase(raw)}.ts`)
           writeFileSync(
             file,
-            `import { Model, col } from '@factoria/orm'\n\nexport class ${raw} extends Model.define('${table}', {\n  id: col.increments(),\n  createdAt: col.timestamp().autoCreate(),\n  updatedAt: col.timestamp().autoUpdate(),\n}) {}\n`,
+            `import { Model, col } from '@factoria-js/orm'\n\nexport class ${raw} extends Model.define('${table}', {\n  id: col.increments(),\n  createdAt: col.timestamp().autoCreate(),\n  updatedAt: col.timestamp().autoUpdate(),\n}) {}\n`,
             { flag: 'wx' },
           )
           const written = [relative(current.rootDir, file)]
@@ -203,7 +203,7 @@ const ormPlugin = definePlugin<OrmPluginOptions | undefined>({
 })
 
 /**
- * The `@factoria/orm` plugin: connects models to the `'db'` binding of `database()` and adds
+ * The `@factoria-js/orm` plugin: connects models to the `'db'` binding of `database()` and adds
  * `fct make:migration [--diff]`. List it after `database()` in `factoria.config.ts`.
  */
 export function orm(options?: OrmPluginOptions) {

@@ -1,5 +1,5 @@
 /**
- * `@factoria/meilisearch`: a `SearchDriver` that talks to Meilisearch over HTTP with
+ * `@factoria-js/meilisearch`: a `SearchDriver` that talks to Meilisearch over HTTP with
  * the global `fetch`. No runtime dependencies.
  *
  * Document layout: `{ key, id, fields: { <field>: text }, filters: { <filter>: value } }`.
@@ -7,8 +7,8 @@
  * `[A-Za-z0-9_-]` keys); `id` keeps the original. Text fields and filters live in separate
  * objects so a field and a filter with the same name never collide.
  */
-import { FactoriaError } from '@factoria/core'
-import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from '@factoria/search/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { SearchDocument, SearchDriver, SearchHits, SearchIndexDefinition, SearchQuery } from '@factoria-js/search/contracts'
 
 export interface MeilisearchOptions {
   /** Base URL, e.g. `http://127.0.0.1:7700`. */

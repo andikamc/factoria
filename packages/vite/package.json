@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/vite",
+  "name": "@factoria-js/vite",
   "version": "1.0.0",
   "description": "Factoria Vite integration: @vite tags, manifest reader and hashed asset serving",
   "license": "MIT",
@@ -39,15 +39,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/view": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/view": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/template": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/view": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/template": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/view": "workspace:*"
   },
   "repository": {
     "type": "git",

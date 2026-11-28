@@ -1,8 +1,8 @@
-import type { HttpContext, Logger } from '@factoria/core'
-import type { CacheStore } from '@factoria/cache/contracts'
+import type { HttpContext, Logger } from '@factoria-js/core'
+import type { CacheStore } from '@factoria-js/cache/contracts'
 
 /**
- * Public types of `@factoria/security`: CSRF, CORS and rate limiting.
+ * Public types of `@factoria-js/security`: CSRF, CORS and rate limiting.
  * Locked once written: change them only with an ADR.
  */
 
@@ -123,6 +123,6 @@ export interface SecurityOptions {
   readonly csrf?: CsrfOptions
   /** CORS policy for the named `cors` middleware. Without it, no origin is allowed. */
   readonly cors?: CorsOptions
-  /** Registers the named `rateLimit` middleware and requires the `@factoria/cache` plugin. */
+  /** Registers the named `rateLimit` middleware and requires the `@factoria-js/cache` plugin. */
   readonly rateLimit?: RateLimitOptions
 }

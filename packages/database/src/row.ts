@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { DbValue, JsonValue, Row } from './contracts.ts'
 
 /** Typed readers of one result row. Each reader takes a column name; an unexpected value throws `FCT_E075`. */

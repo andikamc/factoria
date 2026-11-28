@@ -1,9 +1,9 @@
 /** Engines for queue tests: SQLite always; MySQL, MariaDB server and PostgreSQL need docker (FCT_REQUIRE_DOCKER=1 makes a missing docker fail). */
 import { after, before, describe } from 'node:test'
-import type { ConnectionConfig, DatabaseManager } from '@factoria/database'
-import { createDatabaseManager, defineDatabaseConfig, mysql, postgres, sqlite } from '@factoria/database'
-import { dockerAvailable, startEngine } from '@factoria/database/conformance'
-import type { RunningEngine } from '@factoria/database/conformance'
+import type { ConnectionConfig, DatabaseManager } from '@factoria-js/database'
+import { createDatabaseManager, defineDatabaseConfig, mysql, postgres, sqlite } from '@factoria-js/database'
+import { dockerAvailable, startEngine } from '@factoria-js/database/conformance'
+import type { RunningEngine } from '@factoria-js/database/conformance'
 
 export type EngineName = 'sqlite' | 'mysql' | 'mysql (MariaDB server)' | 'postgres'
 

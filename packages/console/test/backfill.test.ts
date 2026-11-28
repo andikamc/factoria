@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { promisify } from 'node:util'
-import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { createKernel, defineBackfill } from '../src/index.ts'
 import { capture, cleanEnv, makeProject, removeProjects, repoRoot } from './helpers.ts'
 

@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSyn
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { createKernel } from '@factoria/console'
-import { database, sqlite } from '@factoria/database'
+import { createKernel } from '@factoria-js/console'
+import { database, sqlite } from '@factoria-js/database'
 import { orm } from '../src/index.ts'
 
 const ORM = resolve(import.meta.dirname, '../src/index.ts')
@@ -48,11 +48,11 @@ describe('ORM commands', () => {
     )
   }
 
-  /** Points generated migrations at the workspace package (apps import '@factoria/database'). */
+  /** Points generated migrations at the workspace package (apps import '@factoria-js/database'). */
   const relink = (): void => {
     for (const file of readdirSync(join(dir, 'migrations'))) {
       const path = join(dir, 'migrations', file)
-      writeFileSync(path, readFileSync(path, 'utf8').replace("'@factoria/database'", `'${DATABASE}'`))
+      writeFileSync(path, readFileSync(path, 'utf8').replace("'@factoria-js/database'", `'${DATABASE}'`))
     }
   }
 

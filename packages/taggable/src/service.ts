@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { Database, DbValue, QueryBuilder, Row } from '@factoria/database/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { Database, DbValue, QueryBuilder, Row } from '@factoria-js/database/contracts'
 import type { PopularOptions, PopularTag, Tag, TagDraft, TagFilter, TagInput, TagInputs, TagOptions, TagService } from './contracts.ts'
 import { TAG_TABLES as T } from './migration.ts'
 import { invalid, limitOf, listOf, localeName, nameMap, slugOf, subjectKey, tagName, typeName } from './validate.ts'

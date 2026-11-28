@@ -1,15 +1,15 @@
-# @factoria/inertia
+# @factoria-js/inertia
 
 The Inertia protocol v2 for Factoria. No runtime dependencies; use it with the official Inertia client (Vue, React or Svelte).
 
 ## Set up
 
 ```ts
-import { http } from '@factoria/http'
-import { inertia } from '@factoria/inertia'
-import { template } from '@factoria/template'
-import { view } from '@factoria/view'
-import { vite } from '@factoria/vite'
+import { http } from '@factoria-js/http'
+import { inertia } from '@factoria-js/inertia'
+import { template } from '@factoria-js/template'
+import { view } from '@factoria-js/view'
+import { vite } from '@factoria-js/vite'
 
 export const plugins = [
   http(),
@@ -39,8 +39,8 @@ The root view is a template that prints the page element:
 ## Render a page
 
 ```ts
-import { defer, optional } from '@factoria/inertia'
-import type { Router } from '@factoria/http'
+import { defer, optional } from '@factoria-js/inertia'
+import type { Router } from '@factoria-js/http'
 
 export function routes(router: Router): void {
   router.get('/users', (ctx) =>
@@ -67,13 +67,13 @@ Props can be plain values, functions (called when needed, may be async), `option
 Share data with every page through the `share` option or `ctx.inertia.share(key, value)`.
 `ctx.inertia.location(url)` sends the client to an external URL (`409` + `X-Inertia-Location`).
 
-The asset version is a hash of the Vite manifest when `@factoria/vite` is installed; set `version` (a string or a function) to use your own.
+The asset version is a hash of the Vite manifest when `@factoria-js/vite` is installed; set `version` (a string or a function) to use your own.
 
 ## Server-side rendering
 
 <!-- no-test -->
 ```ts
-import { inertia } from '@factoria/inertia'
+import { inertia } from '@factoria-js/inertia'
 
 inertia({
   // Called for the first visit only. Run your SSR bundle (e.g. a Vite SSR build) and return its head and body.

@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/database` (design §8). This entry never imports `pg` or
+ * Public API of `@factoria-js/database` (design §8). This entry never imports `pg` or
  * `mysql2`: drivers load on first use of their connection.
  */
 export type * from './contracts.ts'

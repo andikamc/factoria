@@ -1,14 +1,14 @@
 import { randomBytes } from 'node:crypto'
-import { FactoriaError, createApp } from '@factoria/core'
-import type { AnyToken, Application, Container, CreateAppOptions, Factory, HttpContext, PluginEntry } from '@factoria/core'
-import type { HttpKernel, Router } from '@factoria/http'
+import { FactoriaError, createApp } from '@factoria-js/core'
+import type { AnyToken, Application, Container, CreateAppOptions, Factory, HttpContext, PluginEntry } from '@factoria-js/core'
+import type { HttpKernel, Router } from '@factoria-js/http'
 import { createTestAppClient } from './client.ts'
 import type { ActingAsHandler, TestApp, TestAppOptions, TestClient, TestListenOptions, TestListener } from './contracts.ts'
 import { fakeEvents } from './events.ts'
 import { recordHooks } from './hooks.ts'
 import { captureLogs } from './logs.ts'
 
-type HttpModule = typeof import('@factoria/http')
+type HttpModule = typeof import('@factoria-js/http')
 
 function entryName(entry: PluginEntry): string {
   return 'plugin' in entry ? entry.plugin.name : entry.name
@@ -32,19 +32,19 @@ function applyReplacePlugins(
   return list
 }
 
-/** `@factoria/http` is an optional peer: it is imported on first use, never at load time. */
+/** `@factoria-js/http` is an optional peer: it is imported on first use, never at load time. */
 async function loadHttp(): Promise<HttpModule> {
   try {
-    return await import('@factoria/http')
+    return await import('@factoria-js/http')
   } catch (cause) {
     if ((cause as { code?: unknown } | null)?.code !== 'ERR_MODULE_NOT_FOUND') throw cause
-    throw new FactoriaError('FCT_E061', '@factoria/http is not installed; createTestApp().http needs it.', { cause })
+    throw new FactoriaError('FCT_E061', '@factoria-js/http is not installed; createTestApp().http needs it.', { cause })
   }
 }
 
 /**
  * Boots an app for a test: captured logs, recorded hooks and events, `container.swap()` that is undone on
- * `close()`, and (with `@factoria/http`) an in-process HTTP client. Use `await using` or call `close()`.
+ * `close()`, and (with `@factoria-js/http`) an in-process HTTP client. Use `await using` or call `close()`.
  * If startup throws, the app is shut down and the original error is rethrown.
  */
 export async function createTestApp(options: TestAppOptions = {}): Promise<TestApp> {
@@ -113,8 +113,8 @@ export async function createTestApp(options: TestAppOptions = {}): Promise<TestA
   const actingAsPrefix = randomBytes(16).toString('hex')
   const actingAsHandler: ActingAsHandler = async (user, actingOptions, post) => {
     if (!app.container.has(authGuardsToken)) throw new Error('actingAs() requires auth() to be installed in createTestApp().')
-    if (!hasSessionMiddleware) throw new Error('actingAs() requires the @factoria/session plugin in createTestApp().')
-    if (!app.container.has('http.router')) throw new Error('actingAs() requires the @factoria/http plugin or a test router in createTestApp().')
+    if (!hasSessionMiddleware) throw new Error('actingAs() requires the @factoria-js/session plugin in createTestApp().')
+    if (!app.container.has('http.router')) throw new Error('actingAs() requires the @factoria-js/http plugin or a test router in createTestApp().')
     const binding = app.container.make(authGuardsToken as never) as unknown as {
       readonly default: string
       readonly guards: Readonly<Record<string, unknown>>

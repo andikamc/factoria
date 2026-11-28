@@ -1,5 +1,5 @@
-import { inject } from '@factoria/core'
-import type { Middleware } from '@factoria/http'
+import { inject } from '@factoria-js/core'
+import type { Middleware } from '@factoria-js/http'
 import type { PageCacheRouteOptions } from './contracts.ts'
 import { assertRouteOptions } from './page-cache.ts'
 

@@ -1,4 +1,4 @@
-# @factoria/orm
+# @factoria-js/orm
 
 ## 1.0.0
 

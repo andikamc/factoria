@@ -5,7 +5,7 @@ import { chmod, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile 
 import { dirname, join, resolve, sep } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { FileContents, FileStat, ListEntry, ListOptions, LocalDisk, LocalDiskOptions, PutOptions, SetVisibilityOptions } from './contracts.ts'
 import { keyUnder, normalizePath } from './paths.ts'
 

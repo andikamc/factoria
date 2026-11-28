@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { definePlugin, defineEnv, Env, FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import { defineRoutes, http } from '@factoria/http'
-import { schema } from '@factoria/validator'
-import type { StandardSchemaV1 } from '@factoria/core'
+import { definePlugin, defineEnv, Env, FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import { defineRoutes, http } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import { createTestApp } from '../src/index.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface HttpContext {
     audit: { record(action: string): void; entries: readonly string[] }
   }
@@ -267,7 +267,7 @@ describe('http test client against the kernel', () => {
     ;(await authed.withHeaders({ authorization: 'Bearer u' }).get('/h')).assertJson({ token: 'Bearer u' })
   })
 
-  it('loads @factoria/http lazily and exposes a working kernel', async () => {
+  it('loads @factoria-js/http lazily and exposes a working kernel', async () => {
     await using testApp = await createTestApp()
     assert.equal(typeof (await testApp.kernel()).fetch, 'function')
   })

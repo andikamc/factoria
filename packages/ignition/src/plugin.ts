@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto'
 import { readFileSync } from 'node:fs'
-import { definePlugin, toProblemDetails } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import { prefersHtml } from '@factoria/http'
+import { definePlugin, toProblemDetails } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import { prefersHtml } from '@factoria-js/http'
 import { buildIgniteData } from './report.ts'
 import type { ReportEnvironment } from './report.ts'
 
@@ -84,8 +84,8 @@ export function ignitionCsp(nonce: string): string {
 }
 
 const ignitionPlugin = definePlugin<IgnitionOptions>({
-  name: '@factoria/ignition',
-  requires: { plugins: ['@factoria/http'] },
+  name: '@factoria-js/ignition',
+  requires: { plugins: ['@factoria-js/http'] },
   boot({ app, config, hooks }) {
     // Development only: production keeps Problem Details, whatever this plugin's options say.
     if (!app.debug) return

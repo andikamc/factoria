@@ -7,7 +7,7 @@
  */
 import { existsSync } from 'node:fs'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { createCacheManager, databaseStore, defineCacheConfig } from '../src/index.ts'
 
 const [file, start, buildMs, waitMs, lockTtlMs] = process.argv.slice(2)

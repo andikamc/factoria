@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/reports",
+  "name": "@factoria-js/reports",
   "version": "1.0.0",
   "description": "Factoria reports: tracked exports, staged imports with resume and rollback, filter DSL, datatable protocol, datasets and widgets",
   "license": "MIT",
@@ -39,21 +39,21 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/http": "workspace:^",
-    "@factoria/orm": "workspace:^",
-    "@factoria/queue": "workspace:^",
-    "@factoria/storage": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/http": "workspace:^",
+    "@factoria-js/orm": "workspace:^",
+    "@factoria-js/queue": "workspace:^",
+    "@factoria-js/storage": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/orm": "workspace:*",
-    "@factoria/queue": "workspace:*",
-    "@factoria/storage": "workspace:*",
-    "@factoria/validator": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/queue": "workspace:*",
+    "@factoria-js/storage": "workspace:*",
+    "@factoria-js/validator": "workspace:*"
   },
   "repository": {
     "type": "git",

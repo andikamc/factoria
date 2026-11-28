@@ -15,9 +15,9 @@ interface PackageDocument {
 
 const token = 'secret-token-that-must-not-leak'
 const basePackages = [
-  { name: '@factoria/http', version: '1.2.0', dir: 'packages/http' },
-  { name: '@factoria/search', version: '2.0.0-beta.1', dir: 'packages/search' },
-  { name: '@factoria/new', version: '1.0.0', dir: 'packages/new' },
+  { name: '@factoria-js/http', version: '1.2.0', dir: 'packages/http' },
+  { name: '@factoria-js/search', version: '2.0.0-beta.1', dir: 'packages/search' },
+  { name: '@factoria-js/new', version: '1.0.0', dir: 'packages/new' },
 ]
 
 async function fakeRegistry(initial: Record<string, PackageDocument> = {}): Promise<{ registry: string; packages: Map<string, PackageDocument>; close: () => Promise<void> }> {
@@ -77,8 +77,8 @@ test('release commit subject matching accepts only the release prefix', () => {
 
 test('findUnpublished includes 404s and missing versions, and skips existing versions in name order', async () => {
   const registry = await fakeRegistry({
-    '@factoria/http': packageDocument('@factoria/http', '1.2.0', 'latest'),
-    '@factoria/search': { versions: { '2.0.0-beta.0': {} }, 'dist-tags': { beta: '2.0.0-beta.0' } },
+    '@factoria-js/http': packageDocument('@factoria-js/http', '1.2.0', 'latest'),
+    '@factoria-js/search': { versions: { '2.0.0-beta.0': {} }, 'dist-tags': { beta: '2.0.0-beta.0' } },
   })
   try {
     const fetchImpl: typeof fetch = async (input, init) => {
@@ -90,8 +90,8 @@ test('findUnpublished includes 404s and missing versions, and skips existing ver
     }
     const result = await findUnpublished(basePackages, { registry: registry.registry, token, fetchImpl })
     assert.deepEqual(result.map(({ name, version, channel }) => ({ name, version, channel })), [
-      { name: '@factoria/new', version: '1.0.0', channel: 'latest' },
-      { name: '@factoria/search', version: '2.0.0-beta.1', channel: 'beta' },
+      { name: '@factoria-js/new', version: '1.0.0', channel: 'latest' },
+      { name: '@factoria-js/search', version: '2.0.0-beta.1', channel: 'beta' },
     ])
   } finally {
     await registry.close()
@@ -108,9 +108,9 @@ test('findUnpublished redacts the token from network errors', async () => {
 })
 
 test('verifyPublished succeeds when the version and channel match', async () => {
-  const registry = await fakeRegistry({ '@factoria/http': packageDocument('@factoria/http', '1.2.0', 'latest') })
+  const registry = await fakeRegistry({ '@factoria-js/http': packageDocument('@factoria-js/http', '1.2.0', 'latest') })
   try {
-    await verifyPublished([{ name: '@factoria/http', version: '1.2.0', channel: 'latest' }], { registry: registry.registry, token, attempts: 1, delayMs: 0 })
+    await verifyPublished([{ name: '@factoria-js/http', version: '1.2.0', channel: 'latest' }], { registry: registry.registry, token, attempts: 1, delayMs: 0 })
   } finally {
     await registry.close()
   }
@@ -121,20 +121,20 @@ test('verifyPublished retries transient 404 and lagging metadata before succeedi
   const fetchImpl: typeof fetch = async () => {
     calls++
     if (calls < 3) return new Response('', { status: calls === 1 ? 404 : 200 })
-    return Response.json(packageDocument('@factoria/http', '1.2.0', 'latest'))
+    return Response.json(packageDocument('@factoria-js/http', '1.2.0', 'latest'))
   }
-  await verifyPublished([{ name: '@factoria/http', version: '1.2.0', channel: 'latest' }], { registry: 'http://registry.invalid/', token, fetchImpl, attempts: 3, delayMs: 0 })
+  await verifyPublished([{ name: '@factoria-js/http', version: '1.2.0', channel: 'latest' }], { registry: 'http://registry.invalid/', token, fetchImpl, attempts: 3, delayMs: 0 })
   assert.equal(calls, 3)
 })
 
 test('verifyPublished fails after retries when the channel points elsewhere without leaking the token', async () => {
-  const registry = await fakeRegistry({ '@factoria/http': {
-    versions: { '1.2.0': { name: '@factoria/http', version: '1.2.0' } },
+  const registry = await fakeRegistry({ '@factoria-js/http': {
+    versions: { '1.2.0': { name: '@factoria-js/http', version: '1.2.0' } },
     'dist-tags': { latest: '1.1.9' },
   } })
   try {
     await assert.rejects(
-      verifyPublished([{ name: '@factoria/http', version: '1.2.0', channel: 'latest' }], { registry: registry.registry, token, attempts: 2, delayMs: 0 }),
+      verifyPublished([{ name: '@factoria-js/http', version: '1.2.0', channel: 'latest' }], { registry: registry.registry, token, attempts: 2, delayMs: 0 }),
       (error: Error) => {
         assert.match(error.message, /did not verify/)
         assert.ok(!error.message.includes(token))
@@ -194,7 +194,7 @@ function requireExists(path: string): boolean {
 
 test('runRelease publishes only new versions, catches up stable tags, verifies, tags, pushes, and summarizes', async () => {
   const registry = await fakeRegistry({
-    '@factoria/http': packageDocument('@factoria/http', '1.2.0', 'latest'),
+    '@factoria-js/http': packageDocument('@factoria-js/http', '1.2.0', 'latest'),
   })
   const repos = createRepos()
   const packages = basePackages
@@ -218,20 +218,46 @@ test('runRelease publishes only new versions, catches up stable tags, verifies, 
       },
     })
     assert.deepEqual(invoked.filter(({ command }) => command === 'pnpm').map(({ args }) => args.at(-1)), ['latest', 'beta'])
-    assert.deepEqual(invoked.filter(({ command }) => command === 'node').map(({ args }) => args), [['scripts/release-channel.ts', '--catch-up', '@factoria/new']])
-    assert.deepEqual(result.published.map(({ name }) => name), ['@factoria/new', '@factoria/search'])
+    assert.deepEqual(invoked.filter(({ command }) => command === 'node').map(({ args }) => args), [['scripts/release-channel.ts', '--catch-up', '@factoria-js/new']])
+    assert.deepEqual(result.published.map(({ name }) => name), ['@factoria-js/new', '@factoria-js/search'])
     assert.deepEqual(result.verified, result.published.map(({ name, version, channel }) => ({ name, version, channel })))
     assert.deepEqual(result.tagged, result.verified)
-    assert.deepEqual(git(['tag', '--list'], repos.cwd).split('\n'), ['@factoria/new@1.0.0', '@factoria/search@2.0.0-beta.1'])
-    const tagObjects = git(['cat-file', '-t', 'refs/tags/@factoria/new@1.0.0'], repos.cwd)
+    assert.deepEqual(git(['tag', '--list'], repos.cwd).split('\n'), ['@factoria-js/new@1.0.0', '@factoria-js/search@2.0.0-beta.1'])
+    const tagObjects = git(['cat-file', '-t', 'refs/tags/@factoria-js/new@1.0.0'], repos.cwd)
     assert.equal(tagObjects, 'commit', 'release tags are lightweight')
-    assert.equal(git(['rev-parse', 'refs/tags/@factoria/new@1.0.0'], repos.cwd), git(['rev-parse', 'HEAD'], repos.cwd))
+    assert.equal(git(['rev-parse', 'refs/tags/@factoria-js/new@1.0.0'], repos.cwd), git(['rev-parse', 'HEAD'], repos.cwd))
     const pushed = git(['ls-remote', '--tags', 'origin'], repos.cwd).split('\n')
     assert.equal(pushed.length, 2)
-    assert.ok(pushed.some((line) => line.endsWith('refs/tags/@factoria/new@1.0.0')))
-    assert.ok(pushed.some((line) => line.endsWith('refs/tags/@factoria/search@2.0.0-beta.1')))
+    assert.ok(pushed.some((line) => line.endsWith('refs/tags/@factoria-js/new@1.0.0')))
+    assert.ok(pushed.some((line) => line.endsWith('refs/tags/@factoria-js/search@2.0.0-beta.1')))
     assert.match(readFileSync(summaryFile, 'utf8'), /Published/)
     assert.ok(!readFileSync(summaryFile, 'utf8').includes(token))
+  } finally {
+    await registry.close()
+    repos.cleanup()
+  }
+})
+
+test('runRelease with skipTags publishes and verifies on the mirror, and creates or pushes no tag', async () => {
+  const registry = await fakeRegistry()
+  const repos = createRepos()
+  try {
+    const pkg = basePackages[0]!
+    mkdirSync(resolve(repos.cwd, pkg.dir), { recursive: true })
+    const result = await runRelease({
+      cwd: repos.cwd,
+      packages: [pkg],
+      registry: registry.registry,
+      token,
+      skipTags: true,
+      runCommand: (command, args) => {
+        if (command === 'pnpm') registry.packages.set(pkg.name, packageDocument(pkg.name, pkg.version, args[args.indexOf('--tag') + 1]!))
+      },
+    })
+    assert.deepEqual(result.verified.map(({ name }) => name), [pkg.name])
+    assert.deepEqual(result.tagged, [])
+    assert.equal(git(['tag', '--list'], repos.cwd), '')
+    assert.equal(git(['ls-remote', '--tags', 'origin'], repos.cwd), '')
   } finally {
     await registry.close()
     repos.cleanup()

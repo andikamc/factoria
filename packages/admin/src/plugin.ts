@@ -1,8 +1,8 @@
-import { definePlugin } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { Router } from '@factoria/http'
-import { authOf, authorize } from '@factoria/auth'
-import { csrfToken } from '@factoria/security'
+import { definePlugin } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { Router } from '@factoria-js/http'
+import { authOf, authorize } from '@factoria-js/auth'
+import { csrfToken } from '@factoria-js/security'
 import { createAuditLog, DEFAULT_AUDIT_TABLE } from './audit.ts'
 import type { AuditLog } from './audit.ts'
 import type { AdminAction, AdminOptions, AdminResource, FieldErrors, FieldSpec, ResourceOptions } from './contracts.ts'
@@ -327,7 +327,7 @@ function normalizePath(path: string): string {
 }
 
 const adminPlugin = definePlugin<AdminOptions>({
-  name: '@factoria/admin',
+  name: '@factoria-js/admin',
   boot({ container, extend, config }) {
     const base = normalizePath(config.path ?? '/admin')
     const mounted = config.resources.map(mount)
@@ -350,7 +350,7 @@ const adminPlugin = definePlugin<AdminOptions>({
   },
 })
 
-/** The `@factoria/admin` plugin: `admin({ path: '/admin', resources: [resource(Post, { … })] })`. */
+/** The `@factoria-js/admin` plugin: `admin({ path: '/admin', resources: [resource(Post, { … })] })`. */
 export function admin(options: AdminOptions) {
   return adminPlugin(options)
 }

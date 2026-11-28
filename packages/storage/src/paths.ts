@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 function unsafe(path: string, reason: string): never {
   throw new FactoriaError('FCT_E104', `Unsafe file path: ${reason}.`, { meta: { reason }, expose: false })

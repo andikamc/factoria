@@ -1,10 +1,10 @@
-import { FactoriaError, definePlugin } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { InertiaRoot, ViewRegistry } from '@factoria/view'
+import { FactoriaError, definePlugin } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { InertiaRoot, ViewRegistry } from '@factoria-js/view'
 import type { InertiaContext, InertiaOptions, InertiaPage } from './contracts.ts'
 import { partialOf, resolveProps } from './props.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface HttpContext {
     inertia: InertiaContext
   }
@@ -85,8 +85,8 @@ function createContext(options: InertiaOptions, registry: ViewRegistry, ctx: Htt
 }
 
 const inertiaPlugin = definePlugin<InertiaOptions>({
-  name: '@factoria/inertia',
-  requires: { plugins: ['@factoria/view'] },
+  name: '@factoria-js/inertia',
+  requires: { plugins: ['@factoria-js/view'] },
   boot({ container, extend, hooks, config }) {
     extend.context('inertia', (ctx) => createContext(config, container.make('view.registry'), ctx))
     // After PUT/PATCH/DELETE a 302 would make the browser repeat the verb on the target: Inertia needs 303.
@@ -98,7 +98,7 @@ const inertiaPlugin = definePlugin<InertiaOptions>({
 })
 
 /**
- * The `@factoria/inertia` plugin (Inertia protocol v2). Adds `ctx.inertia.render(component, props)`:
+ * The `@factoria-js/inertia` plugin (Inertia protocol v2). Adds `ctx.inertia.render(component, props)`:
  * the root view (through the template engine) on the first visit, a JSON page object for `X-Inertia`
  * requests, `409` + `X-Inertia-Location` when the client's asset version is stale, partial reloads,
  * lazy/optional/deferred props, shared props and `303` redirects after PUT/PATCH/DELETE.

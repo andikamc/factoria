@@ -1,6 +1,6 @@
 import type { AddressInfo } from 'node:net'
-import { definePlugin } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
 import type { HttpDriver, HttpKernel, ServerConfig } from './contracts.ts'
 import { createHttpKernel, mountRoutes, resolveServerConfig } from './kernel.ts'
 import { createRouter } from './router.ts'
@@ -9,7 +9,7 @@ import { createRouter } from './router.ts'
 const DEFAULT_DRAIN_TIMEOUT = 10_000
 
 const httpPlugin = definePlugin<ServerConfig | undefined>({
-  name: '@factoria/http',
+  name: '@factoria-js/http',
   register({ container, config }) {
     // Resolved here so a bad config stops the app at register time with the plugin name.
     container.instance('http.config', resolveServerConfig(config))
@@ -26,7 +26,7 @@ const httpPlugin = definePlugin<ServerConfig | undefined>({
 })
 
 /**
- * The `@factoria/http` plugin. List it in `factoria.config.ts`: it binds `'http.config'` (resolved
+ * The `@factoria-js/http` plugin. List it in `factoria.config.ts`: it binds `'http.config'` (resolved
  * config) and a lazily created `'http.router'`. Use `createHttpServer()` to run the server.
  */
 export function http(config?: ServerConfig) {

@@ -1,4 +1,4 @@
-/** Public API of `@factoria/payment`. */
+/** Public API of `@factoria-js/payment`. */
 export type * from './contracts.ts'
 export { midtrans, midtransStatus } from './midtrans.ts'
 export type { MidtransOptions } from './midtrans.ts'

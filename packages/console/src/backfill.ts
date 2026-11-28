@@ -7,8 +7,8 @@
  * - Each `apply` chunk runs in a transaction when the app has a database (`'db'` binding).
  * - On failure it prints the last cursor that completed and exits 1; rerun with `--after <that cursor>`.
  */
-import { FactoriaError } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
 import { defineCommand } from './command.ts'
 import type { Command, CommandContext, FlagDefinition, FlagsShape, InferFlags } from './contracts.ts'
 
@@ -139,7 +139,7 @@ function changedOf(result: number | void | { readonly changed: number }, keys: n
 }
 
 function databaseOf(app: AppContext): TransactionCapable | undefined {
-  // `'db' as never`: the console does not depend on @factoria/database, so its container augmentation may be absent.
+  // `'db' as never`: the console does not depend on @factoria-js/database, so its container augmentation may be absent.
   return app.container.has('db' as never) ? (app.container.make('db' as never) as TransactionCapable) : undefined
 }
 

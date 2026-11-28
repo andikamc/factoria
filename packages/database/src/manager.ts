@@ -1,5 +1,5 @@
-import { FactoriaError, TRACING_CHANNELS, currentContext, isFactoriaError, traceAsync, tracingChannels } from '@factoria/core'
-import type { Logger } from '@factoria/core'
+import { FactoriaError, TRACING_CHANNELS, currentContext, isFactoriaError, traceAsync, tracingChannels } from '@factoria-js/core'
+import type { Logger } from '@factoria-js/core'
 import type {
   ConnectionConfig,
   Database,

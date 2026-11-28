@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { AssertionError } from 'node:assert'
 import { describe, it } from 'node:test'
-import { EventEmitter, createHookRegistry } from '@factoria/core'
+import { EventEmitter, createHookRegistry } from '@factoria-js/core'
 import { captureLogs, fakeEvents, fakeTime, recordHooks } from '../src/index.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface Events {
     'order.placed': { id: number }
     'order.cancelled': { id: number }

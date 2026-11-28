@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { assertUpsertDialect, compileInsertOrIgnore, compileUpsert } from './upsert.ts'
 import type {
   CompiledQuery,

@@ -2,8 +2,8 @@
  * DataTables and Select2 answers over a client SQL statement. Paging, search and ordering go through
  * `pageClientSql`, which validates every name and binds every value.
  */
-import { pageClientSql } from '@factoria/database'
-import type { Database, Row } from '@factoria/database'
+import { pageClientSql } from '@factoria-js/database'
+import type { Database, Row } from '@factoria-js/database'
 import type { DatatableRequest, DatatableResponse } from './contracts.ts'
 import { bad, pageWindow, toInt } from './datatable.ts'
 import { unknownField } from './util.ts'

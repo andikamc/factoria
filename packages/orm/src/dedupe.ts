@@ -4,8 +4,8 @@
  * chunk's tag entries written in the same transaction as its removal, so every removed row can be restored.
  */
 import { randomUUID } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { Database, DbValue, Row, Transaction } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import type { Database, DbValue, Row, Transaction } from '@factoria-js/database'
 import { snakeCase } from './columns.ts'
 import type { DedupeOptions, DedupeResult, ModelDefinition, QueryClient } from './contracts.ts'
 import { deserialize, historyTableOf, sensitiveAttributes, writeDedupeTags, writeRestoreMark } from './history.ts'

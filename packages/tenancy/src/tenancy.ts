@@ -1,9 +1,9 @@
-import { FactoriaError, createRequestContext, currentContext, definePlugin, runWithContext } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { CacheManager, CacheStore, Lock } from '@factoria/cache'
-import { createDatabaseManager, defineDatabaseConfig } from '@factoria/database'
-import type { Database, DbValue, Transaction } from '@factoria/database'
-import type { ModelCtor } from '@factoria/orm'
+import { FactoriaError, createRequestContext, currentContext, definePlugin, runWithContext } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { CacheManager, CacheStore, Lock } from '@factoria-js/cache'
+import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
+import type { Database, DbValue, Transaction } from '@factoria-js/database'
+import type { ModelCtor } from '@factoria-js/orm'
 import type { Tenant, TenancyOptions, TenantLookup, TenantResolver } from './contracts.ts'
 
 const TENANT = Symbol.for('factoria.tenancy.tenant')
@@ -154,7 +154,7 @@ export async function withTenantSession<T>(db: Database, work: (trx: Transaction
 // ── plugin ───────────────────────────────────────────────────────────────────
 
 const tenancyPlugin = definePlugin<TenancyOptions>({
-  name: '@factoria/tenancy',
+  name: '@factoria-js/tenancy',
   boot({ extend, config, container }) {
     // `use: ['tenant']` resolves the tenant (404 when unknown) and runs the request inside it.
     extend.middleware('tenant', async (ctx, next) => {
@@ -199,7 +199,7 @@ export function tenancy(options: TenancyOptions) {
   return tenancyPlugin(options)
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface HttpContext {
     /** The resolved tenant; needs the `tenant` middleware (FCT_E114 otherwise). */
     readonly tenant: Tenant

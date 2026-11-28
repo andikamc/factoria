@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
-import type { CheckResult, Lazy, SystemCheck } from '@factoria/core'
+import type { CheckResult, Lazy, SystemCheck } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 
 async function resolveCheckLazy(
@@ -173,7 +173,7 @@ export const checkCommand = defineCommand('check', {
             return {
               status: 'warn',
               message: `Plugin "${plugin.name}" imports internal APIs in ${v.file}: ${v.specifier}`,
-              hint: 'Use public API exports from @factoria/core.',
+              hint: 'Use public API exports from @factoria-js/core.',
             }
           }
         }

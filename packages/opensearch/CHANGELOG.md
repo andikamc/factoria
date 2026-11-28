@@ -1,4 +1,4 @@
-# @factoria/opensearch
+# @factoria-js/opensearch
 
 ## 1.0.0
 

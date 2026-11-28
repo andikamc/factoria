@@ -1,8 +1,8 @@
 /**
- * Public contracts for `@factoria/queue`. Types only: no runtime code lives here
+ * Public contracts for `@factoria-js/queue`. Types only: no runtime code lives here
  * so consumers (scheduler, notifications) can depend on the shapes alone.
  */
-import type { Actor, Logger } from '@factoria/core';
+import type { Actor, Logger } from '@factoria-js/core';
 
 /** Default queue name used when a job or dispatch does not name one. */
 export const DEFAULT_QUEUE = 'default';
@@ -51,7 +51,7 @@ export interface Job<P = unknown> {
 }
 
 /**
- * Minimal structural view of a database transaction. Any `@factoria/database`
+ * Minimal structural view of a database transaction. Any `@factoria-js/database`
  * transaction satisfies it; it is used for the transactional outbox.
  */
 export interface QueueTransaction {

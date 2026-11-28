@@ -1,6 +1,6 @@
-# @factoria/hono
+# @factoria-js/hono
 
-HTTP driver for `@factoria/http` on [Hono](https://hono.dev) served by `@hono/node-server`.
+HTTP driver for `@factoria-js/http` on [Hono](https://hono.dev) served by `@hono/node-server`.
 Hono carries the transport; the Factoria kernel owns every request through `kernel.fetch`: routing, bodies,
 limits, compression and errors. An app behaves the same on `node`, `fastify` and `hono`.
 
@@ -10,8 +10,8 @@ limits, compression and errors. An app behaves the same on `node`, `fastify` and
 
 <!-- no-test -->
 ```ts
-import { createHttpServer } from '@factoria/http'
-import { hono } from '@factoria/hono'
+import { createHttpServer } from '@factoria-js/http'
+import { hono } from '@factoria-js/hono'
 
 const server = await createHttpServer(app, { driver: hono(), host: '0.0.0.0', port: 3000 })
 await server.listen()
@@ -23,7 +23,7 @@ await server.listen()
 register Hono middleware. Every request still ends in the kernel.
 
 ```ts
-import { hono } from '@factoria/hono'
+import { hono } from '@factoria-js/hono'
 
 export const driver = hono({
   configure: (app) => {
@@ -41,5 +41,5 @@ console.log(driver.name, driver.streaming)
 
 ## Conformance
 
-The driver passes the whole `@factoria/http/conformance` suite, and a shared sample app returns identical
+The driver passes the whole `@factoria-js/http/conformance` suite, and a shared sample app returns identical
 statuses, bodies and key headers on `node`, `fastify` and `hono`.

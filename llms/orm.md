@@ -1,4 +1,4 @@
-# @factoria/orm
+# @factoria-js/orm
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/orm`
@@ -6,15 +6,15 @@
 
 ## README
 
-# @factoria/orm
+# @factoria-js/orm
 
-Schema-first models for Factoria ([design §8](../../docs/design/08-database.md) to). It is built on `@factoria/database` and works on SQLite, PostgreSQL and MySQL **(tested)**.
+Schema-first models for Factoria ([design §8](../../docs/design/08-database.md) to). It is built on `@factoria-js/database` and works on SQLite, PostgreSQL and MySQL **(tested)**.
 
 ## 1. Define models
 
 <!-- file: models.ts -->
 ```ts
-import { Model, col } from '@factoria/orm'
+import { Model, col } from '@factoria-js/orm'
 
 export class User extends Model.define('users', {
   id: col.increments(),
@@ -54,8 +54,8 @@ export class Post extends Model.define('posts', {
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { diffSchema, renderMigration, useDatabase } from '@factoria/orm'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { diffSchema, renderMigration, useDatabase } from '@factoria-js/orm'
 import { Post, User } from './models.ts'
 
 test('models', async () => {
@@ -173,9 +173,9 @@ Create the table with a migration, `export default modelChangesMigration()`, or 
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { Model, col, createModelChangesTable, useDatabase } from '@factoria/orm'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { Model, col, createModelChangesTable, useDatabase } from '@factoria-js/orm'
 
 class Customer extends Model.define(
   'customers',
@@ -232,7 +232,7 @@ test('race-safe writes, history and dedupe', async () => {
 
 <!-- no-test -->
 ```ts
-import { defineFactory } from '@factoria/orm'
+import { defineFactory } from '@factoria-js/orm'
 
 export const users = defineFactory(User, ({ sequence }) => ({ name: `user ${sequence}`, email: `user${sequence}@example.test` }))
 await users.createMany(3)
@@ -268,7 +268,7 @@ fct migrate
 `packages/orm/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/orm` (design §8). */
+/** Public API of `@factoria-js/orm` (design §8). */
 export type * from './contracts.ts'
 export { col } from './columns.ts'
 export { diffSchema, isEmptyDiff, renderMigration } from './diff.ts'

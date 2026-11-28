@@ -1,11 +1,11 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { Env, FactoriaError } from '@factoria/core'
-import type { EnvRule, EnvShape } from '@factoria/core'
+import { Env, FactoriaError } from '@factoria-js/core'
+import type { EnvRule, EnvShape } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { loadProject } from '../project.ts'
 
-/** Environment variables read directly by `@factoria/core` (`createApp`, `loadEnv`, `createEncrypter`). */
+/** Environment variables read directly by `@factoria-js/core` (`createApp`, `loadEnv`, `createEncrypter`). */
 const CORE_ENV_SHAPE: EnvShape = {
   APP_ENV: Env.string({
     default: 'local',
@@ -76,7 +76,7 @@ export const envExampleCommand = defineCommand('env:example', {
     stdout: { type: 'boolean', description: 'Print the file instead of writing it', default: false },
     check: { type: 'boolean', description: 'Write nothing; exit 1 when a declared key is missing from .env.example', default: false },
     force: { type: 'boolean', description: 'Overwrite an existing .env.example', default: false },
-    'include-core': { type: 'boolean', description: "Also include @factoria/core's variables (APP_ENV, APP_DEBUG, APP_KEY, APP_PREVIOUS_KEYS)", default: false },
+    'include-core': { type: 'boolean', description: "Also include @factoria-js/core's variables (APP_ENV, APP_DEBUG, APP_KEY, APP_PREVIOUS_KEYS)", default: false },
   },
   async run({ output, flags, cwd }) {
     const project = await loadProject({ cwd })

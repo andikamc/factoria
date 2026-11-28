@@ -5,7 +5,7 @@ import type { AddressInfo, Socket } from 'node:net'
 import { after, before, describe, it } from 'node:test'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { promisify } from 'node:util'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { createCacheManager, createRedisStore, createRespClient, defineCacheConfig, redisStore } from '../src/index.ts'
 import type { CacheStore } from '../src/index.ts'
 

@@ -1,6 +1,6 @@
 # 13. Plugin system
 
-Principle: **every official feature is also a plugin.** `@factoria/fastify`, `@factoria/auth`, and `@factoria/template` use the same API as third-party plugins.
+Principle: **every official feature is also a plugin.** `@factoria-js/fastify`, `@factoria-js/auth`, and `@factoria-js/template` use the same API as third-party plugins.
 
 ## `definePlugin`
 
@@ -8,7 +8,7 @@ Principle: **every official feature is also a plugin.** `@factoria/fastify`, `@f
 // @acme/factoria-audit
 export default definePlugin({
   name: '@acme/audit',
-  requires: { factoria: '^1.0', plugins: ['@factoria/database', '@factoria/auth'] }, // node-semver ranges, incl. || and hyphen ranges
+  requires: { factoria: '^1.0', plugins: ['@factoria-js/database', '@factoria-js/auth'] }, // node-semver ranges, incl. || and hyphen ranges
   config: schema.object({ table: schema.string().default('audit_logs') }),
 
   register({ container, config }) {
@@ -73,7 +73,7 @@ Hooks with a duration (request, query, render, job, command) are built on `Traci
 ## Types
 
 ```ts
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings { audit: AuditLog }
   interface HttpContext { audit: AuditLog }
   interface Hooks { 'audit:recorded': [entry: AuditEntry] }
@@ -91,14 +91,14 @@ Plugins run with full trust in the app's process. One guard catches a common mis
 ## Plugin author tooling
 
 - `fct make:plugin @acme/audit`: package skeleton (`definePlugin`, `configure`, tests, README).
-- `createTestApp({ plugins: [audit()] })` in `@factoria/testing`, with fakes and hook triggers.
+- `createTestApp({ plugins: [audit()] })` in `@factoria-js/testing`, with fakes and hook triggers.
 - Conformance suites are mandatory for plugins that provide drivers.
 - `fct plugin:list`: load order, attached hooks, and what each plugin adds.
 - Plugin errors are always prefixed with the plugin name: `[@acme/audit] boot failed: …`.
 
 ## Compatibility
 
-- `requires.factoria` is checked at startup; `@factoria/core` is a `peerDependency`.
+- `requires.factoria` is checked at startup; `@factoria-js/core` is a `peerDependency`.
 - Plugins only access `PluginContext` (container, hooks, extend, config, logger), never framework internals.
 - Plugins are registered explicitly in `factoria.config.ts`; `node_modules` is never auto-scanned.
 - The plugin API is covered by the compatibility promise in [§15](15-releases-and-compatibility.md).

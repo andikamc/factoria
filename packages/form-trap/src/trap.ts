@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { Encrypter } from '@factoria/core'
+import type { Encrypter } from '@factoria-js/core'
 import type { FormTrap, FormTrapFields, FormTrapOptions, FormTrapReason } from './contracts.ts'
 
 /** Bound as additional authenticated data, so no other encrypted APP_KEY payload passes as a render time. */

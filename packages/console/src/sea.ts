@@ -10,7 +10,7 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve, sep } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 /** Every file under `dir`, following package symlinks (pnpm) but never leaving `limit`. */
 function filesUnder(dir: string, seen = new Set<string>()): string[] {

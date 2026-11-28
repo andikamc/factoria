@@ -1,4 +1,4 @@
-/** Public API of `@factoria/spreadsheet`: streaming XLSX writer and reader with no runtime dependency. */
+/** Public API of `@factoria-js/spreadsheet`: streaming XLSX writer and reader with no runtime dependency. */
 export { createWorkbook, MAX_COLUMNS, MAX_MERGES, MAX_ROWS } from './write/workbook.ts'
 export type {
   ColumnDefinition,

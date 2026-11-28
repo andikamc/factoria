@@ -27,7 +27,7 @@ describe('fct doctor', () => {
   })
 
   it('reads the versions the framework packages are on, and the keys an env file sets', () => {
-    assert.deepEqual(factoriaVersions({ dependencies: { '@factoria/core': '^1.4.0', fastify: '^5' }, devDependencies: { '@factoria/testing': '1.4.0' } }), ['1.4.0', '1.4.0'])
+    assert.deepEqual(factoriaVersions({ dependencies: { '@factoria-js/core': '^1.4.0', fastify: '^5' }, devDependencies: { '@factoria-js/testing': '1.4.0' } }), ['1.4.0', '1.4.0'])
     assert.deepEqual(envExampleKeys('# comment\nAPP_KEY=\nAPP_URL=\n\nDB=\n'), ['APP_KEY', 'APP_URL', 'DB'])
     const set = envKeysSet('APP_KEY=abc\nEMPTY=\nQUOTED=""\n# SKIPPED=1\n')
     assert.equal(set.has('APP_KEY'), true)
@@ -39,7 +39,7 @@ describe('fct doctor', () => {
   it('passes on a complete project', () => {
     const dir = project({
       'factoria.config.ts': 'export default {}',
-      'package.json': JSON.stringify({ name: 'app', version: '1.0.0', dependencies: { '@factoria/core': '^1.4.0', '@factoria/http': '^1.4.0' } }),
+      'package.json': JSON.stringify({ name: 'app', version: '1.0.0', dependencies: { '@factoria-js/core': '^1.4.0', '@factoria-js/http': '^1.4.0' } }),
       'pnpm-lock.yaml': 'lockfileVersion: 9',
       '.env.example': 'APP_KEY=\nAPP_URL=\n',
       '.env': 'APP_KEY=secret\nAPP_URL=http://localhost\n',
@@ -55,10 +55,10 @@ describe('fct doctor', () => {
   it('reports a project that would fail at boot or in production', () => {
     const dir = project({
       'factoria.config.ts': 'export default {}',
-      'package.json': JSON.stringify({ name: 'app', dependencies: { '@factoria/core': '^1.3.0', '@factoria/http': '^1.4.0' } }),
+      'package.json': JSON.stringify({ name: 'app', dependencies: { '@factoria-js/core': '^1.3.0', '@factoria-js/http': '^1.4.0' } }),
       // http 1.4.0 was released against core ^1.4.0; core 1.3.0 is installed.
-      'node_modules/@factoria/core/package.json': JSON.stringify({ name: '@factoria/core', version: '1.3.0' }),
-      'node_modules/@factoria/http/package.json': JSON.stringify({ name: '@factoria/http', version: '1.4.0', peerDependencies: { '@factoria/core': '^1.4.0' } }),
+      'node_modules/@factoria-js/core/package.json': JSON.stringify({ name: '@factoria-js/core', version: '1.3.0' }),
+      'node_modules/@factoria-js/http/package.json': JSON.stringify({ name: '@factoria-js/http', version: '1.4.0', peerDependencies: { '@factoria-js/core': '^1.4.0' } }),
       '.env.example': 'APP_KEY=\nDB_HOST=\n',
       '.env': 'APP_KEY=\n',
     })
@@ -80,14 +80,14 @@ describe('fct doctor', () => {
 
   it('accepts packages on different versions as long as every peer range is met', () => {
     const dir = project({
-      'node_modules/@factoria/core/package.json': JSON.stringify({ name: '@factoria/core', version: '1.6.0' }),
-      'node_modules/@factoria/http/package.json': JSON.stringify({ name: '@factoria/http', version: '1.7.0', peerDependencies: { '@factoria/core': '^1.6.0' } }),
-      'node_modules/@factoria/ignition/package.json': JSON.stringify({ name: '@factoria/ignition', version: '1.0.0', peerDependencies: { '@factoria/core': '^1.6.0', '@factoria/http': '^1.7.0' } }),
+      'node_modules/@factoria-js/core/package.json': JSON.stringify({ name: '@factoria-js/core', version: '1.6.0' }),
+      'node_modules/@factoria-js/http/package.json': JSON.stringify({ name: '@factoria-js/http', version: '1.7.0', peerDependencies: { '@factoria-js/core': '^1.6.0' } }),
+      'node_modules/@factoria-js/ignition/package.json': JSON.stringify({ name: '@factoria-js/ignition', version: '1.0.0', peerDependencies: { '@factoria-js/core': '^1.6.0', '@factoria-js/http': '^1.7.0' } }),
     })
     try {
       assert.deepEqual(peerMismatches(dir), [], 'three packages, three versions, all in range')
-      writeFileSync(join(dir, 'node_modules/@factoria/http/package.json'), JSON.stringify({ name: '@factoria/http', version: '1.6.0', peerDependencies: { '@factoria/core': '^1.6.0' } }))
-      assert.deepEqual(peerMismatches(dir), ['@factoria/ignition needs @factoria/http ^1.7.0, installed 1.6.0'])
+      writeFileSync(join(dir, 'node_modules/@factoria-js/http/package.json'), JSON.stringify({ name: '@factoria-js/http', version: '1.6.0', peerDependencies: { '@factoria-js/core': '^1.6.0' } }))
+      assert.deepEqual(peerMismatches(dir), ['@factoria-js/ignition needs @factoria-js/http ^1.7.0, installed 1.6.0'])
     } finally {
       rmSync(dir, { recursive: true, force: true })
     }

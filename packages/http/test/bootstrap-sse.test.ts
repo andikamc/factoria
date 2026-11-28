@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { createBootstrapSseBuffer } from '../src/index.ts'
 import { createTestServer } from './helpers.ts'
 

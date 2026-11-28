@@ -2,8 +2,8 @@
  * Runtime helpers `r` passed to every compiled template. They do the escaping and the guarded property
  * access; compiled code can reach nothing but the frozen data scope and these helpers.
  */
-import { FactoriaError, isFactoriaError } from '@factoria/core'
-import type { InertiaRoot, ViewHelpers, ViewRenderContext } from '@factoria/view'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
+import type { InertiaRoot, ViewHelpers, ViewRenderContext } from '@factoria-js/view'
 
 /** HTML that is already safe: `{{ }}` prints it as is. Slots and sections are `SafeString`s. */
 export class SafeString {
@@ -146,7 +146,7 @@ export class TemplateRuntime {
   /** `@csrf` */
   csrf(x: ViewRenderContext): string {
     const token = this.#helpers.csrfToken
-    if (token === undefined) throw fail('@csrf needs @factoria/security to be installed')
+    if (token === undefined) throw fail('@csrf needs @factoria-js/security to be installed')
     if (x.http === undefined) throw fail('@csrf needs the request: render with ctx.view.render()')
     return `<input type="hidden" name="_csrf" value="${escapeHtml(token(x.http))}">`
   }
@@ -169,14 +169,14 @@ export class TemplateRuntime {
   /** `@formTrap` */
   formTrap(): string {
     const fields = this.#helpers.formTrap
-    if (fields === undefined) throw fail('@formTrap needs the formTrap() plugin from @factoria/form-trap')
+    if (fields === undefined) throw fail('@formTrap needs the formTrap() plugin from @factoria-js/form-trap')
     return fields()
   }
 
   /** `@vite(...)` */
   async vite(entries: readonly unknown[], _x: ViewRenderContext): Promise<string> {
     const tags = this.#helpers.vite
-    if (tags === undefined) throw fail('@vite needs @factoria/vite to be installed')
+    if (tags === undefined) throw fail('@vite needs @factoria-js/vite to be installed')
     if (entries.length === 0) throw fail("@vite needs at least one entry, as in @vite('resources/app.ts')")
     return tags(entries.map(String))
   }
@@ -184,7 +184,7 @@ export class TemplateRuntime {
   /** `@inertia` */
   inertia(d: Readonly<Record<string, unknown>>): string {
     const root = d['$inertia'] as InertiaRoot | undefined
-    if (root === undefined) throw fail('@inertia needs the $inertia variable: render this view with @factoria/inertia')
+    if (root === undefined) throw fail('@inertia needs the $inertia variable: render this view with @factoria-js/inertia')
     return `<div id="${escapeHtml(root.id ?? 'app')}" data-page="${escapeHtml(JSON.stringify(root.page))}">${root.body ?? ''}</div>`
   }
 

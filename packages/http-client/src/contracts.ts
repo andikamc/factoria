@@ -1,5 +1,5 @@
 /**
- * Public contracts of `@factoria/http-client`.
+ * Public contracts of `@factoria-js/http-client`.
  *
  * The client is a thin layer over `fetch` that adds JSON helpers, timeouts,
  * retries with backoff, a concurrency-limited pool, test fakes and SSRF

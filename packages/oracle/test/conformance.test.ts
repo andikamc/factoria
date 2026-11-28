@@ -1,5 +1,5 @@
 import { after, describe, it } from 'node:test'
-import { runDatabaseConformance } from '@factoria/database/conformance'
+import { runDatabaseConformance } from '@factoria-js/database/conformance'
 import { oracle } from '../src/index.ts'
 import { dockerAvailable, startContainer } from './engine.ts'
 import type { RunningContainer } from './engine.ts'
@@ -10,7 +10,7 @@ const PASSWORD = 'FctConformance2026'
 const SERVICE = 'FREEPDB1'
 
 if (!(await dockerAvailable())) {
-  describe('@factoria/oracle conformance', () => {
+  describe('@factoria-js/oracle conformance', () => {
     if (process.env.FCT_REQUIRE_DOCKER === '1') {
       it('needs docker (FCT_REQUIRE_DOCKER=1)', () => {
         throw new Error('FCT_REQUIRE_DOCKER=1 but the docker daemon is not reachable')

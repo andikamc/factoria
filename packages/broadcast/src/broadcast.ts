@@ -1,6 +1,6 @@
-import { FactoriaError, definePlugin } from '@factoria/core'
-import type { Database, DbValue } from '@factoria/database'
-import type { SseEvent, WebSocketConnection } from '@factoria/http'
+import { FactoriaError, definePlugin } from '@factoria-js/core'
+import type { Database, DbValue } from '@factoria-js/database'
+import type { SseEvent, WebSocketConnection } from '@factoria-js/http'
 
 /** One relayed message. */
 export interface BroadcastMessage {
@@ -208,7 +208,7 @@ export function createBroadcaster(driver: BroadcastDriver): Broadcaster & { star
 }
 
 const broadcastPlugin = definePlugin<{ readonly driver: (container: { make(name: 'db'): Database }) => BroadcastDriver }>({
-  name: '@factoria/broadcast',
+  name: '@factoria-js/broadcast',
   async boot({ container, config, hooks }) {
     // Bound, so `({ make }) => …` destructuring keeps the container as `this`.
     const broadcaster = createBroadcaster(config.driver({ make: (name: 'db') => container.make(name) }))
@@ -226,7 +226,7 @@ export function broadcast(options: { readonly driver: (container: { make(name: '
   return broadcastPlugin(options)
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     broadcast: Broadcaster
   }

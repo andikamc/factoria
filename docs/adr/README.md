@@ -30,7 +30,7 @@ Format: Michael Nygard, [Documenting Architecture Decisions](https://cognitect.c
 | [0012](0012-one-name-for-mysql-and-mariadb.md) | One engine name, `mysql`, for MySQL and MariaDB | Accepted |
 | [0013](0013-solo-maintainer-with-ai-review.md) | One maintainer, with AI agents as the second reviewer | Accepted |
 | [0014](0014-dialect-hooks-for-more-engines.md) | Optional dialect hooks for more SQL engines | Accepted |
-| [0015](0015-github-hosting-and-package-registry.md) | GitHub for code and CI; packages on the Factoria registry | Accepted |
+| [0015](0015-github-hosting-and-package-registry.md) | GitHub for code and CI; `@factoria-js/*` on npmjs, mirrored to GitHub Packages | Accepted |
 | [0016](0016-spreadsheet-package.md) | A streaming spreadsheet package, and an asynchronous export writer in reports | Accepted |
 | [0017](0017-lockstep-package-versions.md) | One lockstep version for every package | Accepted |
 | [0018](0018-generic-app-features-and-storage-api.md) | Generic app features in the framework, and a Laravel-level storage API | Accepted |

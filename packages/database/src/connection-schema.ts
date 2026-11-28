@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import type { ConnectionSpec } from './registry.ts'
 
 /** Whitespace or a control character, which a host name never contains. */

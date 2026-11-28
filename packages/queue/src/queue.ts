@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { hostname } from 'node:os'
-import { FactoriaError, createLogger, createRequestContext, currentActor, currentContext, runWithContext, sleep } from '@factoria/core'
-import type { Actor, Container, Logger } from '@factoria/core'
+import { FactoriaError, createLogger, createRequestContext, currentActor, currentContext, runWithContext, sleep } from '@factoria-js/core'
+import type { Actor, Container, Logger } from '@factoria-js/core'
 import { DEFAULT_QUEUE } from './contracts.ts'
 import type { DispatchOptions, Job, JobContext, Queue, QueueDriver, QueueStats, ReservedJob, WorkOptions, WorkResult } from './contracts.ts'
 

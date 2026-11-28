@@ -1,5 +1,5 @@
 import { join, resolve } from 'node:path'
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import { createTemplateEngine } from './engine.ts'
 
 export interface TemplateOptions {
@@ -14,13 +14,13 @@ export interface TemplateOptions {
 }
 
 const templatePlugin = definePlugin<TemplateOptions>({
-  name: '@factoria/template',
-  requires: { plugins: ['@factoria/view'] },
+  name: '@factoria-js/template',
+  requires: { plugins: ['@factoria-js/view'] },
   async boot({ container, config, app }) {
     const registry = container.make('view.registry')
-    // `@csrf` works when the optional peer @factoria/security is installed.
+    // `@csrf` works when the optional peer @factoria-js/security is installed.
     try {
-      const security = (await import('@factoria/security')) as { csrfToken: (ctx: never) => string }
+      const security = (await import('@factoria-js/security')) as { csrfToken: (ctx: never) => string }
       registry.helpers.csrfToken = security.csrfToken as never
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ERR_MODULE_NOT_FOUND') throw error
@@ -39,7 +39,7 @@ const templatePlugin = definePlugin<TemplateOptions>({
 })
 
 /**
- * The `@factoria/template` plugin: registers the `template` engine with `@factoria/view`. Templates are
+ * The `@factoria-js/template` plugin: registers the `template` engine with `@factoria-js/view`. Templates are
  * `<viewsDir>/<name>.tpl.html` (`users.index` → `users/index.tpl.html`) and are compiled to ES modules
  * in `cacheDir`; nothing is evaluated from strings.
  */

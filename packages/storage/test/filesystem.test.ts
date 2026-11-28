@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { createStorageManager, filesystem, local, normalizePath, readOnly, scoped } from '../src/index.ts'
 import type { Disk, FileContents, Filesystem } from '../src/index.ts'
 

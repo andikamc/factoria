@@ -1,6 +1,6 @@
-import type { Migration, SchemaBuilder } from '@factoria/database/contracts'
+import type { Migration, SchemaBuilder } from '@factoria-js/database/contracts'
 
-/** The five tables of `@factoria/access`. */
+/** The five tables of `@factoria-js/access`. */
 export const ACCESS_TABLES = Object.freeze({
   /** Roles: `id`, `name`, `guard`; unique on (`name`, `guard`). */
   roles: 'access_roles',

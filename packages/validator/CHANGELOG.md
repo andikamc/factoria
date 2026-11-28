@@ -1,4 +1,4 @@
-# @factoria/validator
+# @factoria-js/validator
 
 ## 1.0.0
 

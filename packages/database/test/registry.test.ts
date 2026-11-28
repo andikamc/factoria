@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import type { Logger } from '@factoria/core'
+import type { Logger } from '@factoria-js/core'
 import { createConnectionRegistry, sqlite } from '../src/index.ts'
 import type { ConnectionRegistryOptions, ConnectionSpec } from '../src/index.ts'
 

@@ -3,15 +3,15 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { EventEmitter } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
-import { createQueue } from '@factoria/queue'
-import { local } from '@factoria/storage'
-import type { LocalDisk } from '@factoria/storage'
+import { EventEmitter } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
+import { createQueue } from '@factoria-js/queue'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk } from '@factoria-js/storage'
 import { createExports, defineExport, reportsStageMigration } from '../src/index.ts'
 import { resetSchema, seed } from './fixtures.ts'
-import { schema } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
 
 const tracked = defineExport<Record<string, never>>({
   name: 'tracked.csv',
@@ -28,7 +28,7 @@ async function columnNames(db: DatabaseManager): Promise<string[]> {
   return (await db.schema.columns('export_runs')).map((column) => column.name)
 }
 
-describe('@factoria/reports stage and meta on tracked runs [sqlite]', () => {
+describe('@factoria-js/reports stage and meta on tracked runs [sqlite]', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk

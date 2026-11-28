@@ -1,4 +1,4 @@
-# @factoria/opensearch
+# @factoria-js/opensearch
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/opensearch`
@@ -6,15 +6,15 @@
 
 ## README
 
-# @factoria/opensearch
+# @factoria-js/opensearch
 
-An [OpenSearch](https://opensearch.org) driver for `@factoria/search`. It talks to OpenSearch over its REST API with the global `fetch`, so it has no runtime dependencies. It passes the `@factoria/search` conformance suite against a real OpenSearch container.
+An [OpenSearch](https://opensearch.org) driver for `@factoria-js/search`. It talks to OpenSearch over its REST API with the global `fetch`, so it has no runtime dependencies. It passes the `@factoria-js/search` conformance suite against a real OpenSearch container.
 
 ## Use it
 
 ```ts
-import { opensearch } from '@factoria/opensearch'
-import type { SearchIndexDefinition } from '@factoria/search/contracts'
+import { opensearch } from '@factoria-js/opensearch'
+import type { SearchIndexDefinition } from '@factoria-js/search/contracts'
 
 const driver = opensearch({ node: 'http://127.0.0.1:9200' })
 
@@ -70,7 +70,7 @@ The test starts `opensearchproject/opensearch:2.17.1` (security plugin off, 512 
 `packages/opensearch/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/opensearch`. */
+/** Public API of `@factoria-js/opensearch`. */
 export { opensearch } from './driver.ts'
 export type { OpenSearchOptions } from './driver.ts'
 ```

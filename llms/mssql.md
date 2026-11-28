@@ -1,4 +1,4 @@
-# @factoria/mssql
+# @factoria-js/mssql
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/mssql`
@@ -6,14 +6,14 @@
 
 ## README
 
-# @factoria/mssql
+# @factoria-js/mssql
 
-SQL Server driver for `@factoria/database`. It talks TDS through `mssql` (over `tedious`, pure JavaScript), which is imported on first connect, so an app that never uses SQL Server never loads it.
+SQL Server driver for `@factoria-js/database`. It talks TDS through `mssql` (over `tedious`, pure JavaScript), which is imported on first connect, so an app that never uses SQL Server never loads it.
 
 <!-- no-test -->
 ```ts
-import { createDatabaseManager, defineDatabaseConfig } from '@factoria/database'
-import { mssql } from '@factoria/mssql'
+import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
+import { mssql } from '@factoria-js/mssql'
 
 const db = createDatabaseManager(
   defineDatabaseConfig({
@@ -59,9 +59,9 @@ await db.close()
  * - Savepoints are `save transaction` / `rollback transaction <name>`; SQL Server has no release.
  * - Cancellation sends a TDS attention (`request.cancel()`); the connection stays in the pool.
  */
-import { FactoriaError } from '@factoria/core'
-import { toInteger } from '@factoria/database'
-import type { ColumnType, ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { toInteger } from '@factoria-js/database'
+import type { ColumnType, ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type * as Mssql from 'mssql'
 import { mssqlDialect } from './dialect.ts'
 

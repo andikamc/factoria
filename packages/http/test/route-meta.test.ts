@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { createRouter } from '../src/index.ts'
 import type { Middleware } from '../src/index.ts'
 import { createTestServer } from './helpers.ts'

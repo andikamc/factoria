@@ -1,4 +1,4 @@
-import { defineRoutes, staticFile } from '@factoria/http'
+import { defineRoutes, staticFile } from '@factoria-js/http'
 import { home } from './controllers/home.ts'
 import { postsController } from './controllers/post.ts'
 import { shareLayoutData } from './middleware/share-layout-data.ts'

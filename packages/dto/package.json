@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/dto",
+  "name": "@factoria-js/dto",
   "version": "1.0.0",
   "description": "Factoria typed data objects: validated, mapped, hidden-field-aware DTOs that are route schemas (inspired by spatie/laravel-data)",
   "license": "MIT",
@@ -39,16 +39,16 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/validator": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/validator": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/orm": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/validator": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/validator": "workspace:*"
   },
   "repository": {
     "type": "git",

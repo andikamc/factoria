@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/webhooks",
+  "name": "@factoria-js/webhooks",
   "version": "1.0.0",
   "description": "Factoria webhooks: verified incoming deliveries and signed outgoing events",
   "license": "MIT",
@@ -39,18 +39,18 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/cache": "workspace:^",
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
-    "@factoria/http-client": "workspace:^"
+    "@factoria-js/cache": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
+    "@factoria-js/http-client": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/cache": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/http-client": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/http-client": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

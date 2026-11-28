@@ -3,9 +3,9 @@ import { loadProject } from '../project.ts'
 import { upgradeProject } from '../upgrade.ts'
 
 export const upgradeCommand = defineCommand('upgrade', {
-  description: 'Upgrade @factoria/* to a new major and run the codemods each package ships',
+  description: 'Upgrade @factoria-js/* to a new major and run the codemods each package ships',
   flags: {
-    to: { type: 'string', description: 'Target version for every @factoria/* package, e.g. 2.0.0' },
+    to: { type: 'string', description: 'Target version for every @factoria-js/* package, e.g. 2.0.0' },
     'dry-run': { type: 'boolean', description: 'Show what would change; write nothing', default: false },
   },
   async run({ flags, cwd, output }) {

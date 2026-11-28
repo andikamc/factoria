@@ -1,4 +1,4 @@
-# @factoria/http-client
+# @factoria-js/http-client
 
 ## 1.0.0
 

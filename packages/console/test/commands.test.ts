@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { after, before, describe, it } from 'node:test'
-import { ERROR_CODES, explain } from '@factoria/core'
+import { ERROR_CODES, explain } from '@factoria-js/core'
 import { createKernel } from '../src/kernel.ts'
 
 function createCapture() {
@@ -32,7 +32,7 @@ describe('Built-in Inspection and Operations Commands', () => {
     const configPath = resolve(tmpDir, 'factoria.config.ts')
     writeFileSync(
       configPath,
-      `import { defineConfig, definePlugin } from '@factoria/core'
+      `import { defineConfig, definePlugin } from '@factoria-js/core'
 
 const samplePlugin = definePlugin({
   name: 'test-plugin',

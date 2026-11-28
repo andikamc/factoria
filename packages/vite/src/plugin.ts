@@ -1,6 +1,6 @@
 import { join, resolve } from 'node:path'
-import { FactoriaError, definePlugin } from '@factoria/core'
-import type { ViewRegistry } from '@factoria/view'
+import { FactoriaError, definePlugin } from '@factoria-js/core'
+import type { ViewRegistry } from '@factoria-js/view'
 import { serveAsset } from './assets.ts'
 import type { ViteOptions } from './contracts.ts'
 import { createVite } from './vite.ts'
@@ -8,8 +8,8 @@ import { createVite } from './vite.ts'
 const BUILD_DIR = /^[A-Za-z0-9_-]+(?:\/[A-Za-z0-9_-]+)*$/
 
 const vitePlugin = definePlugin<ViteOptions>({
-  name: '@factoria/vite',
-  requires: { plugins: ['@factoria/view'] },
+  name: '@factoria-js/vite',
+  requires: { plugins: ['@factoria-js/view'] },
   boot({ container, config, app, extend }) {
     const buildDir = (config.buildDir ?? 'build').replace(/^\/+|\/+$/g, '')
     if (!BUILD_DIR.test(buildDir)) {
@@ -36,7 +36,7 @@ const vitePlugin = definePlugin<ViteOptions>({
 })
 
 /**
- * The `@factoria/vite` plugin. Gives `@vite(...)` in templates its tags and serves `<publicDir>/<buildDir>/assets/*`
+ * The `@factoria-js/vite` plugin. Gives `@vite(...)` in templates its tags and serves `<publicDir>/<buildDir>/assets/*`
  * with `Cache-Control: public, max-age=31536000, immutable`.
  *
  * In `local` with a dev server URL (or a `public/hot` file) the tags point at the dev server; otherwise they

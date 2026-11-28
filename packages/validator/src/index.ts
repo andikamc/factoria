@@ -1,5 +1,5 @@
 /**
- * `@factoria/validator` — typed schemas implementing Standard Schema v1 (`vendor: 'factoria'`).
+ * `@factoria-js/validator` — typed schemas implementing Standard Schema v1 (`vendor: 'factoria'`).
  */
 export { schema } from './builders.ts'
 export { ValidationError } from './schema.ts'

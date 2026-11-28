@@ -1,4 +1,4 @@
-# @factoria/spreadsheet
+# @factoria-js/spreadsheet
 
 ## 1.0.0
 

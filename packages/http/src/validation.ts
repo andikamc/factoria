@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { StandardSchemaV1, ValidationIssue } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { StandardSchemaV1, ValidationIssue } from '@factoria-js/core'
 import type { ValidatorAdapter } from './contracts.ts'
 
 export type InputPart = 'params' | 'query' | 'body'

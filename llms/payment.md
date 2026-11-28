@@ -1,14 +1,14 @@
-# @factoria/payment
+# @factoria-js/payment
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/payment`
-- **Description**: Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria/webhooks and @factoria/http-client
+- **Description**: Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria-js/webhooks and @factoria-js/http-client
 
 ## README
 
-# @factoria/payment
+# @factoria-js/payment
 
-One driver per payment gateway behind one contract: `checkout()`, `status()` and `notification()`. Drivers are built on `@factoria/http-client` and `@factoria/webhooks`.
+One driver per payment gateway behind one contract: `checkout()`, `status()` and `notification()`. Drivers are built on `@factoria-js/http-client` and `@factoria-js/webhooks`.
 
 | Driver | Checkout | Notifications |
 |---|---|---|
@@ -19,7 +19,7 @@ One driver per payment gateway behind one contract: `checkout()`, `status()` and
 
 <!-- no-test -->
 ```ts
-import { midtrans } from '@factoria/payment'
+import { midtrans } from '@factoria-js/payment'
 
 const gateway = midtrans({ serverKey: process.env.MIDTRANS_SERVER_KEY! }) // SB-Mid-server-… selects the sandbox
 
@@ -50,7 +50,7 @@ The test suite runs offline against the gateways' documented responses. Set `MID
 `packages/payment/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/payment`. */
+/** Public API of `@factoria-js/payment`. */
 export type * from './contracts.ts'
 export { midtrans, midtransStatus } from './midtrans.ts'
 export type { MidtransOptions } from './midtrans.ts'

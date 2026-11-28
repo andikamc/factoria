@@ -1,5 +1,5 @@
 /**
- * Public contracts of `@factoria/grpc`.
+ * Public contracts of `@factoria-js/grpc`.
  */
 import type { AddressInfo } from 'node:net'
 import type { ConnectRouter, ConnectRouterOptions } from '@connectrpc/connect'

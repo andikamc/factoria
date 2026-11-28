@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createWriteStream } from 'node:fs'
 import { after, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import {
   ZipArchive,
   ZipWriter,

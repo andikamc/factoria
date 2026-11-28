@@ -26,7 +26,7 @@ function modelSource(index: number): string {
   const previous = index === 0 ? undefined : `M${index - 1}`
   const next = index === MODELS - 1 ? undefined : `M${index + 1}`
   const imports = [previous, next].filter((name): name is string => name !== undefined).map((name) => `import { ${name} } from './m${name.slice(1)}.ts'`)
-  return `import { Model, col } from '@factoria/orm'
+  return `import { Model, col } from '@factoria-js/orm'
 ${imports.join('\n')}
 
 export class M${index} extends Model.define('m${index}', {
@@ -61,8 +61,8 @@ function controllerSource(index: number): string {
     else if (kind === 2) routes.push(`    r${route}: post('/:org/create${route}', { body: Body, response: Out }, ({ params, body }) => ({ id: params.org, name: body.name, email: body.email, passwordHash: 'x' })),`)
     else routes.push(`    r${route}: put('/:org/:id/update${route}', { body: Body }, ({ params, body, response }) => response.json({ ...params, ...body })),`)
   }
-  return `import { defineController, get, post, put } from '@factoria/http'
-import { schema } from '@factoria/validator'
+  return `import { defineController, get, post, put } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
 
 const Query = schema.object({ page: schema.coerceNumber().int().min(1).default(1), size: schema.coerceNumber().int().max(100).default(20), q: schema.string().optional() })
 const Body = schema.object({ name: schema.string().min(2), email: schema.string().email(), tags: schema.array(schema.string()).optional() })
@@ -98,11 +98,11 @@ function generate(): void {
       registry.push(`    'c${index}.r${route}': ${params}`)
     }
   }
-  writeFileSync(join(work, 'routes.d.ts'), `declare module '@factoria/http' {\n  interface RouteRegistry {\n${registry.join('\n')}\n  }\n}\nexport {}\n`)
+  writeFileSync(join(work, 'routes.d.ts'), `declare module '@factoria-js/http' {\n  interface RouteRegistry {\n${registry.join('\n')}\n  }\n}\nexport {}\n`)
   writeFileSync(
     join(work, 'app.ts'),
     `${imports.join('\n')}
-import { createRouter, routeFrom } from '@factoria/http'
+import { createRouter, routeFrom } from '@factoria-js/http'
 
 const router = createRouter()
 for (const controller of [${names.join(', ')}]) router.controller(controller)

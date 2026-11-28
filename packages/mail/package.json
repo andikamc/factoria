@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/mail",
+  "name": "@factoria-js/mail",
   "version": "1.0.0",
   "description": "Factoria mail: mailables, SMTP (node:net/tls), log and fake transports",
   "license": "MIT",
@@ -39,11 +39,11 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

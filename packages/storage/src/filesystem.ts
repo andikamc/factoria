@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { stat as statPath } from 'node:fs/promises'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { Disk, FileContents, Filesystem, ListEntry, ListOptions, LocalDisk, PutOptions, ResponseOptions, S3Disk, SetVisibilityOptions } from './contracts.ts'
 import { normalizePath } from './paths.ts'
 import { sniffType } from './upload.ts'

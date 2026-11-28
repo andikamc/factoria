@@ -9,6 +9,6 @@
 │ HTTP     │ Router · Middleware · Validator · HttpContext ─ HttpKernel ─ HttpDriver       │
 │ Core     │ Container + inject() · Provider · Lifecycle · Config/Env · Events · Logger    │
 └──────────────────────────────────────────────────────────────────────────────────────────┘
-        HTTP drivers:  node (built-in) │ @factoria/fastify │ @factoria/hono │ third party
-        DB drivers:    pg · mysql · sqlite (built-in) │ @factoria/mssql │ oracle │ libsql │ …
+        HTTP drivers:  node (built-in) │ @factoria-js/fastify │ @factoria-js/hono │ third party
+        DB drivers:    pg · mysql · sqlite (built-in) │ @factoria-js/mssql │ oracle │ libsql │ …
 ```

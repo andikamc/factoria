@@ -5,7 +5,7 @@ This tutorial takes you from an empty folder to a running container. It takes ab
 
 ## 1. Create the project
 
-`@factoria/*` comes from the Factoria registry, `registry.factoria.id`, which anyone can read: no account or token is needed. The project `.npmrc` that `fct new` writes already points there.
+`@factoria-js/*` comes from npmjs (`registry.npmjs.org`), which anyone can read: no account or token is needed. The project `.npmrc` that `fct new` writes already points there.
 
 ```sh
 fct new notes --api     # JSON only; without --api you get the web kit with pages
@@ -31,7 +31,7 @@ Give the model its columns:
 
 <!-- file: app/models/note.ts -->
 ```ts
-import { Model, col } from '@factoria/orm'
+import { Model, col } from '@factoria-js/orm'
 
 export class Note extends Model.define('notes', {
   id: col.increments(),
@@ -52,8 +52,8 @@ fct migrate
 
 <!-- file: app/routes.ts -->
 ```ts
-import { defineRoutes } from '@factoria/http'
-import { schema } from '@factoria/validator'
+import { defineRoutes } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
 import { Note } from './models/note.ts'
 
 const NewNote = schema.object({ title: schema.string().min(1).max(120), body: schema.string().optional() })
@@ -74,10 +74,10 @@ A body that fails the schema gets `422` with the failing fields in `errors`, wit
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { useDatabase } from '@factoria/orm'
-import { createTestApp } from '@factoria/testing'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { useDatabase } from '@factoria-js/orm'
+import { createTestApp } from '@factoria-js/testing'
 import routes from '../app/routes.ts'
 
 test('POST /notes stores a note, and a bad body is a 422', async () => {

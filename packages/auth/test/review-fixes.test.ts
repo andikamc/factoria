@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { HttpContext } from '@factoria/core'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
-import { createTestApp } from '@factoria/testing'
+import type { HttpContext } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
+import { createTestApp } from '@factoria-js/testing'
 import { auth, sessionGuard } from '../src/index.ts'
 import type { AuthUser, SessionGuard } from '../src/index.ts'
 

@@ -1,4 +1,4 @@
-# @factoria/auth
+# @factoria-js/auth
 
 ## 1.0.0
 

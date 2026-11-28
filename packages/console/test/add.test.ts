@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import { after, afterEach, describe, it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { createKernel } from '../src/kernel.ts'
 import { addImport, addPlugin } from '../src/recipes/codemod.ts'
 import { defineRecipe } from '../src/recipes/define.ts'
@@ -19,7 +19,7 @@ function capture() {
   return { write: (chunk: string) => void (buf += chunk), get output() { return buf } }
 }
 
-const EMPTY_CONFIG = `import { defineConfig } from '@factoria/core'
+const EMPTY_CONFIG = `import { defineConfig } from '@factoria-js/core'
 
 export default defineConfig({
   name: 'add-app',
@@ -50,7 +50,7 @@ describe('fct add', () => {
     const dir = mkdtempSync(resolve(tmpBase, 'add-'))
     dirs.push(dir)
     writeFileSync(resolve(dir, 'factoria.config.ts'), EMPTY_CONFIG)
-    writeFileSync(resolve(dir, 'package.json'), JSON.stringify({ name: 'add-app', type: 'module', packageManager: 'pnpm@12.16.1', dependencies: { '@factoria/core': 'workspace:*' } }, null, 2))
+    writeFileSync(resolve(dir, 'package.json'), JSON.stringify({ name: 'add-app', type: 'module', packageManager: 'pnpm@12.16.1', dependencies: { '@factoria-js/core': 'workspace:*' } }, null, 2))
     for (const [name, content] of Object.entries(files)) {
       mkdirSync(resolve(dir, name, '..'), { recursive: true })
       writeFileSync(resolve(dir, name), content)
@@ -86,19 +86,19 @@ describe('fct add', () => {
     assert.equal(code, 0, stderr.output)
 
     // Install ran with the project's package manager, before any file was written.
-    assert.deepEqual(installs, [{ command: 'pnpm', args: ['add', '--workspace', '@factoria/http'], cwd: dir }])
+    assert.deepEqual(installs, [{ command: 'pnpm', args: ['add', '--workspace', '@factoria-js/http'], cwd: dir }])
 
     const config = readFileSync(resolve(dir, 'factoria.config.ts'), 'utf8')
-    assert.match(config, /import \{ http \} from '@factoria\/http'/)
+    assert.match(config, /import \{ http \} from '@factoria-js\/http'/)
     assert.match(config, /plugins: \[http\(\)\]/)
     assert.ok(existsSync(resolve(dir, 'bin/server.ts')))
     assert.match(readFileSync(resolve(dir, '.env.example'), 'utf8'), /^# HTTP port.*\nPORT=3333\n$/)
-    assert.match(stdout.output, /\+ import \{ http \} from '@factoria\/http'/, 'the diff is shown')
+    assert.match(stdout.output, /\+ import \{ http \} from '@factoria-js\/http'/, 'the diff is shown')
     assert.match(stdout.output, /fct serve --watch/, 'next steps are printed')
 
     // "Working app": the generated server boots from the edited config and answers HTTP.
     const routesConfig = config.replace('plugins: [http()]', "plugins: [http({ port: 0, host: '127.0.0.1', routes: [defineRoutes((router) => router.get('/ping', () => 'pong'))] })]")
-    writeFileSync(resolve(dir, 'factoria.config.ts'), routesConfig.replace("import { http } from '@factoria/http'", "import { defineRoutes, http } from '@factoria/http'"))
+    writeFileSync(resolve(dir, 'factoria.config.ts'), routesConfig.replace("import { http } from '@factoria-js/http'", "import { defineRoutes, http } from '@factoria-js/http'"))
     const child = spawn(process.execPath, ['--no-warnings', resolve(dir, 'bin/server.ts')], { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] })
     let exited = false
     const exit = new Promise<void>((resolveExit) => child.once('exit', () => {
@@ -178,10 +178,10 @@ describe('fct add', () => {
     fakeInstall(0)
     const before = snapshot(dir)
     const stdout = capture()
-    assert.equal(await createKernel({ cwd: dir, stdout, stderr: capture() }).run(['add', '@factoria/http', '--dry-run', '--json']), 0)
+    assert.equal(await createKernel({ cwd: dir, stdout, stderr: capture() }).run(['add', '@factoria-js/http', '--dry-run', '--json']), 0)
     const plan = JSON.parse(stdout.output) as { package: string; install: string; applied: boolean; changes: { path: string; action: string }[] }
-    assert.equal(plan.package, '@factoria/http')
-    assert.equal(plan.install, 'pnpm add --workspace @factoria/http')
+    assert.equal(plan.package, '@factoria-js/http')
+    assert.equal(plan.install, 'pnpm add --workspace @factoria-js/http')
     assert.equal(plan.applied, false)
     assert.deepEqual(plan.changes.map((change) => `${change.action} ${change.path}`), ['update factoria.config.ts', 'create bin/server.ts', 'create .env.example'])
     assert.deepEqual(snapshot(dir), before)
@@ -193,7 +193,7 @@ describe('fct add', () => {
     fakeInstall(0)
     await createKernel({ cwd: dir, stdout: capture(), stderr: capture() }).run(['add', 'http', '--yes'])
     const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8')) as { dependencies: Record<string, string> }
-    pkg.dependencies['@factoria/http'] = 'workspace:*'
+    pkg.dependencies['@factoria-js/http'] = 'workspace:*'
     writeFileSync(resolve(dir, 'package.json'), JSON.stringify(pkg))
     const before = snapshot(dir)
     const stdout = capture()
@@ -208,7 +208,7 @@ describe('fct add', () => {
     const before = snapshot(dir)
     const stderr = capture()
     assert.equal(await createKernel({ cwd: dir, stdout: capture(), stderr }).run(['add', 'http', '--yes']), 1)
-    assert.match(stderr.output, /FCT_E065: `pnpm add --workspace @factoria\/http` exited with code 7/)
+    assert.match(stderr.output, /FCT_E065: `pnpm add --workspace @factoria-js\/http` exited with code 7/)
     assert.deepEqual(snapshot(dir), before)
   })
 
@@ -218,13 +218,13 @@ describe('fct add', () => {
     const before = snapshot(dir)
     const stderr = capture()
     assert.equal(await createKernel({ cwd: dir, stdout: capture(), stderr }).run(['add', 'http', '--yes']), 1)
-    assert.match(stderr.output, /FCT_E064: \[@factoria\/http\] "bin\/server\.ts" already exists/)
+    assert.match(stderr.output, /FCT_E064: \[@factoria-js\/http\] "bin\/server\.ts" already exists/)
     assert.deepEqual(snapshot(dir), before)
   })
 
   it('refuses a config it cannot edit safely, naming the manual change (FCT_E064)', async () => {
     const dir = project()
-    writeFileSync(resolve(dir, 'factoria.config.ts'), "import { defineConfig } from '@factoria/core'\nexport default defineConfig({ plugins: makePlugins() })\n")
+    writeFileSync(resolve(dir, 'factoria.config.ts'), "import { defineConfig } from '@factoria-js/core'\nexport default defineConfig({ plugins: makePlugins() })\n")
     fakeInstall(0)
     const before = snapshot(dir)
     const stderr = capture()
@@ -245,7 +245,7 @@ describe('fct add', () => {
     const dir = project()
     fakeInstall(0)
     assert.equal(await createKernel({ cwd: dir, stdout: capture(), stderr: capture() }).run(['add', 'testing', '--yes']), 0)
-    assert.deepEqual(installs[0]?.args, ['add', '-D', '--workspace', '@factoria/testing'])
+    assert.deepEqual(installs[0]?.args, ['add', '-D', '--workspace', '@factoria-js/testing'])
   })
 
   it('loads a third-party recipe from the installed package\'s ./recipe export', async () => {
@@ -324,26 +324,26 @@ describe('recipe helpers', () => {
     try {
       writeFileSync(resolve(ws, 'pnpm-workspace.yaml'), 'packages:\n  - packages/*\n')
       mkdirSync(resolve(ws, 'packages/http'), { recursive: true })
-      writeFileSync(resolve(ws, 'packages/http/package.json'), JSON.stringify({ name: '@factoria/http' }))
+      writeFileSync(resolve(ws, 'packages/http/package.json'), JSON.stringify({ name: '@factoria-js/http' }))
       mkdirSync(resolve(ws, 'apps/api'), { recursive: true })
-      assert.equal(workspaceProviding(resolve(ws, 'apps/api'), ['@factoria/http']), ws)
-      assert.equal(workspaceProviding(resolve(ws, 'apps/api'), ['@factoria/http', '@acme/other']), undefined)
-      assert.equal(workspaceProviding(tmpdir(), ['@factoria/http']), undefined)
+      assert.equal(workspaceProviding(resolve(ws, 'apps/api'), ['@factoria-js/http']), ws)
+      assert.equal(workspaceProviding(resolve(ws, 'apps/api'), ['@factoria-js/http', '@acme/other']), undefined)
+      assert.equal(workspaceProviding(tmpdir(), ['@factoria-js/http']), undefined)
     } finally {
       rmSync(ws, { recursive: true, force: true })
     }
   })
 
   it('renderDiff shows only changed lines with context, removals first', () => {
-    const original = "import { defineConfig } from '@factoria/core'\n\nexport default defineConfig({\n  name: 'a',\n})\n"
-    const edited = "import { defineConfig } from '@factoria/core'\nimport { http } from '@factoria/http'\n\nexport default defineConfig({\n  name: 'a',\n  plugins: [http()],\n})\n"
+    const original = "import { defineConfig } from '@factoria-js/core'\n\nexport default defineConfig({\n  name: 'a',\n})\n"
+    const edited = "import { defineConfig } from '@factoria-js/core'\nimport { http } from '@factoria-js/http'\n\nexport default defineConfig({\n  name: 'a',\n  plugins: [http()],\n})\n"
     assert.equal(
       renderDiff({ path: 'factoria.config.ts', action: 'update', before: original, after: edited }),
       [
         '--- factoria.config.ts',
         '+++ factoria.config.ts',
-        "  import { defineConfig } from '@factoria/core'",
-        "+ import { http } from '@factoria/http'",
+        "  import { defineConfig } from '@factoria-js/core'",
+        "+ import { http } from '@factoria-js/http'",
         '  ',
         '  export default defineConfig({',
         "    name: 'a',",
@@ -358,8 +358,8 @@ describe('recipe helpers', () => {
   })
 
   it('codemods keep multi-line plugin arrays and skip lookalikes in strings and comments', () => {
-    const source = "import { defineConfig } from '@factoria/core'\n// plugins: [fake]\nconst note = 'plugins: [nope]'\nexport default defineConfig({\n  plugins: [\n    audit(),\n  ],\n})\n"
-    const out = addPlugin(addImport(source, { names: ['http'], from: '@factoria/http' }), 'http()')
+    const source = "import { defineConfig } from '@factoria-js/core'\n// plugins: [fake]\nconst note = 'plugins: [nope]'\nexport default defineConfig({\n  plugins: [\n    audit(),\n  ],\n})\n"
+    const out = addPlugin(addImport(source, { names: ['http'], from: '@factoria-js/http' }), 'http()')
     assert.match(out, /plugins: \[\n {4}audit\(\),\n {4}http\(\),\n {2}\]/)
     assert.match(out, /\/\/ plugins: \[fake\]/)
     assert.match(out, /'plugins: \[nope\]'/)

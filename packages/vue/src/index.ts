@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/vue`: server-side rendering of Vue pages with state for hydration.
+ * Public API of `@factoria-js/vue`: server-side rendering of Vue pages with state for hydration.
  */
 export type * from './contracts.ts'
 export { createVueEngine } from './engine.ts'

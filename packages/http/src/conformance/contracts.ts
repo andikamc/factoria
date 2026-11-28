@@ -1,5 +1,5 @@
 /**
- * Locked contract of `@factoria/http/conformance`.
+ * Locked contract of `@factoria-js/http/conformance`.
  *
  * A driver passes when every case passes against a real server it started. The suite owns the
  * app, routes, and assertions; the driver under test only provides transport.

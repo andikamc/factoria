@@ -1,4 +1,4 @@
-# @factoria/validator
+# @factoria-js/validator
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/validator`
@@ -6,13 +6,13 @@
 
 ## README
 
-# @factoria/validator
+# @factoria-js/validator
 
-`@factoria/validator` provides immutable, typed schemas that implement Standard Schema v1 (`vendor: 'factoria'`). Schemas can parse values synchronously or validate through the Standard Schema interface; `@factoria/http` accepts them directly. The examples below are checked against the public exports and types (**tested**).
+`@factoria-js/validator` provides immutable, typed schemas that implement Standard Schema v1 (`vendor: 'factoria'`). Schemas can parse values synchronously or validate through the Standard Schema interface; `@factoria-js/http` accepts them directly. The examples below are checked against the public exports and types (**tested**).
 
 ## 1. Install
 
-Install from the Factoria registry: an app from `fct new` already has `@factoria:registry=https://registry.factoria.id/` in its `.npmrc`, and no token is needed. In this monorepo, `@factoria/validator` is a workspace package. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, `@factoria-js/validator` is a workspace package. The license is the internal-use license in [`LICENSE`](../../LICENSE).
 
 ## 2. Builders
 
@@ -36,8 +36,8 @@ Import `schema` and compose schemas for primitives and collections. `Infer<S>` e
 | `schema.unknown()` | Any value | `schema.unknown()` |
 
 ```ts
-import { schema } from '@factoria/validator'
-import type { Infer, InferInput } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
+import type { Infer, InferInput } from '@factoria-js/validator'
 
 const userSchema = schema.object({
   name: schema.string().trim().min(1),
@@ -56,7 +56,7 @@ void input
 `schema.dateOnly()` accepts a `YYYY-MM-DD` string that is a real calendar date and outputs a `Temporal.PlainDate`; `2026-02-31` is refused, never clamped. `schema.dateRange({ maxDays, defaultDays, today })` accepts `{ from, to }` of such dates, refuses `from` after `to`, and caps the inclusive span at `maxDays`. When `defaultDays` is set and both `from` and `to` are absent (or input is `undefined`), it defaults to the last `defaultDays` days ending today using the **UTC** calendar date (`Temporal.Now.plainDateISO('UTC')`), unless `today` overrides the clock (useful in tests).
 
 ```ts
-import { schema } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
 
 const report = schema.dateRange({ maxDays: 31, defaultDays: 7 })
 const period = report.parse({ from: '2026-01-01', to: '2026-01-31' })
@@ -77,7 +77,7 @@ Modifiers return new schema instances; they do not mutate the original schema. T
 Object schemas support `extend`, `pick`, `omit`, and `partial`.
 
 ```ts
-import { schema, toJsonSchema } from '@factoria/validator'
+import { schema, toJsonSchema } from '@factoria-js/validator'
 
 const original = schema.string()
 const normalized = original.trim().toLowerCase().min(2)
@@ -103,7 +103,7 @@ Modifier order matters: `.optional().default(x)` keeps the default, but `.defaul
 Object schemas strip unknown keys by default. `.strip()` selects that behavior explicitly; `.strict()` reports unknown keys as issues; `.passthrough()` copies unknown keys except `__proto__`, `constructor`, and `prototype`. Parsed object and record outputs are prototype-less objects.
 
 ```ts
-import { schema } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
 
 const fields = { name: schema.string() }
 const strip = schema.object(fields).parse({ name: 'Ada', extra: true })
@@ -119,8 +119,8 @@ void passthrough
 Every built-in schema implements Standard Schema v1 and can be passed directly to packages that accept that contract. `parse()` throws `ValidationError` with all issues; `safeParse()` returns a Standard Schema success or failure result without throwing. Foreign Standard Schema objects can be nested in objects, arrays, unions, and records. Their validators may be asynchronous when used through `['~standard'].validate()` or by an integrating package.
 
 ```ts
-import type { StandardSchemaV1 } from '@factoria/core'
-import { schema, ValidationError } from '@factoria/validator'
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import { schema, ValidationError } from '@factoria-js/validator'
 
 const upper = {
   '~standard': {
@@ -151,7 +151,7 @@ void result
 `schema.union([...])` tries members in order and returns the first successful result. If no member matches, it reports one issue at the union path (`No union member matched`); it does not combine the individual member failures.
 
 ```ts
-import { schema } from '@factoria/validator'
+import { schema } from '@factoria-js/validator'
 
 const id = schema.union([schema.string(), schema.coerceNumber()])
 const result = id.safeParse(true)
@@ -161,7 +161,7 @@ void result
 
 ## 7. Reference
 
-Value exports from `@factoria/validator`:
+Value exports from `@factoria-js/validator`:
 
 | Export | Purpose |
 |---|---|
@@ -176,7 +176,7 @@ Value exports from `@factoria/validator`:
 
 ```ts
 /**
- * `@factoria/validator` — typed schemas implementing Standard Schema v1 (`vendor: 'factoria'`).
+ * `@factoria-js/validator` — typed schemas implementing Standard Schema v1 (`vendor: 'factoria'`).
  */
 export { schema } from './builders.ts'
 export { ValidationError } from './schema.ts'

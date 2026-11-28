@@ -5,11 +5,11 @@ import { createConnectRouter } from '@connectrpc/connect'
 import { connectNodeAdapter } from '@connectrpc/connect-node'
 import { createFetchHandler } from '@connectrpc/connect/protocol'
 import type { UniversalHandler } from '@connectrpc/connect/protocol'
-import { definePlugin } from '@factoria/core'
-import type { Container } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
+import type { Container } from '@factoria-js/core'
 import type { GrpcOptions, GrpcServer } from './contracts.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     grpc: GrpcServer
   }
@@ -34,8 +34,8 @@ function stateOf(container: Container): State {
 }
 
 const grpcPlugin = definePlugin<GrpcOptions>({
-  name: '@factoria/grpc',
-  requires: { plugins: ['@factoria/http'] },
+  name: '@factoria-js/grpc',
+  requires: { plugins: ['@factoria-js/http'] },
   register({ container }) {
     const state = stateOf(container)
     container.instance('grpc', {
@@ -101,7 +101,7 @@ const grpcPlugin = definePlugin<GrpcOptions>({
 })
 
 /**
- * The `@factoria/grpc` plugin: serves your Connect services over the Connect protocol and gRPC-Web on
+ * The `@factoria-js/grpc` plugin: serves your Connect services over the Connect protocol and gRPC-Web on
  * the app's HTTP port, and over native gRPC on an HTTP/2 port when `http2Port` is set.
  */
 export function grpc(options: GrpcOptions) {

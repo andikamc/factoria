@@ -1,5 +1,5 @@
 /**
- * `@factoria/database/conformance`: registers `node:test` blocks that run every case
+ * `@factoria-js/database/conformance`: registers `node:test` blocks that run every case
  * against one connection config. The cases use the public API apps use (`createDatabaseManager`,
  * `defineDatabaseConfig`, `createMigrator`, `defineMigration`), so a green run proves the whole stack
  * (driver + dialect + query builder + schema builder + migrator) on that engine.
@@ -1143,7 +1143,7 @@ export function runDatabaseConformance(options: DatabaseConformanceOptions): voi
   const timeout = options.timeout ?? DEFAULT_TIMEOUT
   let env: Env | undefined
 
-  describe(`@factoria/database conformance: ${options.name}`, () => {
+  describe(`@factoria-js/database conformance: ${options.name}`, () => {
     before(
       async () => {
         const config = await options.connection()

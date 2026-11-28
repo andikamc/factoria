@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
-import type { TestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
+import type { TestApp } from '@factoria-js/testing'
 import { session } from '../src/index.ts'
 import type { DeviceLimitOptions, Session } from '../src/index.ts'
 

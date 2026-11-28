@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { Container } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
+import type { Container } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
 import { cache, defineCacheConfig, memoryStore } from '../src/index.ts'
 
 describe('cache() with a function config', () => {

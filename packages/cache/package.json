@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/cache",
+  "name": "@factoria-js/cache",
   "version": "1.0.0",
   "description": "Factoria cache: memory, database and failover stores, cross-process locks, funnel",
   "license": "MIT",
@@ -39,13 +39,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

@@ -1,4 +1,4 @@
-# @factoria/webhooks
+# @factoria-js/webhooks
 
 ## 1.0.0
 

@@ -1,4 +1,4 @@
-# @factoria/vue
+# @factoria-js/vue
 
 ## 1.0.0
 

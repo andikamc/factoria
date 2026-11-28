@@ -1,14 +1,14 @@
-# @factoria/admin
+# @factoria-js/admin
 
 Server-rendered admin panel for ORM models. Every model you register gets list, show, create, edit and delete screens. Every route needs a signed-in user and is checked against the resource's policy before any data is read or written. A resource without a policy rule denies the action.
 
-Peers: `@factoria/core`, `@factoria/http`, `@factoria/orm`, `@factoria/auth`, `@factoria/security`, `@factoria/session`. No runtime dependencies of its own, no client bundle.
+Peers: `@factoria-js/core`, `@factoria-js/http`, `@factoria-js/orm`, `@factoria-js/auth`, `@factoria-js/security`, `@factoria-js/session`. No runtime dependencies of its own, no client bundle.
 
 ## Use
 
 <!-- no-test -->
 ```ts
-import { admin, resource } from '@factoria/admin'
+import { admin, resource } from '@factoria-js/admin'
 
 admin({
   path: '/admin',

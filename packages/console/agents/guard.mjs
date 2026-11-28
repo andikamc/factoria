@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 
 // `node_modules` at a path start: after a slash, or after anything that is not part of a name (a space,
 // a quote, `=`), so `cat node_modules/…` in a shell command matches as well as an absolute file path.
-const FRAMEWORK = /(^|[^\w.@-])node_modules[\\/](\.pnpm[\\/]@factoria\+[^\\/]+[\\/]node_modules[\\/])?@factoria(?![\w.-])/
+const FRAMEWORK = /(^|[^\w.@-])node_modules[\\/](\.pnpm[\\/]@factoria-js\+[^\\/]+[\\/]node_modules[\\/])?@factoria-js(?![\w.-])/
 // Shell commands that read or list files. Writing to the framework is not the concern here; reading it is.
 const SHELL_READ = /(^|[\s;&|(`$])(cat|less|more|head|tail|bat|sed|awk|grep|egrep|fgrep|rg|ag|ack|find|fd|ls|tree|wc|strings|xxd|od|nl|cut|sort|uniq|diff|cmp|code|vim|nano|open|python3?|node|deno|bun|Get-Content|gc|type|Select-String)\b/
 
@@ -19,7 +19,7 @@ const PROJECT = process.env.CLAUDE_PROJECT_DIR ?? process.env.GEMINI_PROJECT_DIR
 
 /** The refusal, in each agent's documented hook output format. */
 function refusal(reason) {
-  if (AGENT === 'cursor') return { permission: 'deny', user_message: 'Blocked: use the Factoria docs (npx fct docs) instead of node_modules/@factoria.', agent_message: reason }
+  if (AGENT === 'cursor') return { permission: 'deny', user_message: 'Blocked: use the Factoria docs (npx fct docs) instead of node_modules/@factoria-js.', agent_message: reason }
   if (AGENT === 'gemini') return { decision: 'deny', reason }
   // Claude Code and Codex share this shape.
   return { hookSpecificOutput: { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason } }
@@ -45,7 +45,7 @@ function allow() {
 }
 
 function hint(target) {
-  const pkg = /@factoria[\\/]([a-z0-9-]+)/.exec(target)?.[1]
+  const pkg = /@factoria-js[\\/]([a-z0-9-]+)/.exec(target)?.[1]
   const scope = pkg === undefined ? '' : ` --package ${pkg}`
   return [
     "Blocked: this reads the Factoria framework's installed files. Look it up in the docs for the installed version instead:",

@@ -1,4 +1,4 @@
-# @factoria/admin
+# @factoria-js/admin
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/admin`
@@ -6,17 +6,17 @@
 
 ## README
 
-# @factoria/admin
+# @factoria-js/admin
 
 Server-rendered admin panel for ORM models. Every model you register gets list, show, create, edit and delete screens. Every route needs a signed-in user and is checked against the resource's policy before any data is read or written. A resource without a policy rule denies the action.
 
-Peers: `@factoria/core`, `@factoria/http`, `@factoria/orm`, `@factoria/auth`, `@factoria/security`, `@factoria/session`. No runtime dependencies of its own, no client bundle.
+Peers: `@factoria-js/core`, `@factoria-js/http`, `@factoria-js/orm`, `@factoria-js/auth`, `@factoria-js/security`, `@factoria-js/session`. No runtime dependencies of its own, no client bundle.
 
 ## Use
 
 <!-- no-test -->
 ```ts
-import { admin, resource } from '@factoria/admin'
+import { admin, resource } from '@factoria-js/admin'
 
 admin({
   path: '/admin',
@@ -49,7 +49,7 @@ The panel runs behind the `session`, `csrf` and `auth` middleware, so register t
 `packages/admin/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/admin`. */
+/** Public API of `@factoria-js/admin`. */
 export type * from './contracts.ts'
 export { DEFAULT_PER_PAGE, MAX_PER_PAGE } from './contracts.ts'
 export { admin, resource } from './plugin.ts'

@@ -1,4 +1,4 @@
-# @factoria/i18n
+# @factoria-js/i18n
 
 ## 1.0.0
 

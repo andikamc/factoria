@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { test } from 'node:test'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { createHttpClient, isForbiddenAddress } from '../src/index.ts'
 import type { HttpTransport, ResolvedAddress } from '../src/index.ts'
 

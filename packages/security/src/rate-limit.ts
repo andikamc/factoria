@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { CacheStore } from '@factoria/cache/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { CacheStore } from '@factoria-js/cache/contracts'
 import type { RateLimitOptions } from './contracts.ts'
 import { problem, withHeaders } from './util.ts'
 import type { Middleware } from './util.ts'
@@ -49,10 +49,10 @@ export const rateLimitKey = {
 export function rateLimit(options: RateLimitOptions): Middleware {
   const { limit, windowMs } = options
   if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(windowMs) || windowMs < 1) {
-    throw new FactoriaError('FCT_E024', '[@factoria/security] Invalid rateLimit options: limit and windowMs must be positive integers.')
+    throw new FactoriaError('FCT_E024', '[@factoria-js/security] Invalid rateLimit options: limit and windowMs must be positive integers.')
   }
   if (options.cache === undefined) {
-    throw new FactoriaError('FCT_E024', '[@factoria/security] Invalid rateLimit options: pass cache (a store, or a function returning one), or use the security() plugin.')
+    throw new FactoriaError('FCT_E024', '[@factoria-js/security] Invalid rateLimit options: pass cache (a store, or a function returning one), or use the security() plugin.')
   }
   const source = options.cache
   const store = (): CacheStore => (typeof source === 'function' ? source() : source)

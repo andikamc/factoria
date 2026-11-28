@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { createWorkbook, ZipArchive } from '../src/index.ts'
 import { xlsxWriter } from '../src/reports.ts'
 import { cleanup, openpyxl, openpyxlAvailable, tempFile } from './helpers.ts'

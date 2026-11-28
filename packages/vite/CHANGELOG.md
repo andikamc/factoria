@@ -1,4 +1,4 @@
-# @factoria/vite
+# @factoria-js/vite
 
 ## 1.0.0
 

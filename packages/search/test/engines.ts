@@ -1,9 +1,9 @@
 /** The built-in engines for ORM tests: SQLite (the default, ADR 0011) always; MySQL (on MySQL and MariaDB servers) and PostgreSQL need docker. */
 import { after, before, describe } from 'node:test'
-import type { ConnectionConfig, DatabaseManager } from '@factoria/database'
-import { createDatabaseManager, defineDatabaseConfig, mysql, postgres, sqlite } from '@factoria/database'
-import { dockerAvailable, startEngine } from '@factoria/database/conformance'
-import type { RunningEngine } from '@factoria/database/conformance'
+import type { ConnectionConfig, DatabaseManager } from '@factoria-js/database'
+import { createDatabaseManager, defineDatabaseConfig, mysql, postgres, sqlite } from '@factoria-js/database'
+import { dockerAvailable, startEngine } from '@factoria-js/database/conformance'
+import type { RunningEngine } from '@factoria-js/database/conformance'
 
 /** A run: the engine name apps configure, plus the server it runs against for `mysql`. */
 export type EngineName = 'sqlite' | 'mysql' | 'mysql (MariaDB server)' | 'postgres'

@@ -1,6 +1,6 @@
 import type { AuthUser, IdTokenClaims, UserProvider } from './contracts.ts'
 
-/** The part of an `@factoria/orm` model class the provider uses: `Model.find(id)`. */
+/** The part of an `@factoria-js/orm` model class the provider uses: `Model.find(id)`. */
 export interface FindableModel {
   find(id: string | number | bigint): Promise<unknown>
 }
@@ -12,7 +12,7 @@ export interface OrmUserProviderOptions<U extends AuthUser> {
 }
 
 /**
- * A {@link UserProvider} over an `@factoria/orm` model: `findById` is `Model.find(id)`. Token and OIDC
+ * A {@link UserProvider} over an `@factoria-js/orm` model: `findById` is `Model.find(id)`. Token and OIDC
  * flows hand ids over as strings; the ORM casts them to the key column.
  *
  * ```ts

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { EventEmitter } from 'node:events'
-import { createHasher } from '@factoria/core'
+import { createHasher } from '@factoria-js/core'
 import { auth } from '../src/index.ts'
 import type { AuthUser, UserProvider } from '../src/index.ts'
 import { AUTH_USER_FLAGS, runAuthUser } from '../src/auth-user-command.ts'

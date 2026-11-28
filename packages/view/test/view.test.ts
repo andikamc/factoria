@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict'
 import { subscribe, unsubscribe } from 'node:diagnostics_channel'
 import { describe, it } from 'node:test'
-import { definePlugin } from '@factoria/core'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { definePlugin } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { createViewRegistry, view } from '../src/index.ts'
 import type { ViewEngine } from '../src/index.ts'
 
@@ -13,7 +13,7 @@ const echo = (label: string): ViewEngine => ({
 
 const fakeEngine = definePlugin({
   name: 'fake-engine',
-  requires: { plugins: ['@factoria/view'] },
+  requires: { plugins: ['@factoria-js/view'] },
   boot: ({ container }) => container.make('view.registry').register('fake', echo('fake')),
 })
 
@@ -45,7 +45,7 @@ describe('registry', () => {
 /** An engine that calls the `greet` value from its data, the way a template calls a function in its scope. */
 const callingEngine = definePlugin({
   name: 'calling-engine',
-  requires: { plugins: ['@factoria/view'] },
+  requires: { plugins: ['@factoria-js/view'] },
   boot: ({ container }) =>
     container.make('view.registry').register('calling', {
       render: async (_name, data) => String((data['greet'] as () => string)()),

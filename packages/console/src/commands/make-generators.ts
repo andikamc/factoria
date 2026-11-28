@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { projectRoot, writeNewFiles } from '../fs-util.ts'
 import { camel, classStyleName, kebab, kebabName, pascal } from '../naming.ts'
@@ -29,7 +29,7 @@ export const makeControllerCommand = defineCommand('make:controller', {
     const variable = `${camel(slug)}Controller`
     const root = projectRoot(cwd)
     const written = writeNewFiles(root, {
-      [`app/controllers/${slug}.ts`]: `import { defineController, get } from '@factoria/http'
+      [`app/controllers/${slug}.ts`]: `import { defineController, get } from '@factoria-js/http'
 
 /** ${base} controller: mounted with \`router.controller(${variable})\` (routes are named "${resource}.<key>"). */
 export const ${variable} = defineController(${JSON.stringify(resource)}, {
@@ -41,8 +41,8 @@ export const ${variable} = defineController(${JSON.stringify(resource)}, {
 `,
       [`tests/${slug}-controller.test.ts`]: `import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { ${variable} } from '../app/controllers/${slug}.ts'
 
 describe(${JSON.stringify(`${base} controller`)}, () => {
@@ -73,7 +73,7 @@ export const makeMiddlewareCommand = defineCommand('make:middleware', {
     const header = `x-${name}`
     const root = projectRoot(cwd)
     const written = writeNewFiles(root, {
-      [`app/middleware/${name}.ts`]: `import type { Middleware } from '@factoria/http'
+      [`app/middleware/${name}.ts`]: `import type { Middleware } from '@factoria-js/http'
 
 /** Runs around every request it is attached to; call \`next()\` to continue down the chain. */
 export const ${variable}: Middleware = async (_ctx, next) => {
@@ -84,8 +84,8 @@ export const ${variable}: Middleware = async (_ctx, next) => {
 }
 `,
       [`tests/${name}-middleware.test.ts`]: `import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { ${variable} } from '../app/middleware/${name}.ts'
 
 describe(${JSON.stringify(`${name} middleware`)}, () => {
@@ -119,7 +119,7 @@ export const makeCommandCommand = defineCommand('make:command', {
     const variable = `${camel(name)}Command`
     const root = projectRoot(cwd)
     const written = writeNewFiles(root, {
-      [`app/commands/${slug}.ts`]: `import { defineCommand } from '@factoria/console'
+      [`app/commands/${slug}.ts`]: `import { defineCommand } from '@factoria-js/console'
 
 /** Register it with \`extend.command(${variable})\` in a plugin or provider. */
 export const ${variable} = defineCommand(${JSON.stringify(name)}, {
@@ -133,7 +133,7 @@ export const ${variable} = defineCommand(${JSON.stringify(name)}, {
 `,
       [`tests/${slug}-command.test.ts`]: `import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createKernel } from '@factoria/console'
+import { createKernel } from '@factoria-js/console'
 import { ${variable} } from '../app/commands/${slug}.ts'
 
 describe(${JSON.stringify(`${name} command`)}, () => {
@@ -162,7 +162,7 @@ export const makeBackfillCommand = defineCommand('make:backfill', {
     const variable = `${camel(slug)}Backfill`
     const root = projectRoot(cwd)
     const written = writeNewFiles(root, {
-      [`app/commands/backfill-${slug}.ts`]: `import { defineBackfill } from '@factoria/console'
+      [`app/commands/backfill-${slug}.ts`]: `import { defineBackfill } from '@factoria-js/console'
 
 /**
  * ${base}: \`fct ${name}\` counts and walks the rows (dry run); \`fct ${name} --apply\` writes.
@@ -205,8 +205,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
-import { createKernel } from '@factoria/console'
-import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createKernel } from '@factoria-js/console'
+import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { ${variable} } from '../app/commands/backfill-${slug}.ts'
 
 // Each kernel run boots the app again, so the rows live in a file, not in :memory:.
@@ -272,7 +272,7 @@ export const makeProviderCommand = defineCommand('make:provider', {
     const providerName = `app/${slug}`
     const root = projectRoot(cwd)
     const written = writeNewFiles(root, {
-      [`app/providers/${slug}.ts`]: `import { defineProvider } from '@factoria/core'
+      [`app/providers/${slug}.ts`]: `import { defineProvider } from '@factoria-js/core'
 
 /** List it under \`providers\` in factoria.config.ts. \`register\` binds services; \`boot\` may use them. */
 export const ${variable} = defineProvider({
@@ -287,7 +287,7 @@ export const ${variable} = defineProvider({
 `,
       [`tests/${slug}-provider.test.ts`]: `import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createTestApp } from '@factoria/testing'
+import { createTestApp } from '@factoria-js/testing'
 import { ${variable} } from '../app/providers/${slug}.ts'
 
 describe(${JSON.stringify(`${base} provider`)}, () => {
@@ -314,8 +314,8 @@ export const makeTestCommand = defineCommand('make:test', {
     const written = writeNewFiles(root, {
       [`tests/${name}.test.ts`]: `import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 
 describe(${JSON.stringify(pascal(name))}, () => {
   it('boots the app', async () => {

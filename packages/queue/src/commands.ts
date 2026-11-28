@@ -1,8 +1,8 @@
 /**
  * The `fct` queue commands: `queue:work`, `queue:failed` and `queue:retry`. Declared structurally
- * (same shape as `@factoria/console`'s `Command`) so this package never imports the console.
+ * (same shape as `@factoria-js/console`'s `Command`) so this package never imports the console.
  */
-import type { AppContext } from '@factoria/core'
+import type { AppContext } from '@factoria-js/core'
 import type { Queue } from './contracts.ts'
 
 interface FlagLike {

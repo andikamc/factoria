@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { createHttpClient } from '@factoria/http-client'
+import { createHttpClient } from '@factoria-js/http-client'
 import type { OutgoingEvent, SendResult, SendWebhookOptions, WebhookEndpoint } from './contracts.ts'
 import { standardSignature } from './verify.ts'
 
 /**
- * Signs an event per Standard Webhooks and posts it with `@factoria/http-client` in `untrusted` mode:
+ * Signs an event per Standard Webhooks and posts it with `@factoria-js/http-client` in `untrusted` mode:
  * an endpoint URL that points at a loopback, private or metadata address (or redirects there) is
  * refused with FCT_E106 before anything is sent.
  *

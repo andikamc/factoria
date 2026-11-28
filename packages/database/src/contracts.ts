@@ -1,5 +1,5 @@
 /**
- * Locked public contracts of `@factoria/database` (design §8).
+ * Locked public contracts of `@factoria-js/database` (design §8).
  * Changing an exported type here changes the database driver contract and needs an ADR.
  */
 

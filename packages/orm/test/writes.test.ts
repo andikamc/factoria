@@ -1,10 +1,10 @@
 import { strict as assert } from 'node:assert'
 import { after, before, describe, it } from 'node:test'
-import { compileUpsert, createDatabaseManager, defineDatabaseConfig, mysqlDialect, postgresDialect, sqlite } from '@factoria/database'
-import type { DatabaseManager, Dialect } from '@factoria/database'
+import { compileUpsert, createDatabaseManager, defineDatabaseConfig, mysqlDialect, postgresDialect, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, Dialect } from '@factoria-js/database'
 import { writesSuite } from './writes-suite.ts'
 
-describe('@factoria/orm writes [sqlite]', () => {
+describe('@factoria-js/orm writes [sqlite]', () => {
   let db: DatabaseManager | undefined
   before(() => {
     db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))

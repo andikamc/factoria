@@ -4,7 +4,7 @@ import { describe, it } from 'node:test'
 import { Env, FactoriaError, batchAsync, loadEnv, defineEnv, mapConcurrent, sleep, toProblemDetails, withAbort, withTempDir } from '../src/index.ts'
 import type { StandardSchemaV1 } from '../src/index.ts'
 
-/** Shaped like the `ValidationError` of @factoria/validator, which core cannot import. */
+/** Shaped like the `ValidationError` of @factoria-js/validator, which core cannot import. */
 class FakeValidationError extends Error {
   readonly issues: readonly { readonly message: string; readonly path: readonly PropertyKey[] }[]
   constructor(issues: readonly { readonly message: string; readonly path: readonly PropertyKey[] }[]) {

@@ -3,9 +3,9 @@ import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { createKernel } from '@factoria/console'
-import { FactoriaError } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
+import { createKernel } from '@factoria-js/console'
+import { FactoriaError } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
 import { ENV_KEY_NAME, VALUE_PREFIX, WHOLE_FILE_MARKER, decryptEnv, encryptEnv, envCrypt, envDecryptCommand, envEncryptCommand, generateEnvKey } from '../src/index.ts'
 
 const KEY = generateEnvKey()

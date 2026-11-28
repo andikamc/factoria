@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/mcp",
+  "name": "@factoria-js/mcp",
   "version": "1.0.0",
   "description": "Factoria AI-agent server: an MCP server (stdio) exposing app info, routes, schema, config and the last error",
   "license": "MIT",
@@ -31,13 +31,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/console": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*"
+    "@factoria-js/console": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*"
   },
   "repository": {
     "type": "git",

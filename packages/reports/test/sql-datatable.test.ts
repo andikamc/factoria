@@ -3,9 +3,9 @@
  */
 import { strict as assert } from 'node:assert'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
+import { isFactoriaError } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
 import { lookupPage, sqlDatatable } from '../src/index.ts'
 
 const code = (expected: string) => (error: unknown) => isFactoriaError(error) && error.code === expected

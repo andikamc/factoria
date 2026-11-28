@@ -1,5 +1,5 @@
-import { currentContext, setActor } from '@factoria/core'
-import type { Middleware } from '@factoria/http'
+import { currentContext, setActor } from '@factoria-js/core'
+import type { Middleware } from '@factoria-js/http'
 import type { ApiTokenInfo, AuthContext, Guard } from './contracts.ts'
 import { AUTH_KEY, authOf, forbidden, unauthenticated } from './errors.ts'
 

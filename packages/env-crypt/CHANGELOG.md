@@ -1,4 +1,4 @@
-# @factoria/env-crypt
+# @factoria-js/env-crypt
 
 ## 1.0.0
 

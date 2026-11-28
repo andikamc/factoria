@@ -1,5 +1,5 @@
 /**
- * WebSocket server (RFC 6455) inside `@factoria/http`, with no dependencies.
+ * WebSocket server (RFC 6455) inside `@factoria-js/http`, with no dependencies.
  *
  * Handshake: `Origin` allow-list (403) and optional `auth` (401) are checked before the 101. Frames:
  * client frames must be masked (1002), control frames ≤ 125 bytes and unfragmented (1002), text must
@@ -10,8 +10,8 @@
 import { createHash, randomUUID } from 'node:crypto'
 import type { IncomingMessage } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { FactoriaError } from '@factoria/core'
-import type { StandardSchemaV1 } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 
 const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11'
 

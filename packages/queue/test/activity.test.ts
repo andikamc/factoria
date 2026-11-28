@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createLogger } from '@factoria/core'
-import type { Logger } from '@factoria/core'
+import { createLogger } from '@factoria-js/core'
+import type { Logger } from '@factoria-js/core'
 import { loggedJob } from '../src/index.ts'
 import type { JobContext } from '../src/index.ts'
 

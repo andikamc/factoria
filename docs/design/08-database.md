@@ -10,7 +10,7 @@ export interface DatabaseDriver {
 }
 ```
 
-A third-party driver implements `Dialect` + `Connection` and must pass the `@factoria/database/conformance` suite. The suite runs against real MySQL, MariaDB and PostgreSQL server containers started with the docker CLI ([ADR 0009](../adr/0009-database-engines-through-docker-cli.md)) and against `node:sqlite` in memory.
+A third-party driver implements `Dialect` + `Connection` and must pass the `@factoria-js/database/conformance` suite. The suite runs against real MySQL, MariaDB and PostgreSQL server containers started with the docker CLI ([ADR 0009](../adr/0009-database-engines-through-docker-cli.md)) and against `node:sqlite` in memory.
 
 ## Multiple connections
 
@@ -23,7 +23,7 @@ export default defineDatabaseConfig({
     shop: mysql({ url: env('SHOP_DATABASE_URL') }),        // MySQL or MariaDB (ADR 0012)
     analytics: postgres({ url: env('ANALYTICS_URL') }),
     legacy: mysql({ host: env('MYSQL_HOST'), database: 'legacy' }),
-    report: mssql({ host: env('MSSQL_HOST'), user: env('MSSQL_USER'), password: env('MSSQL_PASSWORD'), database: 'reports' }),   // @factoria/mssql
+    report: mssql({ host: env('MSSQL_HOST'), user: env('MSSQL_USER'), password: env('MSSQL_PASSWORD'), database: 'reports' }),   // @factoria-js/mssql
   },
 })
 ```
@@ -50,7 +50,7 @@ db.connection('report').rawQuery('SELECT …', [id])
 - **Outage-aware alerting.** `createOutageGuard()` lets an error reporter check with a fresh connection whether the server is really down, and alert once per cooldown. The marker is a private file, because the database and the cache may be what is down.
 - **Databases known only at run time** (a client's own database, a tenant's server): `createConnectionRegistry()` keeps a bounded set of pools keyed by the connection spec. Hosts must be on an allow-list; a name that resolves to a loopback, private or link-local address (also hidden inside IPv6) is refused unless that network is listed, and the pool is pinned to the address that passed the check.
 
-## ORM (`@factoria/orm`)
+## ORM (`@factoria-js/orm`)
 
 Models are defined **schema-first** without decorators, so column types are inferred and migrations can be generated from the schema diff.
 
@@ -83,11 +83,11 @@ Rules that prevent common ActiveRecord bugs:
 - **Find-or-create does not race.** `upsert()`, `firstOrCreate()` and `updateOrCreate()` stay correct when many requests ask for the same row at once, and never reuse or overwrite a row that does not match the whole lookup (`FCT_E120`).
 - **Who changed what.** A model with `history: true` records each changed column with the actor (from `currentActor()`), including bulk `query().update()`, which skips model events. A failure to record history never fails the write.
 
-## Reporting (`@factoria/reports`)
+## Reporting (`@factoria-js/reports`)
 
-Data-heavy apps repeat the same machinery for every report. `@factoria/reports` provides it once: tracked exports that stream to a file on a disk and are fetched by their owner through a signed link; staged imports that resume after a crash, return rejected rows and roll back; a filter DSL, a server-side datatable helper, and datasets and widgets for dashboards. All of them accept only fields the app declares, and the request never writes SQL text.
+Data-heavy apps repeat the same machinery for every report. `@factoria-js/reports` provides it once: tracked exports that stream to a file on a disk and are fetched by their owner through a signed link; staged imports that resume after a crash, return rejected rows and roll back; a filter DSL, a server-side datatable helper, and datasets and widgets for dashboards. All of them accept only fields the app declares, and the request never writes SQL text.
 
-## Search (`@factoria/search`)
+## Search (`@factoria-js/search`)
 
 A model is marked searchable and its index updates automatically when data changes (Laravel Scout pattern).
 
@@ -105,9 +105,9 @@ const results = await Report.search('october revenue').where('region', 'west-jav
 | Driver | Engine | Notes |
 |---|---|---|
 | `database` (built-in) | PostgreSQL `tsvector` + GIN index, MySQL `FULLTEXT` (also MariaDB), SQLite FTS5 | No extra server. FTS5 works in the built-in `node:sqlite` **(tested)** |
-| `@factoria/meilisearch`, `@factoria/typesense` | Dedicated search server | Typo tolerance, faceting, better relevance |
-| `@factoria/opensearch` | OpenSearch / Elasticsearch | Very large data and analytics |
+| `@factoria-js/meilisearch`, `@factoria-js/typesense` | Dedicated search server | Typo tolerance, faceting, better relevance |
+| `@factoria-js/opensearch` | OpenSearch / Elasticsearch | Very large data and analytics |
 
 - The index is updated through model hook → queue → **outbox**, so it never falls behind when a process dies after commit.
 - `fct search:import Report` and `fct search:flush Report` rebuild or clear an index.
-- Third-party drivers implement the `SearchDriver` contract and pass `@factoria/search/conformance`.
+- Third-party drivers implement the `SearchDriver` contract and pass `@factoria-js/search/conformance`.

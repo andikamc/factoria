@@ -1,4 +1,4 @@
-# @factoria/ignition
+# @factoria-js/ignition
 
 ## 1.0.0
 

@@ -1,4 +1,4 @@
-# @factoria/auth
+# @factoria-js/auth
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/auth`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/auth
+# @factoria-js/auth
 
 Authentication guards, OIDC sign-in and policies for Factoria. No runtime dependencies: tokens and ID tokens are handled with `node:crypto`.
 
@@ -17,10 +17,10 @@ A **guard** answers "who is calling?" in the `auth` middleware. A **policy** ans
 <!-- no-test -->
 ```ts
 // factoria.config.ts
-import { auth, ormUserProvider, sessionGuard, tokenGuard } from '@factoria/auth'
-import { database } from '@factoria/database'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
+import { auth, ormUserProvider, sessionGuard, tokenGuard } from '@factoria-js/auth'
+import { database } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
 import { User } from './app/models/user.ts'
 import dbConfig from './config/database.ts'
 
@@ -73,8 +73,8 @@ When a guard can only be built after other setup has run, wrap it in `lazyGuard(
 
 <!-- file: lazy-guard.ts -->
 ```ts
-import { auth, lazyGuard, sessionGuard, tokenGuard } from '@factoria/auth'
-import type { AuthUser, UserProvider } from '@factoria/auth'
+import { auth, lazyGuard, sessionGuard, tokenGuard } from '@factoria-js/auth'
+import type { AuthUser, UserProvider } from '@factoria-js/auth'
 
 declare const provider: UserProvider<AuthUser>
 
@@ -92,10 +92,10 @@ The table `factoria_api_tokens(id, user_id, name, token_hash, abilities, last_us
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { auth, requireAbility, tokenGuard } from '@factoria/auth'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { auth, requireAbility, tokenGuard } from '@factoria-js/auth'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 
 test('a token needs the ability the route requires', async () => {
   const users = new Map([[1, { id: 1 }]])
@@ -142,7 +142,7 @@ For service-to-service headers or composite auth, use `sharedSecretGuard({ heade
 
 <!-- file: composite-guard.ts -->
 ```ts
-import { anyOf, sharedSecretGuard, tokenGuard } from '@factoria/auth'
+import { anyOf, sharedSecretGuard, tokenGuard } from '@factoria-js/auth'
 
 declare const secret: string
 
@@ -184,11 +184,11 @@ Support staff can act as a user to see what they see. The session guard handles 
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { auth, sessionGuard } from '@factoria/auth'
-import { currentActor } from '@factoria/core'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
-import { createTestApp } from '@factoria/testing'
+import { auth, sessionGuard } from '@factoria-js/auth'
+import { currentActor } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
+import { createTestApp } from '@factoria-js/testing'
 
 interface User { readonly id: number; readonly role: 'admin' | 'member'; readonly password: string }
 const users = new Map<number, User>([[1, { id: 1, role: 'admin', password: 'h1' }], [2, { id: 2, role: 'member', password: 'h2' }]])
@@ -223,10 +223,10 @@ test('an admin acts as a member; currentActor() stays the admin', async () => {
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { auth, authorize, definePolicy, guarded, tokenGuard } from '@factoria/auth'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { auth, authorize, definePolicy, guarded, tokenGuard } from '@factoria-js/auth'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 
 interface Post { readonly id: number; readonly userId: number }
 interface Member { readonly id: number }
@@ -269,7 +269,7 @@ A rule returns exactly `true` to allow. An unknown action, any other return valu
 
 <!-- no-test -->
 ```ts
-import { oidcGuard } from '@factoria/auth'
+import { oidcGuard } from '@factoria-js/auth'
 
 const sso = oidcGuard({
   issuer: 'https://accounts.google.com',
@@ -332,7 +332,7 @@ Register `redirectUri` exactly as given with the provider.
 `packages/auth/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/auth`. */
+/** Public API of `@factoria-js/auth`. */
 export type * from './contracts.ts'
 export { authOf } from './errors.ts'
 export { authenticate, requireAbility, requireAnyAbility } from './middleware.ts'

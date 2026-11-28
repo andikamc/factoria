@@ -1,7 +1,7 @@
 import { randomBytes, timingSafeEqual, createHash } from 'node:crypto'
-import { FactoriaError, createHasher } from '@factoria/core'
-import type { Hasher, HttpContext } from '@factoria/core'
-import type { Database } from '@factoria/database'
+import { FactoriaError, createHasher } from '@factoria-js/core'
+import type { Hasher, HttpContext } from '@factoria-js/core'
+import type { Database } from '@factoria-js/database'
 import type { AuthUser, SessionGuard } from './contracts.ts'
 
 /** A user with a stored Argon2id password hash. */

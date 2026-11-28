@@ -1,4 +1,4 @@
-# @factoria/reports
+# @factoria-js/reports
 
 Generic reporting machinery: tracked exports, staged imports with resume and rollback, a declared-only filter DSL, the server-side datatable protocol, and datasets with widget queries. Every piece accepts only names the code declares. Request values are always bound and never become SQL.
 
@@ -40,7 +40,7 @@ Behaviour:
   - `exports.sweepStale()` fails runs whose heartbeat is older than `staleMs` (default 10 min; at least 2 × `heartbeatMs`). So a slow query or a slow row source is never swept, but a dead worker is. Schedule it every few minutes.
   - A run claims its upload with a conditional update. If it is swept anyway, its uploaded file is deleted, and a job that arrives after its run was swept does nothing.
 - **Download links.** Default 15 min. More than 7 days is refused (`FCT_E042`), and a link never outlives the run's `expires_at`.
-- **Progress.** Progress events (`reports.export.progress`) go to the `events` emitter every `progressEvery` rows and on every status change. `exportEvents(exports, runId, { user, pollMs?, timeoutMs? })` is an SSE source for `sse()` from `@factoria/http`:
+- **Progress.** Progress events (`reports.export.progress`) go to the `events` emitter every `progressEvery` rows and on every status change. `exportEvents(exports, runId, { user, pollMs?, timeoutMs? })` is an SSE source for `sse()` from `@factoria-js/http`:
   - Its first event is the current state.
   - When no local event arrives for `pollMs` (default 2 s), it reads the run row. So it also ends when the worker is another process.
   - It ends at done, failed or expired, or with `FCT_E073` after `timeoutMs` (default 1 h).
@@ -51,7 +51,7 @@ Behaviour:
 - **Pruning.** `exports.pruneExpired(now?, { graceMs? })` marks runs past `expires_at` as `expired` and deletes their files (including every part of a split export). Rows of expired and failed runs are deleted after `graceMs` (default 30 days). File retention is `retainMs`, default 24 h. Schedule it daily.
 - **Several sheets.** `defineExport({ sheets: [{ name, columns, query }, …], format: xlsxWriter() })` writes each sheet with its own query into one workbook, in order. `sheets` is exclusive with `columns` and `query`, and csv or ndjson refuse it at definition time (FCT_E082). The progress `rows` count covers every sheet, and the timeout, stall and abort apply to the whole run.
 - **Error code.** A failed run whose stage migration ran has `errorCode` on the run, for example `FCT_E143` for a timeout. The code is kept in `meta.error.code`, and `error` still holds the message. Without `reportsStageMigration()`, `errorCode` is `undefined`.
-- **Formats and split output.** CSV follows RFC 4180 by default: `,` delimiter, CRLF line ends, quotes doubled. `csvWriter({ delimiter?, lineEnding?, nullValue?, sanitizeNewlines?, header?, bom?, csvInjection? })` also supports a custom single-character `delimiter` (not `"`, CR, or LF; quoting adapts automatically), `lineEnding: '\r\n' | '\n'`, `nullValue` (default `''`), and `sanitizeNewlines` (replaces CR/LF inside values with a space). `Date` and `Temporal` (`PlainDate`, `Instant`, `ZonedDateTime`, `PlainDateTime`) serialize as ISO text, and non-finite numbers (`NaN`, `±Infinity`) write as empty in CSV (`null` in NDJSON). A cell whose first non-space character is `=`, `+`, `-` or `@` (including the full-width forms `＝ ＋ － ＠`), or that starts with a tab, CR, vertical tab or form feed, is neutralised so spreadsheets do not run it as a formula; spaces include NBSP and other Unicode spaces. Numbers stay numbers. The neutralisation is chosen per writer with `{ csvInjection }`: `'prefix'` (default) puts a leading apostrophe, `'tab'` puts a leading tab inside the quotes (this survives an Excel save/re-open, at the cost of the tab becoming part of the value when the file is read back), and `'off'` writes the value as-is. NDJSON writes one object per line. `splitWriter(writer, { maxBytes?, maxRows?, repeatHeader? = true })` wraps a streaming writer so `createExports()` splits output into numbered part files (`<runId>-0001.<ext>`, …), records `{ path, rows, bytes, sha256 }` per part in `run.meta.parts`, and supports `downloadUrl(runId, { user, part })`. For XLSX use `format: xlsxWriter()` from `@factoria/spreadsheet/reports`, which streams the workbook with flat memory. A custom writer is an `ExportWriter` (`{ extension, contentType, start, row, end }`); one that must own its output file (a ZIP container) implements `open(file, columns, signal)` instead, returning `{ row, close }`, and the run's signal aborts it when the run is lost.
+- **Formats and split output.** CSV follows RFC 4180 by default: `,` delimiter, CRLF line ends, quotes doubled. `csvWriter({ delimiter?, lineEnding?, nullValue?, sanitizeNewlines?, header?, bom?, csvInjection? })` also supports a custom single-character `delimiter` (not `"`, CR, or LF; quoting adapts automatically), `lineEnding: '\r\n' | '\n'`, `nullValue` (default `''`), and `sanitizeNewlines` (replaces CR/LF inside values with a space). `Date` and `Temporal` (`PlainDate`, `Instant`, `ZonedDateTime`, `PlainDateTime`) serialize as ISO text, and non-finite numbers (`NaN`, `±Infinity`) write as empty in CSV (`null` in NDJSON). A cell whose first non-space character is `=`, `+`, `-` or `@` (including the full-width forms `＝ ＋ － ＠`), or that starts with a tab, CR, vertical tab or form feed, is neutralised so spreadsheets do not run it as a formula; spaces include NBSP and other Unicode spaces. Numbers stay numbers. The neutralisation is chosen per writer with `{ csvInjection }`: `'prefix'` (default) puts a leading apostrophe, `'tab'` puts a leading tab inside the quotes (this survives an Excel save/re-open, at the cost of the tab becoming part of the value when the file is read back), and `'off'` writes the value as-is. NDJSON writes one object per line. `splitWriter(writer, { maxBytes?, maxRows?, repeatHeader? = true })` wraps a streaming writer so `createExports()` splits output into numbered part files (`<runId>-0001.<ext>`, …), records `{ path, rows, bytes, sha256 }` per part in `run.meta.parts`, and supports `downloadUrl(runId, { user, part })`. For XLSX use `format: xlsxWriter()` from `@factoria-js/spreadsheet/reports`, which streams the workbook with flat memory. A custom writer is an `ExportWriter` (`{ extension, contentType, start, row, end }`); one that must own its output file (a ZIP container) implements `open(file, columns, signal)` instead, returning `{ row, close }`, and the run's signal aborts it when the run is lost.
 
 <!-- file: exports.test.ts -->
 ```ts
@@ -60,11 +60,11 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { createQueue } from '@factoria/queue'
-import { createExportTables, createExports, defineExport } from '@factoria/reports'
-import { local } from '@factoria/storage'
-import { schema } from '@factoria/validator'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { createQueue } from '@factoria-js/queue'
+import { createExportTables, createExports, defineExport } from '@factoria-js/reports'
+import { local } from '@factoria-js/storage'
+import { schema } from '@factoria-js/validator'
 
 const invoices = defineExport({
   name: 'invoices',
@@ -98,7 +98,7 @@ test('a tracked export', async () => {
 <!-- no-test -->
 ```ts
 // Adds stage, meta, and idempotency_key to export_runs. Run after reportsMigration().
-import { reportsIdempotencyMigration, reportsMigration, reportsStageMigration } from '@factoria/reports'
+import { reportsIdempotencyMigration, reportsMigration, reportsStageMigration } from '@factoria-js/reports'
 
 export default [reportsMigration(), reportsStageMigration(), reportsIdempotencyMigration()]
 ```
@@ -157,10 +157,10 @@ The busy states (`validating`, `committing`, `rolling_back`) hold a lease (`lock
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { Model, col, useDatabase } from '@factoria/orm'
-import { createImportTables, createImports, defineImport } from '@factoria/reports'
-import { schema } from '@factoria/validator'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { Model, col, useDatabase } from '@factoria-js/orm'
+import { createImportTables, createImports, defineImport } from '@factoria-js/reports'
+import { schema } from '@factoria-js/validator'
 
 class Product extends Model.define('products', { id: col.increments(), sku: col.string(40).unique(), name: col.string(80), price: col.integer() }) {}
 
@@ -216,8 +216,8 @@ An `in` filter takes a list, and also one scalar (string, number, boolean or big
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { applyFilters, defineFilters } from '@factoria/reports'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { applyFilters, defineFilters } from '@factoria-js/reports'
 
 test('declared filters only', async () => {
   const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
@@ -258,8 +258,8 @@ test('declared filters only', async () => {
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { datatable } from '@factoria/reports'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { datatable } from '@factoria-js/reports'
 
 test('datatable protocol', async () => {
   const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
@@ -285,7 +285,7 @@ test('datatable protocol', async () => {
 
 ### Datatable over client SQL
 
-`sqlDatatable(db, sql, { columns, searchable?, orderable?, maxLength? }, request)` answers the same DataTables protocol for a client SQL statement, and `lookupPage(db, sql, { search, order?, pageSize? }, { term?, page? })` answers a Select2 lookup. Both page through `pageClientSql` from `@factoria/database`: the statement becomes a derived table, names are validated and quoted, and every value is a bound parameter.
+`sqlDatatable(db, sql, { columns, searchable?, orderable?, maxLength? }, request)` answers the same DataTables protocol for a client SQL statement, and `lookupPage(db, sql, { search, order?, pageSize? }, { term?, page? })` answers a Select2 lookup. Both page through `pageClientSql` from `@factoria-js/database`: the statement becomes a derived table, names are validated and quoted, and every value is a bound parameter.
 
 - **Declared columns only.** `columns` are the names the client may see. `searchable` and `orderable` default to `columns`. An order on a column that is not `orderable`, or a position out of range, is `FCT_E128`. A column name that is not a plain identifier is `FCT_E141`, from `pageClientSql`.
 - **Request shapes.** `draw`, `start`, `length` and `search` are read as in `datatable`, and `length` is capped at `maxLength` (default 100). The response is `{ draw, recordsTotal, recordsFiltered, data }`.
@@ -318,8 +318,8 @@ const page = await lookupPage(db, 'select id, name from cities', { search: ['nam
 ```ts
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { defineDataset, toSeries, widgetQuery } from '@factoria/reports'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { defineDataset, toSeries, widgetQuery } from '@factoria-js/reports'
 
 const sales = defineDataset<{ readonly tenantId: number }>({
   name: 'sales',

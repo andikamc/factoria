@@ -1,6 +1,6 @@
-/** Public types of `@factoria/tenancy`. Locked once written: change with an ADR. */
-import type { HttpContext } from '@factoria/core'
-import type { ConnectionConfig } from '@factoria/database'
+/** Public types of `@factoria-js/tenancy`. Locked once written: change with an ADR. */
+import type { HttpContext } from '@factoria-js/core'
+import type { ConnectionConfig } from '@factoria-js/database'
 
 export interface Tenant {
   readonly id: string

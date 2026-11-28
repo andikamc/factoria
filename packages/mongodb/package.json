@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/mongodb",
+  "name": "@factoria-js/mongodb",
   "version": "1.0.0",
   "description": "Factoria MongoDB: a typed document ODM with injection-safe queries and transactions",
   "license": "MIT",
@@ -39,10 +39,10 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*"
+    "@factoria-js/core": "workspace:*"
   },
   "dependencies": {
     "mongodb": "7.9.1"

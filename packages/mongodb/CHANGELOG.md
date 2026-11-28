@@ -1,4 +1,4 @@
-# @factoria/mongodb
+# @factoria-js/mongodb
 
 ## 1.0.0
 

@@ -1,4 +1,4 @@
-# @factoria/collect
+# @factoria-js/collect
 
 ## 1.0.0
 

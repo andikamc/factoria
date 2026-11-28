@@ -1,4 +1,4 @@
-# @factoria/admin
+# @factoria-js/admin
 
 ## 1.0.0
 

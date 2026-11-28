@@ -1,5 +1,5 @@
 /**
- * Public contracts of `@factoria/i18n`.
+ * Public contracts of `@factoria-js/i18n`.
  */
 
 export type DateStyle = 'short' | 'medium' | 'long' | 'full'
@@ -63,7 +63,7 @@ export interface I18nManager {
   negotiate(acceptLanguage: string | null | undefined): string
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     i18n: I18nManager
   }

@@ -3,7 +3,7 @@
  * Every limit is enforced while reading, so a hostile file cannot grow memory: fields per record, bytes per
  * field, and bytes per NDJSON line. Malformed input is FCT_E127 with the line where it starts.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ImportSource } from './contracts.ts'
 
 type Chunks = string | ReadableStream<Uint8Array> | AsyncIterable<Uint8Array | string>

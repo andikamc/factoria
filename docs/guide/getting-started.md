@@ -10,7 +10,7 @@ From the monorepo root, create a local tutorial directory. Keep it inside this r
 mkdir -p playground/getting-started
 ```
 
-The workspace already defines Node.js ≥ 26.13.0, ESM, and direct execution of `.ts` files. This guide assumes the monorepo dependencies are installed and its package links are available. Outside the monorepo, install `@factoria/*` from the Factoria registry (no token needed; `fct new` sets it up).
+The workspace already defines Node.js ≥ 26.13.0, ESM, and direct execution of `.ts` files. This guide assumes the monorepo dependencies are installed and its package links are available. Outside the monorepo, install `@factoria-js/*` from npmjs (no token needed; `fct new` sets it up).
 
 ## 2. Define the application and route
 
@@ -18,9 +18,9 @@ Create `playground/getting-started/app.ts`. The app uses the HTTP plugin, a cont
 
 <!-- file: app.ts -->
 ```ts
-import { createApp } from '@factoria/core'
-import { defineController, createHttpServer, http, post } from '@factoria/http'
-import { schema } from '@factoria/validator'
+import { createApp } from '@factoria-js/core'
+import { defineController, createHttpServer, http, post } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
 
 const createMessage = schema.object({
   text: schema.string().trim().min(1),
@@ -103,15 +103,15 @@ Run the test from the monorepo root with Node’s test runner:
 node --test playground/getting-started/app.test.ts
 ```
 
-## 4. The same test with `@factoria/testing`
+## 4. The same test with `@factoria-js/testing`
 
-`createTestApp()` from `@factoria/testing` removes the setup above: it boots a fresh app for each test, gives it an in-process HTTP client with assertions, and shuts it down at the end of the block through `await using`. Add `"@factoria/testing": "workspace:*"` to the dev dependencies of the package that holds the test.
+`createTestApp()` from `@factoria-js/testing` removes the setup above: it boots a fresh app for each test, gives it an in-process HTTP client with assertions, and shuts it down at the end of the block through `await using`. Add `"@factoria-js/testing": "workspace:*"` to the dev dependencies of the package that holds the test.
 
 <!-- file: testing.test.ts -->
 ```ts
 import { test } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { messages } from './app.ts'
 
 test('creates a validated message', async () => {

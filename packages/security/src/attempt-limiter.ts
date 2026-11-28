@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { CacheStore } from '@factoria/cache/contracts'
+import { FactoriaError } from '@factoria-js/core'
+import type { CacheStore } from '@factoria-js/cache/contracts'
 import type { AttemptLimiter, AttemptLimiterOptions, AttemptStatus } from './contracts.ts'
 
 const keyHash = (key: string): string => createHash('sha256').update(key).digest('hex')
@@ -12,11 +12,11 @@ const keyHash = (key: string): string => createHash('sha256').update(key).digest
 export function attemptLimiter(options: AttemptLimiterOptions): AttemptLimiter {
   const { limit, windowMs, name } = options
   if (!Number.isInteger(limit) || limit < 1 || !Number.isInteger(windowMs) || windowMs < 1) {
-    throw new FactoriaError('FCT_E024', '[@factoria/security] Invalid attemptLimiter options: limit and windowMs must be positive integers.')
+    throw new FactoriaError('FCT_E024', '[@factoria-js/security] Invalid attemptLimiter options: limit and windowMs must be positive integers.')
   }
   const windowMode = options.windowMode ?? 'fixed'
   if (windowMode !== 'fixed' && windowMode !== 'first-failure') {
-    throw new FactoriaError('FCT_E024', '[@factoria/security] Invalid attemptLimiter options: windowMode must be "fixed" or "first-failure".')
+    throw new FactoriaError('FCT_E024', '[@factoria-js/security] Invalid attemptLimiter options: windowMode must be "fixed" or "first-failure".')
   }
   const source = options.cache
   const store = (): CacheStore => (typeof source === 'function' ? source() : source)

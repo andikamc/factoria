@@ -1,9 +1,9 @@
 /**
  * The docs as MCP tools, for `fct mcp`: `docs_search`, `docs_read`, `api_lookup`, `explain_error`.
- * Shaped like `@factoria/mcp`'s `McpTool` without importing it, so neither package depends on the other.
+ * Shaped like `@factoria-js/mcp`'s `McpTool` without importing it, so neither package depends on the other.
  * The index is built once per server, on the first call, from the packages installed at `root`.
  */
-import { ERROR_CODES, explain } from '@factoria/core'
+import { ERROR_CODES, explain } from '@factoria-js/core'
 import { buildDocsIndex } from './index.ts'
 import type { DocKind, DocsIndex } from './index.ts'
 
@@ -25,12 +25,12 @@ export function docsTools(root: string): readonly DocsTool[] {
     {
       name: 'docs_search',
       description:
-        'Search the Factoria framework docs for the version installed in this app: README sections, every exported function and type, error codes and fct commands. Use this instead of reading node_modules/@factoria. Returns ranked ids with excerpts; open one with docs_read.',
+        'Search the Factoria framework docs for the version installed in this app: README sections, every exported function and type, error codes and fct commands. Use this instead of reading node_modules/@factoria-js. Returns ranked ids with excerpts; open one with docs_read.',
       inputSchema: {
         type: 'object',
         properties: {
           query: { type: 'string', description: 'What you want to know, in words or a symbol name, e.g. "upsert on conflict" or "parseMultipart"' },
-          package: { type: 'string', description: 'Only this package, e.g. "orm" or "@factoria/orm"' },
+          package: { type: 'string', description: 'Only this package, e.g. "orm" or "@factoria-js/orm"' },
           kind: { type: 'string', enum: KINDS, description: 'Only guides, exported APIs, error codes or commands' },
           limit: { type: 'integer', minimum: 1, maximum: 25, description: 'Most results (default 8)' },
         },
@@ -62,7 +62,7 @@ export function docsTools(root: string): readonly DocsTool[] {
     {
       name: 'docs_read',
       description: 'Read one docs entry in full by the id docs_search returned (a README section, an export or an error code).',
-      inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'e.g. "@factoria/orm#4-race-safe-upsert-firstorcreate-and-updateorcreate"' } }, required: ['id'], additionalProperties: false },
+      inputSchema: { type: 'object', properties: { id: { type: 'string', description: 'e.g. "@factoria-js/orm#4-race-safe-upsert-firstorcreate-and-updateorcreate"' } }, required: ['id'], additionalProperties: false },
       run(args) {
         const id = text(args.id)
         const entry = id === undefined ? undefined : docs().get(id)

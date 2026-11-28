@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { toProblemDetails } from '@factoria/core'
+import { toProblemDetails } from '@factoria-js/core'
 import { schema } from '../src/index.ts'
 
 describe('a thrown validator ValidationError', () => {

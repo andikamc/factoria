@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
-import { createApp } from '@factoria/core'
+import { createApp } from '@factoria-js/core'
 import { describe, it } from 'node:test'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { createHttpKernel, http } from '@factoria/http'
-import { Model, col, useDatabase } from '@factoria/orm'
-import { session } from '@factoria/session'
-import { createTestApp } from '@factoria/testing'
-import type { TestApp } from '@factoria/testing'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { createHttpKernel, http } from '@factoria-js/http'
+import { Model, col, useDatabase } from '@factoria-js/orm'
+import { session } from '@factoria-js/session'
+import { createTestApp } from '@factoria-js/testing'
+import type { TestApp } from '@factoria-js/testing'
 import { auth, authorize, definePolicy, guarded, ormUserProvider, requireAbility, sessionGuard, tokenGuard } from '../src/index.ts'
 import type { AuthUser, Guard, Policy, UserProvider } from '../src/index.ts'
 
@@ -165,7 +165,7 @@ describe('session guard', () => {
     await assert.rejects(test.http.withCookies().actingAs(ana), /requires auth\(\)/)
 
     await using noSession = await createTestApp({ plugins: [http(), auth({ guards: { web }, default: 'web' })] })
-    await assert.rejects(noSession.http.withCookies().actingAs(ana), /requires the @factoria\/session plugin/)
+    await assert.rejects(noSession.http.withCookies().actingAs(ana), /requires the @factoria-js\/session plugin/)
 
     const api = tokenGuard({ provider })
     await using tokenApp = await build({ web, api }, 'web', () => {})
@@ -265,7 +265,7 @@ describe('ormUserProvider', () => {
   class Account extends Model.define('accounts', { id: col.increments(), name: col.string(80) }) {}
 
   it('finds a user through Model.find, and nothing for an unknown id', async () => {
-    const db = (await import('@factoria/database')).createDatabaseManager(dbConfig)
+    const db = (await import('@factoria-js/database')).createDatabaseManager(dbConfig)
     try {
       await db.rawQuery('create table accounts (id integer primary key autoincrement, name text not null)')
       useDatabase(db)

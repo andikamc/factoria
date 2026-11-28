@@ -4,8 +4,8 @@ import type { AddressInfo, Socket } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { fastify as createFastify } from 'fastify'
 import type { FastifyInstance } from 'fastify'
-import { FactoriaError } from '@factoria/core'
-import type { HttpDriver, HttpKernel, ListenOptions } from '@factoria/http'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpDriver, HttpKernel, ListenOptions } from '@factoria-js/http'
 
 export interface FastifyDriverOptions {
   /**

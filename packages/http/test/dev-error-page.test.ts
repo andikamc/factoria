@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
-import type { ProblemDetails } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
+import { FactoriaError } from '@factoria-js/core'
+import type { ProblemDetails } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
 import { parseStack, prefersHtml, renderDevErrorPage } from '../src/dev-error-page.ts'
 import { escapeHtml } from '../src/index.ts'
 

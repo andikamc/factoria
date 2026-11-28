@@ -46,7 +46,7 @@ if (import.meta.main) {
   const output = execFileSync(command!, [...prefix, 'licenses', 'list', '--json', '--recursive'], { cwd: root, encoding: 'utf8', shell: process.platform === 'win32' })
   const report = JSON.parse(output.slice(output.indexOf('{'))) as Record<string, Entry[]>
   // Workspace packages are ours ("SEE LICENSE IN LICENSE"), never third-party.
-  const ours = new Set(Object.values(report).flat().map((entry) => entry.name).filter((name) => name.startsWith('@factoria/')))
+  const ours = new Set(Object.values(report).flat().map((entry) => entry.name).filter((name) => name.startsWith('@factoria-js/')))
   const problems = check(report, ours)
   const total = Object.values(report).reduce((sum, entries) => sum + entries.length, 0)
   if (problems.length > 0) {

@@ -1,6 +1,6 @@
 /**
  * Every path a published package points at (publishConfig exports, bin, main, types) must be produced by
- * its build and be inside its `files`. 1.0.0 shipped `@factoria/console` with a `bin` at `dist/bin/fct.js`
+ * its build and be inside its `files`. 1.0.0 shipped `@factoria-js/console` with a `bin` at `dist/bin/fct.js`
  * that the build never wrote (the source lived outside `src/`), so `fct` failed to start in every app.
  *
  * The check maps each `dist/...` target back to the `src/...` file the build compiles it from, so it runs

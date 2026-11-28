@@ -1,4 +1,4 @@
-import { FactoriaError, isFactoriaError } from '@factoria/core'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import { composeMail } from './compose.ts'
 import type { ComposeOptions, Mailable, MailMessage, MailTransport, Mailer, SentMail } from './contracts.ts'
 

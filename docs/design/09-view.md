@@ -1,14 +1,14 @@
 # 9. View
 
-The `@factoria/view` contract is `ViewEngine.render(name, data)`, called through `ctx.view.render(...)`. The active engine depends on the installed package.
+The `@factoria-js/view` contract is `ViewEngine.render(name, data)`, called through `ctx.view.render(...)`. The active engine depends on the installed package.
 
 | Option | Package | Result |
 |---|---|---|
-| Template | `@factoria/template` (+ `@factoria/vite`) | Server-rendered, like Blade |
-| Template + Inertia | `@factoria/inertia` + the official Inertia client (Vue/React/Svelte) | SPA with server-side routing, root template from `@factoria/template`, optional SSR |
-| Vue | `@factoria/vue` | `.vue` pages rendered on the server (`vue/server-renderer`) and hydrated, without Inertia |
+| Template | `@factoria-js/template` (+ `@factoria-js/vite`) | Server-rendered, like Blade |
+| Template + Inertia | `@factoria-js/inertia` + the official Inertia client (Vue/React/Svelte) | SPA with server-side routing, root template from `@factoria-js/template`, optional SSR |
+| Vue | `@factoria-js/vue` | `.vue` pages rendered on the server (`vue/server-renderer`) and hydrated, without Inertia |
 
-## Template engine (`@factoria/template`)
+## Template engine (`@factoria-js/template`)
 
 ```blade
 {{-- resources/views/users/index.tpl.html --}}

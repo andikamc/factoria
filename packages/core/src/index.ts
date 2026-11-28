@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/core`. Internals (`containerControl`, `withOwner`, `setCurrentEnv`,
+ * Public API of `@factoria-js/core`. Internals (`containerControl`, `withOwner`, `setCurrentEnv`,
  * `setCurrentConfig`, `listExtensions`, `validatePluginConfig`) are not exported.
  */
 export type * from './contracts.ts'

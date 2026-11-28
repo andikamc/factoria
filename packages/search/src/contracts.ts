@@ -1,6 +1,6 @@
-/** Public types of `@factoria/search`. Locked once written: change with an ADR. */
-import type { Database, DbValue } from '@factoria/database'
-import type { ModelCtor } from '@factoria/orm'
+/** Public types of `@factoria-js/search`. Locked once written: change with an ADR. */
+import type { Database, DbValue } from '@factoria-js/database'
+import type { ModelCtor } from '@factoria-js/orm'
 
 export interface SearchField {
   /** Relative importance; default 1. */
@@ -43,7 +43,7 @@ export interface SearchHits {
   readonly total: number
 }
 
-/** A search backend. Third-party drivers implement this and pass `@factoria/search/conformance`. */
+/** A search backend. Third-party drivers implement this and pass `@factoria-js/search/conformance`. */
 export interface SearchDriver {
   readonly name: string
   /** Creates the index if it does not exist. Idempotent. */

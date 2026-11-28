@@ -1,5 +1,5 @@
 /**
- * Public contracts of `@factoria/storage`: disks, S3 settings and safe uploads.
+ * Public contracts of `@factoria-js/storage`: disks, S3 settings and safe uploads.
  */
 
 /** What a disk accepts as file contents. */

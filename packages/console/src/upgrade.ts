@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 export interface Codemod {
   /** Stable id, e.g. `http-2-route-options`. */
@@ -59,7 +59,7 @@ async function codemodsOf(root: string, name: string): Promise<readonly Codemod[
 }
 
 /**
- * Plans (and with `write`, applies) the upgrade of every `@factoria/*` dependency to `target`
+ * Plans (and with `write`, applies) the upgrade of every `@factoria-js/*` dependency to `target`
  * (`2.0.0`, or a per-package map). Only codemods whose `from` lies in [current major, target major)
  * run, in major order, so 1 → 3 applies the 1→2 then the 2→3 codemods.
  */
@@ -70,7 +70,7 @@ export async function upgradeProject(root: string, target: string | Readonly<Rec
   const packages: { name: string; from: string; to: string; codemods: Codemod[]; field: 'dependencies' | 'devDependencies' }[] = []
   for (const field of ['dependencies', 'devDependencies'] as const) {
     for (const [name, range] of Object.entries(manifest[field] ?? {})) {
-      if (!name.startsWith('@factoria/')) continue
+      if (!name.startsWith('@factoria-js/')) continue
       const to = typeof target === 'string' ? target : target[name]
       if (to === undefined || range.startsWith('workspace:')) continue
       const fromMajor = majorOf(range)

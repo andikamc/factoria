@@ -1,11 +1,11 @@
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 
 /**
- * Public types of `@factoria/dto`: typed data objects built from Standard Schemas.
+ * Public types of `@factoria-js/dto`: typed data objects built from Standard Schemas.
  * Locked once written: change them only with an ADR.
  */
 
-/** The fields of a data class: each one a Standard Schema (a `@factoria/validator` schema, or another data class). */
+/** The fields of a data class: each one a Standard Schema (a `@factoria-js/validator` schema, or another data class). */
 export type DataShape = Readonly<Record<string, StandardSchemaV1>>
 
 type OptionalKeys<S extends DataShape> = { [K in keyof S]: undefined extends StandardSchemaV1.InferOutput<S[K]> ? K : never }[keyof S]

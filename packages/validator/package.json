@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/validator",
+  "name": "@factoria-js/validator",
   "version": "1.0.0",
   "description": "Factoria validator: typed schemas implementing Standard Schema v1",
   "license": "MIT",
@@ -39,10 +39,10 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*"
+    "@factoria-js/core": "workspace:*"
   },
   "repository": {
     "type": "git",

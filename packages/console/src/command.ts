@@ -1,4 +1,4 @@
-import { defineCommand as coreDefineCommand } from '@factoria/core'
+import { defineCommand as coreDefineCommand } from '@factoria-js/core'
 import type { Command, CommandDefinition, FlagsShape } from './contracts.ts'
 
 /**

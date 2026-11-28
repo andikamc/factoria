@@ -1,8 +1,8 @@
 /**
- * Public contracts of `@factoria/webhooks`.
+ * Public contracts of `@factoria-js/webhooks`.
  */
-import type { CacheStore } from '@factoria/cache/contracts'
-import type { HttpClient } from '@factoria/http-client/contracts'
+import type { CacheStore } from '@factoria-js/cache/contracts'
+import type { HttpClient } from '@factoria-js/http-client/contracts'
 
 /** Built-in verification drivers. */
 export type WebhookDriver = 'standard' | 'github' | 'stripe' | 'midtrans'

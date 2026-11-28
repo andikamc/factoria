@@ -1,4 +1,4 @@
-# @factoria/broadcast
+# @factoria-js/broadcast
 
 ## 1.0.0
 

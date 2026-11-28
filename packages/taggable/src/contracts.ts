@@ -1,13 +1,13 @@
 /**
- * Public contracts of `@factoria/taggable`: tags stored in the database and attached to any subject.
+ * Public contracts of `@factoria-js/taggable`: tags stored in the database and attached to any subject.
  *
  * A *subject* is `{ type, id }` (a post, a product, a user), so no model class is needed. A *tag* has a name,
  * a slug made from it, an optional *type* (a group such as `topic` or `colour`) and an optional name per locale.
  * The slug is unique within a type: two names with the same slug in the same type are the same tag.
  */
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
-    /** The tagging service of `@factoria/taggable`. */
+    /** The tagging service of `@factoria-js/taggable`. */
     tags: TagService
   }
 }

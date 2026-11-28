@@ -1,4 +1,4 @@
-# @factoria/security
+# @factoria-js/security
 
 ## 1.0.0
 

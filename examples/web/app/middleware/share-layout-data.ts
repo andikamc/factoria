@@ -1,4 +1,4 @@
-import type { Middleware } from '@factoria/http'
+import type { Middleware } from '@factoria-js/http'
 import config from '../../factoria.config.ts'
 
 /**

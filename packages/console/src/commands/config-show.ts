@@ -1,4 +1,4 @@
-import { redact } from '@factoria/core'
+import { redact } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 
 /**

@@ -1,4 +1,4 @@
-# @factoria/hono
+# @factoria-js/hono
 
 ## 1.0.0
 

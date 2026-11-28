@@ -1,12 +1,12 @@
 # 0019. Pictures in the streaming workbook writer
 
-- **Status:** Accepted (2026-11-25, approved by the maintainer; the code shipped in @factoria/spreadsheet 1.7.0 and 1.8.0)
+- **Status:** Accepted (2026-11-25, approved by the maintainer; the code shipped in @factoria-js/spreadsheet 1.7.0 and 1.8.0)
 - **Date:** 2026-11-24
-- **Amends:** the public types `CellValue`, `WorkbookOptions` and `WriteResult` of `@factoria/spreadsheet`, which [ADR 0006](0006-monorepo-tooling-and-locked-contracts.md) locks.
+- **Amends:** the public types `CellValue`, `WorkbookOptions` and `WriteResult` of `@factoria-js/spreadsheet`, which [ADR 0006](0006-monorepo-tooling-and-locked-contracts.md) locks.
 
 ## Context
 
-`@factoria/spreadsheet` 1.6.0 cannot write a picture: its README lists images under "Not included". The pilot service must export reports with a photo in each row, and today it writes a text link where the service it replaces showed a thumbnail. The [pictures PRD](../prd/spreadsheet-images.md) defines the feature as requirements SPR-P01 to SPR-P26 and holds the evidence. This record covers its decisions D1 to D6, the names of the new public types, and one point the PRD leaves open: which component owns the picture files on disk.
+`@factoria-js/spreadsheet` 1.6.0 cannot write a picture: its README lists images under "Not included". The pilot service must export reports with a photo in each row, and today it writes a text link where the service it replaces showed a thumbnail. The [pictures PRD](../prd/spreadsheet-images.md) defines the feature as requirements SPR-P01 to SPR-P26 and holds the evidence. This record covers its decisions D1 to D6, the names of the new public types, and one point the PRD leaves open: which component owns the picture files on disk.
 
 The forces:
 
@@ -114,7 +114,7 @@ The forces:
     - **Retries (SPR-P15).** The loader tries a download once more after a wait for a network error, a 429 or a 5xx, inside the photo's own timeout. Another 4xx, an oversized body and a failed transform are final.
     - **`imageFormula(url, alt?)` (SPR-P11).** Returns the formula cell `_xlfn.IMAGE(…)`, the form Excel stores. A URL over 255 characters is `FCT_E136`.
     - **Raw entry copy (SPR-P24).** `ZipArchive.raw(name)` hands out an entry's stored bytes and `ZipWriter.copyEntry(name, raw)` writes them without inflating or deflating. `ZipEntry` gains `crc`. The read limits are about inflating and do not apply to a raw copy.
-    - **Picture columns in `xlsxWriter()` (SPR-P25).** `columns: { key: { picture: { loader, box?, text? } } }`. `loader(signal)` is a factory called once per export run, and the writer closes that loader after the run's workbook, because a loader's spool and time budget belong to one run. The PRD's sketch passed one `load` function; a writer defined once and run many times cannot share it. The counts go to `onPictures(result)`: the `ExportSink` contract of `@factoria/reports` is not changed, so the run's row does not store them.
+    - **Picture columns in `xlsxWriter()` (SPR-P25).** `columns: { key: { picture: { loader, box?, text? } } }`. `loader(signal)` is a factory called once per export run, and the writer closes that loader after the run's workbook, because a loader's spool and time budget belong to one run. The PRD's sketch passed one `load` function; a writer defined once and run many times cannot share it. The counts go to `onPictures(result)`: the `ExportSink` contract of `@factoria-js/reports` is not changed, so the run's row does not store them.
 
 ## Consequences
 

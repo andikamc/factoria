@@ -1,4 +1,4 @@
-# @factoria/session
+# @factoria-js/session
 
 ## 1.0.0
 

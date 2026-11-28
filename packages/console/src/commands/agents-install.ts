@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import {
   CLAUDE_SETTINGS,
   CODEX_HOOKS,
@@ -36,12 +36,12 @@ export function agentFiles(agents: readonly AgentName[]): { readonly file: strin
 }
 
 /**
- * `fct agents:install`: makes coding agents use the framework docs instead of reading `node_modules/@factoria`,
+ * `fct agents:install`: makes coding agents use the framework docs instead of reading `node_modules/@factoria-js`,
  * in an existing project (`fct new` writes the same files for every agent). JSON settings are merged, never
  * replaced; a changed `AGENTS.md` or guard script is kept unless `--force`; a second run changes nothing.
  */
 export const agentsInstallCommand = defineCommand('agents:install', {
-  description: 'Make AI coding agents use the framework docs (fct docs, MCP) instead of reading node_modules/@factoria',
+  description: 'Make AI coding agents use the framework docs (fct docs, MCP) instead of reading node_modules/@factoria-js',
   flags: {
     agents: { type: 'string', description: `Comma-separated: ${AGENTS.join(', ')} (default: all)` },
     force: { type: 'boolean', description: 'Overwrite AGENTS.md and the guard script when they differ' },
@@ -104,7 +104,7 @@ export const agentsInstallCommand = defineCommand('agents:install', {
     output.result({ agents, files: written })
     for (const item of written) output.line(`${item.action.padEnd(9)} ${item.file}`)
     output.line()
-    output.success(`Docs first for ${agents.join(', ')}: reads of node_modules/@factoria are refused and point to \`npx fct docs\`.`)
+    output.success(`Docs first for ${agents.join(', ')}: reads of node_modules/@factoria-js are refused and point to \`npx fct docs\`.`)
     output.line('Commit these files so every agent session in this repository gets them.')
     if (agents.includes('codex')) output.line('Codex: open /hooks once and trust the Factoria docs guard; Codex skips a project hook until it is trusted.')
     if (agents.includes('claude')) output.line('Claude Code: accept the workspace trust dialog once; project hooks do not run before it.')

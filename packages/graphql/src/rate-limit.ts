@@ -1,5 +1,5 @@
-import type { Container } from '@factoria/core'
-import type { CacheManager } from '@factoria/cache'
+import type { Container } from '@factoria-js/core'
+import type { CacheManager } from '@factoria-js/cache'
 import type { GraphqlOptions, RateLimit, RateLimitCounter } from './contracts.ts'
 
 /** A fixed-window counter in process memory: the fallback when no `rateLimitStore` or `'cache'` binding exists. */

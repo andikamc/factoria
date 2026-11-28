@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/tenancy",
+  "name": "@factoria-js/tenancy",
   "version": "1.0.0",
   "description": "Factoria multi-tenancy: tenant resolution, tenant-scoped ORM queries, prefixed cache keys, per-tenant databases, worker context and PostgreSQL row level security",
   "license": "MIT",
@@ -39,19 +39,19 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/orm": "workspace:^",
-    "@factoria/cache": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/orm": "workspace:^",
+    "@factoria-js/cache": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/cache": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/orm": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

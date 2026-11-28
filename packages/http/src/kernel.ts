@@ -12,8 +12,8 @@ import {
   runWithContext,
   toProblemDetails,
   traceAsync,
-} from '@factoria/core'
-import type { AppContext, HookEmitter, HttpContext, Lazy, ProblemDetails, RouteInfo, StandardSchemaV1, ValidationIssue } from '@factoria/core'
+} from '@factoria-js/core'
+import type { AppContext, HookEmitter, HttpContext, Lazy, ProblemDetails, RouteInfo, StandardSchemaV1, ValidationIssue } from '@factoria-js/core'
 import { capRequestBody, parseBody, checkContentLength, searchParamsToRecord } from './body.ts'
 import type {
   ErrorFormat,
@@ -46,7 +46,7 @@ import type { MountedRoute } from './router.ts'
 import { toStandardSchema, validatePart, validateResponse } from './validation.ts'
 import type { InputPart } from './validation.ts'
 
-const BOOT_PREFIX = '[@factoria/http]'
+const BOOT_PREFIX = '[@factoria-js/http]'
 
 /** Keys of `HttpContext` plus `response`; `extend.context` may not redefine them. */
 const RESERVED_CONTEXT_KEYS: ReadonlySet<string> = new Set([

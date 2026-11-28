@@ -1,12 +1,12 @@
-import { definePlugin } from '@factoria/core'
-import type { StandardSchemaV1 } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import type { ViewContext, ViewRegistry } from './contracts.ts'
 import { createViewContext, createViewRegistry } from './registry.ts'
 
 /** The names `ViewHelpers` reserves for the built-in services (`@vite`, `@csrf`, `@formTrap`, asset version). */
 const RESERVED_HELPERS: readonly string[] = ['vite', 'csrfToken', 'assetVersion', 'formTrap']
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface HttpContext {
     view: ViewContext
   }
@@ -33,7 +33,7 @@ export interface ViewOptions {
 const viewOptionsSchema: StandardSchemaV1<ViewOptions> = {
   '~standard': {
     version: 1,
-    vendor: '@factoria/view',
+    vendor: '@factoria-js/view',
     validate(value) {
       const options = (value ?? {}) as ViewOptions
       const reserved = Object.keys(options.helpers ?? {}).filter((name) => RESERVED_HELPERS.includes(name))
@@ -46,7 +46,7 @@ const viewOptionsSchema: StandardSchemaV1<ViewOptions> = {
 }
 
 const viewPlugin = definePlugin<ViewOptions>({
-  name: '@factoria/view',
+  name: '@factoria-js/view',
   config: viewOptionsSchema,
   register({ container, config }) {
     container.singleton('view.registry', () => createViewRegistry(config.engine))
@@ -57,7 +57,7 @@ const viewPlugin = definePlugin<ViewOptions>({
 })
 
 /**
- * The `@factoria/view` plugin. Binds `'view.registry'` and adds the lazy `ctx.view`.
+ * The `@factoria-js/view` plugin. Binds `'view.registry'` and adds the lazy `ctx.view`.
  * Engine plugins (`template()`, `vue()`) list it in `requires.plugins` and register themselves
  * with `container.make('view.registry').register(name, engine)`.
  */

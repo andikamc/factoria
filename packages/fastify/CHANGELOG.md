@@ -1,4 +1,4 @@
-# @factoria/fastify
+# @factoria-js/fastify
 
 ## 1.0.0
 

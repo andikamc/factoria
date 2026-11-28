@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import { schema, ValidationError } from '../src/index.ts'
 
 /** Copies an output into ordinary objects so `deepStrictEqual` ignores the null prototype. */

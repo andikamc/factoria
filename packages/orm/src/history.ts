@@ -4,9 +4,9 @@
  * write: errors are logged as FCT_E121 and the write stands.
  */
 import { randomUUID } from 'node:crypto'
-import { FactoriaError, currentContext, redact } from '@factoria/core'
-import type { Logger } from '@factoria/core'
-import type { Database, DbValue, Migration, Row, SchemaBuilder, Transaction } from '@factoria/database'
+import { FactoriaError, currentContext, redact } from '@factoria-js/core'
+import type { Logger } from '@factoria-js/core'
+import type { Database, DbValue, Migration, Row, SchemaBuilder, Transaction } from '@factoria-js/database'
 import { snakeCase } from './columns.ts'
 import type { HistoryEvent, HistoryOptions, ModelDefinition, QueryClient } from './contracts.ts'
 

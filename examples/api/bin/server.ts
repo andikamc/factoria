@@ -1,5 +1,5 @@
-import { createApp } from '@factoria/core'
-import { createHttpServer } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { createHttpServer } from '@factoria-js/http'
 import config from '../factoria.config.ts'
 
 const app = createApp(config)

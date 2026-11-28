@@ -1,6 +1,6 @@
 /**
  * JSON-safe copies of query values. Engine values that JSON cannot carry (bigint, Temporal, bytes) become text;
- * the same rules as `serialize` in `@factoria/reports`, kept here so the database package needs no reports import.
+ * the same rules as `serialize` in `@factoria-js/reports`, kept here so the database package needs no reports import.
  */
 
 /** A value as JSON text or a plain JSON value: bigint and Temporal as text, bytes as base64, anything else unchanged. */

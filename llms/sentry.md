@@ -1,4 +1,4 @@
-# @factoria/sentry
+# @factoria-js/sentry
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/sentry`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/sentry
+# @factoria-js/sentry
 
 Reports server faults to Sentry: 5xx responses and unexpected throws. Client errors (4xx, including validation failures) are not sent, so real alerts are not drowned out.
 
@@ -18,7 +18,7 @@ Reports server faults to Sentry: 5xx responses and unexpected throws. Client err
 ## Install
 
 ```sh
-pnpm add @factoria/sentry @sentry/node
+pnpm add @factoria-js/sentry @sentry/node
 ```
 
 `@sentry/node` is a peer dependency: only apps that install this plugin pull in the SDK.
@@ -26,9 +26,9 @@ pnpm add @factoria/sentry @sentry/node
 ## Use it
 
 ```ts
-import { createApp } from '@factoria/core'
-import { http } from '@factoria/http'
-import { sentry } from '@factoria/sentry'
+import { createApp } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { sentry } from '@factoria-js/sentry'
 
 export const app = createApp({
   name: 'billing',
@@ -70,9 +70,9 @@ The options are the exported type `SentryOptions`.
 
 ```ts
 // Type-only and erased on emit. `tsc -p tsconfig.build.json` checks one package at a time, so the `http:*` hook
-// types declared by @factoria/http must be reachable from here when this package builds on its own.
+// types declared by @factoria-js/http must be reachable from here when this package builds on its own.
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/http'
+import type {} from '@factoria-js/http'
 // oxlint-enable unicorn/require-module-specifiers
 export { captureException, sentry, shouldReportError } from './plugin.ts'
 export type { CaptureContext, SentryOptions } from './contracts.ts'

@@ -9,9 +9,9 @@ permissions:
   contents: read
 
 env:
-  # @factoria/* is public, so install needs no token. If the registry is made private, set the repository
-  # secret FACTORIA_NPM_TOKEN (a registry token with read access). The install step passes it in
-  # pnpm_config__auth only when it is set: an empty token makes the registry answer 401 even when public.
+  # @factoria-js/* is public on npmjs, so install needs no token. When .npmrc points at a registry that needs one,
+  # set the repository secret FACTORIA_NPM_TOKEN. The install step passes it in pnpm_config__auth only when it
+  # is set: an empty token makes a registry answer 401 even for a public package.
   FACTORIA_NPM_TOKEN: ${{ secrets.FACTORIA_NPM_TOKEN }}
 
 jobs:
@@ -31,7 +31,7 @@ jobs:
       - name: Install
         run: |
           if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\"https://registry.factoria.id/\":{\"@factoria\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
+            export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
           fi
           pnpm install --frozen-lockfile
       - run: pnpm typecheck
@@ -54,7 +54,7 @@ jobs:
       - name: Install
         run: |
           if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\"https://registry.factoria.id/\":{\"@factoria\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
+            export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
           fi
           pnpm install --frozen-lockfile
       - run: pnpm test

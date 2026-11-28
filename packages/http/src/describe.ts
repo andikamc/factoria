@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import type { HttpMethod, RouteEntry, Router } from './contracts.ts'
 import { mountedRoutes } from './router.ts'
 

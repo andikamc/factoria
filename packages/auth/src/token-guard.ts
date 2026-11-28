@@ -1,7 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
-import type { Database } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
+import type { Database } from '@factoria-js/database'
 import type { ApiTokenInfo, ApiTokenRecord, AuthUser, CreatedToken, CreateTokenOptions, GuardDependencies, TokenGuard, TokenGuardOptions } from './contracts.ts'
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/

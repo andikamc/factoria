@@ -7,7 +7,7 @@
  * Every failure is a FactoriaError: FCT_E134 for a limit (meta.limit names it), FCT_E135 for a file that
  * is not a readable workbook or lacks the requested sheet or header.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { DEFAULT_LIMITS, ZipArchive, ZipFormatError, ZipLimitError } from '../zip/reader.ts'
 import type { ReadLimits as ZipLimits } from '../zip/reader.ts'
 import { XmlScanError, XmlScanner, scanXml } from '../xml/scan.ts'

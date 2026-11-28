@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { displayFilename, parseMultipart } from '../src/index.ts'
 import type { MultipartOptions, MultipartPart } from '../src/index.ts'
 import { createTestServer, readJson } from './helpers.ts'

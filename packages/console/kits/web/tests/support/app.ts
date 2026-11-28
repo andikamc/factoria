@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
-import { createMigrator } from '@factoria/database'
-import { createTestApp } from '@factoria/testing'
+import { createMigrator } from '@factoria-js/database'
+import { createTestApp } from '@factoria-js/testing'
 
 const root = resolve(import.meta.dirname, '../..')
 

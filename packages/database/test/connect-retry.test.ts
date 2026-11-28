@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { isTransientConnectError, retryDelays } from '../src/index.ts'
 import { resolveConnectRetry, transientConnectError, withConnectRetry } from '../src/retry.ts'
 

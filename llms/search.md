@@ -1,4 +1,4 @@
-# @factoria/search
+# @factoria-js/search
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/search`
@@ -6,7 +6,7 @@
 
 ## README
 
-# @factoria/search
+# @factoria-js/search
 
 Full-text search for ORM models with a built-in `database` driver, so no search server is needed:
 
@@ -22,7 +22,7 @@ User input is reduced to plain words before it reaches any engine, so query synt
 
 <!-- no-test -->
 ```ts
-import { databaseSearchDriver, searchable } from '@factoria/search'
+import { databaseSearchDriver, searchable } from '@factoria-js/search'
 import { Report } from './models/report.ts'
 
 export const reports = searchable(
@@ -56,7 +56,7 @@ A driver implements `SearchDriver` (`ensureIndex`, `upsert`, `remove`, `flush`, 
 
 <!-- no-test -->
 ```ts
-import { runSearchConformance } from '@factoria/search/conformance'
+import { runSearchConformance } from '@factoria-js/search/conformance'
 
 runSearchConformance({ name: 'my-engine', driver: () => myDriver() })
 ```
@@ -68,7 +68,7 @@ The suite checks every-word matching, field weights, filters, paging totals, rep
 `packages/search/src/index.ts`
 
 ```ts
-/** Public API of `@factoria/search`. */
+/** Public API of `@factoria-js/search`. */
 export type * from './contracts.ts'
 export { databaseSearchDriver, terms } from './database-driver.ts'
 export { searchable } from './searchable.ts'

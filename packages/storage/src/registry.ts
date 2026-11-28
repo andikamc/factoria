@@ -1,10 +1,10 @@
 /**
  * File registry: one row per stored file (disk, path, owner, kind, mime, size, checksum, meta), so an app can
- * list and look up its uploads. Published as `@factoria/storage/registry`, not from the main entry, so the main
- * entry never loads `@factoria/database`. The database is an optional peer, needed only by this subpath.
+ * list and look up its uploads. Published as `@factoria-js/storage/registry`, not from the main entry, so the main
+ * entry never loads `@factoria-js/database`. The database is an optional peer, needed only by this subpath.
  */
 import { randomUUID } from 'node:crypto'
-import type { Database, DbValue, Migration, MigrationContext, Row } from '@factoria/database'
+import type { Database, DbValue, Migration, MigrationContext, Row } from '@factoria-js/database'
 
 /** One row of the file registry: where a stored file lives, who owns it and what it is. */
 export interface FileRecord {

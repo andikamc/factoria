@@ -1,6 +1,6 @@
 # How to install and update Factoria in an app
 
-`@factoria/*` comes from the Factoria registry, `registry.factoria.id`. It is public: no account or token is needed to install.
+`@factoria-js/*` comes from npmjs (`registry.npmjs.org`), mirrored to GitHub Packages. It is public: no account or token is needed to install.
 
 ## A new app
 
@@ -9,20 +9,20 @@ fct new my-app && cd my-app     # web kit; add --api for a JSON-only app
 pnpm install
 ```
 
-Add `--queue` for background jobs: the app gets `@factoria/queue`, its tables as a migration, an example job and `bin/worker.ts`, which `pnpm worker` runs next to the server.
+Add `--queue` for background jobs: the app gets `@factoria-js/queue`, its tables as a migration, an example job and `bin/worker.ts`, which `pnpm worker` runs next to the server.
 
 `fct new` writes everything pnpm needs:
 
-- `.npmrc` points `@factoria/*` at the registry. Never put a token in it: pnpm ignores credentials in a project `.npmrc`.
-- `pnpm-workspace.yaml` keeps pnpm's one-day delay for new third-party releases (`minimumReleaseAge: 1440`) but excludes `@factoria/*`, so a fresh framework release installs at once.
+- `.npmrc` points `@factoria-js/*` at the registry. Never put a token in it: pnpm ignores credentials in a project `.npmrc`.
+- `pnpm-workspace.yaml` keeps pnpm's one-day delay for new third-party releases (`minimumReleaseAge: 1440`) but excludes `@factoria-js/*`, so a fresh framework release installs at once.
 
 ## Update to the latest release
 
 ```sh
-pnpm update "@factoria/*" --latest
+pnpm update "@factoria-js/*" --latest
 ```
 
-Each `@factoria/*` package has its own version. `pnpm update "@factoria/*"` updates them within their ranges, and `fct doctor` warns when an installed package's `@factoria/*` peer is out of the range it needs.
+Each `@factoria-js/*` package has its own version. `pnpm update "@factoria-js/*"` updates them within their ranges, and `fct doctor` warns when an installed package's `@factoria-js/*` peer is out of the range it needs.
 
 ## "Already up to date" but an old version stays installed
 
@@ -30,40 +30,40 @@ Open `pnpm-workspace.yaml`. If it lists exact versions such as:
 
 ```yaml
 minimumReleaseAgeExclude:
-  - '@factoria/console@1.0.0'
-  - '@factoria/core@1.0.0'
+  - '@factoria-js/console@1.0.0'
+  - '@factoria-js/core@1.0.0'
 ```
 
-pnpm wrote them itself: the project was created before the scope-wide exclusion existed, and every `@factoria/*` version was younger than one day at install time, so pnpm pinned the oldest one it found. Replace the list with the scope:
+pnpm wrote them itself: the project was created before the scope-wide exclusion existed, and every `@factoria-js/*` version was younger than one day at install time, so pnpm pinned the oldest one it found. Replace the list with the scope:
 
 ```yaml
 minimumReleaseAge: 1440
 minimumReleaseAgeExclude:
-  - '@factoria/*'
+  - '@factoria-js/*'
 ```
 
-then run `pnpm update "@factoria/*" --latest` again.
+then run `pnpm update "@factoria-js/*" --latest` again.
 
 ## `fct` fails with `Cannot find module …/dist/bin/fct.js`
 
-That is `@factoria/console@1.0.0`, whose `fct` entry was never built. It has been removed from the registry; follow the section above to move to the latest release.
+That is `@factoria-js/console@1.0.0`, whose `fct` entry was never built. It has been removed from the registry; follow the section above to move to the latest release.
 
 ## Is it really from the registry?
 
 `pnpm-lock.yaml` records where each package came from, with its `sha512` integrity:
 
 ```yaml
-'@factoria/core@1.0.3':
-  resolution: {integrity: sha512-…, tarball: https://registry.factoria.id/…}
+'@factoria-js/core@1.0.3':
+  resolution: {integrity: sha512-…, tarball: https://registry.npmjs.org/…}
 ```
 
-The path in an error such as `node_modules/.pnpm/@factoria+console@…/node_modules/@factoria/console` is the copy pnpm downloaded into the app's own `node_modules`, not a link to a local checkout of the framework. To start clean: delete `node_modules` and `pnpm-lock.yaml`, then `pnpm install`.
+The path in an error such as `node_modules/.pnpm/@factoria-js+console@…/node_modules/@factoria-js/console` is the copy pnpm downloaded into the app's own `node_modules`, not a link to a local checkout of the framework. To start clean: delete `node_modules` and `pnpm-lock.yaml`, then `pnpm install`.
 
 ## AI coding agents
 
 `fct new` writes `AGENTS.md` (and `CLAUDE.md` and `GEMINI.md`, which point to it). It tells an agent to look things up in this order and to stop at the first step that answers:
 
-1. the package README in `node_modules/@factoria/<package>/README.md` (offline, the installed version);
+1. the package README in `node_modules/@factoria-js/<package>/README.md` (offline, the installed version);
 2. the docs site, `https://docs.factoria.id` (guides, how-tos, package pages, `/api/<package>`);
 3. the app itself: `npx fct explain <code>`, `fct route:list`, `fct config:show`, and `fct mcp` for an MCP client;
 4. only then the framework's code, type declarations (`dist/*.d.ts`) before the compiled `.js`.

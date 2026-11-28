@@ -1,8 +1,8 @@
-import { definePlugin } from '@factoria/core'
+import { definePlugin } from '@factoria-js/core'
 import type { ComposeOptions, Mailer, MailTransport } from './contracts.ts'
 import { createMailer } from './mailer.ts'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     mail: Mailer
   }
@@ -15,7 +15,7 @@ export interface MailConfig extends ComposeOptions {
 }
 
 const mailPlugin = definePlugin<MailConfig>({
-  name: '@factoria/mail',
+  name: '@factoria-js/mail',
   register({ container, config }) {
     container.singleton('mail', () => {
       const mailer = createMailer(config)
@@ -24,7 +24,7 @@ const mailPlugin = definePlugin<MailConfig>({
   },
 })
 
-/** The `@factoria/mail` plugin: binds `'mail'` (the {@link Mailer}). */
+/** The `@factoria-js/mail` plugin: binds `'mail'` (the {@link Mailer}). */
 export function mail(config: MailConfig) {
   return mailPlugin(config)
 }

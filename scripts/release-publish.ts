@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { channelOf, workspacePackages, type Channel } from './release-channel.ts'
 
-const DEFAULT_REGISTRY = 'https://registry.factoria.id/'
+/** The primary registry: public installs come from npmjs (ADR 0015). GitHub Packages is a mirror, published by a second run. */
+const DEFAULT_REGISTRY = 'https://registry.npmjs.org/'
 const ROOT = resolve(import.meta.dirname, '..')
 
 type Package = ReturnType<typeof workspacePackages>[number]
@@ -32,6 +33,8 @@ export interface RunReleaseOptions extends RegistryOptions {
   readonly summaryFile?: string
   readonly runCommand?: CommandRunner
   readonly execGit?: GitRunner
+  /** Publish and verify only: the mirror run (GitHub Packages) after the primary run has already tagged. */
+  readonly skipTags?: boolean
 }
 
 function normalizedRegistry(registry: string): string {
@@ -44,7 +47,7 @@ function packageUrl(registry: string, name: string): string {
 
 function safeMessage(error: unknown, token?: string): string {
   let message = error instanceof Error ? error.message : String(error)
-  const secrets = [token, process.env.NPM_TOKEN, process.env.REGISTRY_TOKEN].filter((value): value is string => value !== undefined && value.length > 0)
+  const secrets = [token, process.env.NPM_TOKEN, process.env.REGISTRY_TOKEN, process.env.GH_PACKAGES_TOKEN].filter((value): value is string => value !== undefined && value.length > 0)
   for (const secret of new Set(secrets)) message = message.replaceAll(secret, '[REDACTED]')
   return message
 }
@@ -189,7 +192,7 @@ export async function runRelease(options: RunReleaseOptions): Promise<{ readonly
   const runCommand = options.runCommand ?? defaultCommand
   try {
     const registryUrl = new URL(registry)
-    const npmrcLines = [`@factoria:registry=${registry}`]
+    const npmrcLines = [`@factoria-js:registry=${registry}`]
     if (options.token !== undefined) npmrcLines.push(`//${registryUrl.host}${registryUrl.pathname.replace(/\/?$/, '/')}:_authToken=${options.token}`)
     writeFileSync(npmrc, `${npmrcLines.join('\n')}\n`, { mode: 0o600 })
     chmodSync(npmrc, 0o600)
@@ -216,9 +219,9 @@ export async function runRelease(options: RunReleaseOptions): Promise<{ readonly
       }
     }
     await verifyPublished(targets, { registry, token: options.token, fetchImpl: options.fetchImpl })
-    tagAndPush(targets, { cwd, execGit: options.execGit })
+    if (options.skipTags !== true) tagAndPush(targets, { cwd, execGit: options.execGit })
     writeSummary(options.summaryFile, unpublished, false, options.token)
-    return { published: unpublished, verified: targets, tagged: targets }
+    return { published: unpublished, verified: targets, tagged: options.skipTags === true ? [] : targets }
   } catch (error) {
     throw sanitizedError(error, options.token)
   } finally {
@@ -233,7 +236,8 @@ function appendGithubOutput(path: string | undefined, shouldRun: boolean, count:
 
 async function cli(args: readonly string[]): Promise<void> {
   const registry = process.env.REGISTRY ?? DEFAULT_REGISTRY
-  const token = process.env.REGISTRY_TOKEN ?? process.env.NPM_TOKEN
+  // An unset GitHub secret arrives as an empty string; treat it as absent so no empty token reaches the npmrc.
+  const token = [process.env.REGISTRY_TOKEN, process.env.NPM_TOKEN].find((value) => value !== undefined && value !== '')
   if (args.includes('--plan')) {
     const outputIndex = args.indexOf('--github-output')
     const outputPath = outputIndex >= 0 ? args[outputIndex + 1] : undefined
@@ -253,7 +257,7 @@ async function cli(args: readonly string[]): Promise<void> {
 
   const dryRun = process.env.DRY_RUN === 'true'
   if (token === undefined && !dryRun) throw new Error('NPM_TOKEN or REGISTRY_TOKEN is required unless DRY_RUN=true.')
-  await runRelease({ registry, token, dryRun, summaryFile: process.env.GITHUB_STEP_SUMMARY })
+  await runRelease({ registry, token, dryRun, summaryFile: process.env.GITHUB_STEP_SUMMARY, skipTags: args.includes('--skip-tags') })
 }
 
 if (import.meta.main) {

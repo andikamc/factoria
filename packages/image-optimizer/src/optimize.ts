@@ -1,7 +1,7 @@
 import { copyFile, mkdtemp, open, rename, rm, stat, unlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import type { Logger } from '@factoria/core'
+import type { Logger } from '@factoria-js/core'
 import type { ImageOptimizer, ImageOptimizerOptions, ImageType, OptimizeOptions, OptimizeResult, OptimizerName } from './contracts.ts'
 import { createBinaryResolver } from './binaries.ts'
 import { sniffImageType } from './detect.ts'

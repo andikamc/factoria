@@ -8,7 +8,7 @@ Every package shares one version ([ADR 0017](docs/adr/0017-lockstep-package-vers
 
 ## 1.0.0 — 2026-11-28
 
-First release. Sixty `@factoria/*` packages, all at 1.0.0, under the [MIT license](LICENSE).
+First release. Sixty `@factoria-js/*` packages, all at 1.0.0, under the [MIT license](LICENSE).
 
 ### Added
 
@@ -18,9 +18,9 @@ First release. Sixty `@factoria/*` packages, all at 1.0.0, under the [MIT licens
 - **Features:** `auth`, `access`, `session`, `security`, `activity-log`, `form-trap`, `cache`, `page-cache`, `queue`, `scheduler`, `broadcast`, `flags`, `mail`, `notifications`, `storage`, `payment` (Midtrans, Xendit), `spreadsheet`, `reports`, `admin`, `health`, `sitemap`, `image-optimizer`, `inspector`, `mcp`.
 - **Views:** `view`, `template`, `vite`, `inertia`, `vue`, `lsp`.
 - **AI gateway primitives:**
-  - `@factoria/core`: `singleFlight(key, fn, { signal })` shares one in-flight call between every concurrent caller of the same key in the process. A caller that aborts gets `FCT_E503`, and the other callers keep waiting for the result.
-  - `@factoria/http`: `timeoutMode: 'total' | 'idle'` on `ServerConfig`, groups and routes. In `'idle'` mode a streamed response may run past the timeout as long as it keeps sending chunks; once it goes quiet for the timeout, it is aborted (`FCT_E044`).
-  - `@factoria/http`: `createBootstrapSseBuffer({ maxFrames, maxBytes })` holds handshake and keepalive SSE frames before the `200` is sent. The caller can then `abort()` and fail over to another upstream, or `commit()` to send the held frames first. Overflow throws `FCT_E501`.
-  - `@factoria/http-client`: `proxyUrl` (`http`, `https`, `socks5`, `socks5h`) and `noProxy` (hosts, suffixes, `host:port`, IPs, CIDR ranges), set per client or per request. Each proxy keeps its own keep-alive pool. In untrusted mode the tunnel still connects to the SSRF-vetted address. A malformed proxy URL throws `FCT_E504`; a refused tunnel throws `FCT_E502`, without the proxy credentials in the message.
-  - `@factoria/cache`: `redisStore()` / `valkeyStore()` (and `createRedisStore()`), backed by a built-in RESP2 client (`createRespClient()`) with no SDK dependency. Increments and owner-checked deletes are atomic.
-  - `@factoria/broadcast/redis`: `redisBroadcast()` sends messages between instances over Redis or Valkey pub/sub. Ids are shared across instances, so `Last-Event-ID` resume works on any of them.
+  - `@factoria-js/core`: `singleFlight(key, fn, { signal })` shares one in-flight call between every concurrent caller of the same key in the process. A caller that aborts gets `FCT_E503`, and the other callers keep waiting for the result.
+  - `@factoria-js/http`: `timeoutMode: 'total' | 'idle'` on `ServerConfig`, groups and routes. In `'idle'` mode a streamed response may run past the timeout as long as it keeps sending chunks; once it goes quiet for the timeout, it is aborted (`FCT_E044`).
+  - `@factoria-js/http`: `createBootstrapSseBuffer({ maxFrames, maxBytes })` holds handshake and keepalive SSE frames before the `200` is sent. The caller can then `abort()` and fail over to another upstream, or `commit()` to send the held frames first. Overflow throws `FCT_E501`.
+  - `@factoria-js/http-client`: `proxyUrl` (`http`, `https`, `socks5`, `socks5h`) and `noProxy` (hosts, suffixes, `host:port`, IPs, CIDR ranges), set per client or per request. Each proxy keeps its own keep-alive pool. In untrusted mode the tunnel still connects to the SSRF-vetted address. A malformed proxy URL throws `FCT_E504`; a refused tunnel throws `FCT_E502`, without the proxy credentials in the message.
+  - `@factoria-js/cache`: `redisStore()` / `valkeyStore()` (and `createRedisStore()`), backed by a built-in RESP2 client (`createRespClient()`) with no SDK dependency. Increments and owner-checked deletes are atomic.
+  - `@factoria-js/broadcast/redis`: `redisBroadcast()` sends messages between instances over Redis or Valkey pub/sub. Ids are shared across instances, so `Last-Event-ID` resume works on any of them.

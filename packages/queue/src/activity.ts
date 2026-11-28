@@ -1,4 +1,4 @@
-import type { Logger } from '@factoria/core'
+import type { Logger } from '@factoria-js/core'
 import type { JobContext, JobHandler, LoggedJobOptions } from './contracts.ts'
 
 /**

@@ -4,8 +4,8 @@
  */
 import { strict as assert } from 'node:assert'
 import { beforeEach, it } from 'node:test'
-import { createLogger, createRequestContext, isFactoriaError, runWithContext } from '@factoria/core'
-import type { DatabaseManager, Row, TableBuilder } from '@factoria/database'
+import { createLogger, createRequestContext, isFactoriaError, runWithContext } from '@factoria-js/core'
+import type { DatabaseManager, Row, TableBuilder } from '@factoria-js/database'
 import { createModelChangesTable, useDatabase } from '../src/index.ts'
 import { Account, Credential, Tag } from './fixtures/write-models.ts'
 

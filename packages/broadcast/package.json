@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/broadcast",
+  "name": "@factoria-js/broadcast",
   "version": "1.0.0",
   "description": "Factoria broadcast: relays SSE and WebSocket messages between instances through a database driver",
   "license": "MIT",
@@ -39,22 +39,22 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/cache": "workspace:^",
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/cache": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "peerDependenciesMeta": {
-    "@factoria/cache": {
+    "@factoria-js/cache": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@factoria/cache": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

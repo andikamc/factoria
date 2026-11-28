@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 
 export interface SseEvent {
   readonly id?: string | number

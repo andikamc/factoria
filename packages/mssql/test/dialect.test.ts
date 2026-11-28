@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { createSchemaBuilder } from '@factoria/database'
-import type { QueryResult } from '@factoria/database'
+import { createSchemaBuilder } from '@factoria-js/database'
+import type { QueryResult } from '@factoria-js/database'
 import { mssqlDialect } from '../src/index.ts'
 
 function builder() {

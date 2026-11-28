@@ -1,4 +1,4 @@
-/** Types of `@factoria/vite`. */
+/** Types of `@factoria-js/vite`. */
 
 export interface ViteOptions {
   /** Directory served as the web root. Default `<rootDir>/public`. */

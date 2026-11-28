@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { ERROR_CODES, isFactoriaError } from '@factoria/core'
-import type { HttpContext, ProblemDetails } from '@factoria/core'
-import { parseStack } from '@factoria/http'
-import type { StackFrame } from '@factoria/http'
+import { ERROR_CODES, isFactoriaError } from '@factoria-js/core'
+import type { HttpContext, ProblemDetails } from '@factoria-js/core'
+import { parseStack } from '@factoria-js/http'
+import type { StackFrame } from '@factoria-js/http'
 
 /** Lines of source shown above and below the failing line of each frame. */
 const CONTEXT_LINES = 10

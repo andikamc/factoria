@@ -11,7 +11,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Readable, Writable } from 'node:stream'
-import { compileTemplate, TEMPLATE_EXTENSION } from '@factoria/template'
+import { compileTemplate, TEMPLATE_EXTENSION } from '@factoria-js/template'
 
 export interface LspOptions {
   /** Directory with the views. Default: `<workspace root>/resources/views`. */
@@ -31,7 +31,7 @@ const DIRECTIVES: Readonly<Record<string, string>> = {
   endsection: '@endsection',
   yield: "@yield('name', 'default')",
   include: "@include('partials.nav', { key: value })",
-  csrf: '@csrf — hidden _csrf input (needs @factoria/security)',
+  csrf: '@csrf — hidden _csrf input (needs @factoria-js/security)',
   vite: "@vite('resources/app.ts') — script and style tags from the Vite manifest",
   inertia: '@inertia — the Inertia root element',
 }

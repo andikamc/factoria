@@ -1,5 +1,5 @@
-import { FactoriaError } from '@factoria/core'
-import type { StandardSchemaV1, ValidationIssue } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
+import type { StandardSchemaV1, ValidationIssue } from '@factoria-js/core'
 import type { DataClass, DataOptions, DataResult, DataShape, DataValue, NameMapping } from './contracts.ts'
 
 type Issue = StandardSchemaV1.Issue
@@ -54,7 +54,7 @@ function readField(input: object, keys: readonly string[]): { readonly value: un
 function runSchema(schema: StandardSchemaV1, value: unknown): StandardSchemaV1.Result<unknown> {
   const result = schema['~standard'].validate(value)
   if (result instanceof Promise) {
-    throw new TypeError('@factoria/dto: a field schema validated asynchronously; data classes need synchronous schemas.')
+    throw new TypeError('@factoria-js/dto: a field schema validated asynchronously; data classes need synchronous schemas.')
   }
   return result
 }

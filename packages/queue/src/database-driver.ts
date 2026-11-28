@@ -1,5 +1,5 @@
-import type { Actor } from '@factoria/core'
-import type { Database, DbValue, Queryable, Row } from '@factoria/database/contracts'
+import type { Actor } from '@factoria-js/core'
+import type { Database, DbValue, Queryable, Row } from '@factoria-js/database/contracts'
 import type { FailedJob, QueueDriver, QueueStats, QueueTransaction, ReservedJob } from './contracts.ts'
 
 export interface DatabaseDriverOptions {

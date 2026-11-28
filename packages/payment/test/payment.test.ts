@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { createHash } from 'node:crypto'
 import { describe, it } from 'node:test'
-import { createHttpClient } from '@factoria/http-client'
+import { createHttpClient } from '@factoria-js/http-client'
 import { midtrans, midtransStatus, xendit } from '../src/index.ts'
 
 const SERVER_KEY = 'SB-Mid-server-TEST_ONLY_KEY'

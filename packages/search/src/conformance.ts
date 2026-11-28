@@ -1,5 +1,5 @@
 /**
- * `@factoria/search/conformance`: the cases every `SearchDriver` must pass. A driver
+ * `@factoria-js/search/conformance`: the cases every `SearchDriver` must pass. A driver
  * author calls `runSearchConformance({ name, driver: () => myDriver })` from a `node:test` file.
  */
 import { strict as assert } from 'node:assert'
@@ -16,7 +16,7 @@ let counter = 0
 export function runSearchConformance(options: SearchConformanceOptions): void {
   const index = (): SearchIndexDefinition => ({ name: `conformance_${process.pid}_${++counter}`, fields: { title: { weight: 3 }, body: { weight: 1 } }, filters: ['region'] })
 
-  describe(`@factoria/search conformance: ${options.name}`, () => {
+  describe(`@factoria-js/search conformance: ${options.name}`, () => {
     it('finds documents by every word, ranks title matches first, and applies filters', async () => {
       const driver = await options.driver()
       const definition = index()

@@ -1,5 +1,5 @@
 import { after, describe } from 'node:test'
-import { runSearchConformance } from '@factoria/search/conformance'
+import { runSearchConformance } from '@factoria-js/search/conformance'
 import { opensearch } from '../src/index.ts'
 import { startEngine, unavailable } from './engine.ts'
 import type { Engine } from './engine.ts'

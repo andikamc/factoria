@@ -60,7 +60,7 @@ jobs:
         run: node scripts/check-words.ts --history
       - name: The offline docs index (llms.txt) is up to date
         run: node scripts/build-llms-index.ts --check
-      - name: The guides shipped in @factoria/console match docs/
+      - name: The guides shipped in @factoria-js/console match docs/
         run: node scripts/sync-guides.ts --check
       - name: Type-check budget (ADR 0008)
         run: pnpm typecheck:budget

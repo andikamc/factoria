@@ -6,7 +6,7 @@ import type { Socket } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { connect as tlsConnect } from 'node:tls'
 import type { TLSSocket } from 'node:tls'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 /** A supported proxy scheme; `socks5h` sends the hostname to the proxy, which resolves it. */
 export type ProxyProtocol = 'http' | 'https' | 'socks5' | 'socks5h'

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/console",
+  "name": "@factoria-js/console",
   "version": "1.0.0",
   "description": "Factoria console: the fct CLI, defineCommand, inspection commands, fct check",
   "license": "MIT",
@@ -53,18 +53,18 @@
     "build": "tsc -p tsconfig.build.json && node scripts/write-framework-versions.ts"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "peerDependenciesMeta": {
-    "@factoria/http": {
+    "@factoria-js/http": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "bin": {
     "fct": "./src/bin/fct.ts"

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/openapi",
+  "name": "@factoria-js/openapi",
   "version": "1.0.0",
   "description": "Factoria OpenAPI: a 3.1 document from route schemas, dev-only /docs, a typed client generator and a breaking-change check",
   "license": "MIT",
@@ -39,16 +39,16 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^",
-    "@factoria/validator": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^",
+    "@factoria-js/validator": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/console": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/validator": "workspace:*"
+    "@factoria-js/console": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/validator": "workspace:*"
   },
   "repository": {
     "type": "git",

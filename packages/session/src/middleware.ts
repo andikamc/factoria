@@ -1,8 +1,8 @@
 import { randomBytes } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext, Logger } from '@factoria/core'
-import type { Database } from '@factoria/database'
-import type { Middleware } from '@factoria/http'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext, Logger } from '@factoria-js/core'
+import type { Database } from '@factoria-js/database'
+import type { Middleware } from '@factoria-js/http'
 import type { DatabaseResolver, DeviceClaim, FlashInputOptions, SameSite, Session, SessionCookieOptions, SessionOptions, SessionRecord, SessionStore } from './contracts.ts'
 import { DEVICE_KEY, createDeviceLimiter, setDeviceLimiter } from './devices.ts'
 import { flashInput as writeFlashInput, old as readOldInput } from './input.ts'
@@ -104,7 +104,7 @@ function validateShareKeys(keys: readonly string[] | undefined): readonly string
 }
 
 /**
- * Route middleware that shares the listed flash keys from `ctx.session` to `ctx.view` (when `@factoria/view` is
+ * Route middleware that shares the listed flash keys from `ctx.session` to `ctx.view` (when `@factoria-js/view` is
  * installed) for the current render. Use this when you prefer per-route sharing over `session({ shareFlash })`.
  */
 export function shareFlash(keys: readonly string[]): Middleware {
@@ -384,5 +384,5 @@ export function createSessionMiddleware(options: SessionOptions = {}, database?:
   }
 }
 
-/** Set by `@factoria/auth` while a request is impersonated (kept as a string so this package needs no auth import). */
+/** Set by `@factoria-js/auth` while a request is impersonated (kept as a string so this package needs no auth import). */
 const IMPERSONATING_STATE = 'factoria.auth.impersonating'

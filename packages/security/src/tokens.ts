@@ -1,5 +1,5 @@
 import { createHmac, timingSafeEqual } from 'node:crypto'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 /**
  * Signed, expiring tokens: `base64url(JSON payload) + '.' + base64url(HMAC-SHA256(secret, first part))`.

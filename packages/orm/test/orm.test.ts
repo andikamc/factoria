@@ -4,9 +4,9 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { beforeEach, it } from 'node:test'
-import { isFactoriaError } from '@factoria/core'
-import { createMigrator, defineMigration } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
+import { isFactoriaError } from '@factoria-js/core'
+import { createMigrator, defineMigration } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
 import { defineFactory, diffSchema, renderMigration, useDatabase } from '../src/index.ts'
 import { forEachEngine } from './engines.ts'
 import { Comment, MODELS, Post, Profile, Role, User } from './fixtures/models.ts'
@@ -39,7 +39,7 @@ let generatedCount = 0
 /** Writes a generated migration to a temp file and imports it, exactly as the migrator would load it. */
 async function loadMigration(source: string) {
   const file = join(tmpdir(), `fct-orm-migration-${process.pid}-${++generatedCount}.ts`)
-  writeFileSync(file, source.replace("'@factoria/database'", `'${DATABASE}'`))
+  writeFileSync(file, source.replace("'@factoria-js/database'", `'${DATABASE}'`))
   try {
     return ((await import(pathToFileURL(file).href)) as { default: ReturnType<typeof defineMigration> }).default
   } finally {
@@ -47,7 +47,7 @@ async function loadMigration(source: string) {
   }
 }
 
-forEachEngine('@factoria/orm', (engine) => {
+forEachEngine('@factoria-js/orm', (engine) => {
   beforeEach(async () => {
     const db = engine.db()
     useDatabase(db, { lazyLoading: 'throw' })

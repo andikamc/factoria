@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/auth",
+  "name": "@factoria-js/auth",
   "version": "1.0.0",
   "description": "Factoria auth: session and API-token guards, OIDC sign-in (authorization code + PKCE), policies",
   "license": "MIT",
@@ -39,18 +39,18 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^",
-    "@factoria/http": "workspace:^",
-    "@factoria/session": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/http": "workspace:^",
+    "@factoria-js/session": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/orm": "workspace:*",
-    "@factoria/session": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/session": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

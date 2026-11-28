@@ -1,5 +1,5 @@
-import { Env } from '@factoria/core'
-import type { EnvRule } from '@factoria/core'
+import { Env } from '@factoria-js/core'
+import type { EnvRule } from '@factoria-js/core'
 
 /** The variable name without the `DB_` or `DATABASE_` part that a prefix replaces. */
 type Stripped<K extends string> = K extends `DB_${infer Rest}` ? Rest : K extends `DATABASE_${infer Rest}` ? Rest : K

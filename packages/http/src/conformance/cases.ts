@@ -3,7 +3,7 @@
  * (see `fixture.ts`); none of them keeps state beyond the probes the fixture hands out.
  */
 import assert from 'node:assert/strict'
-import type { TestResponse } from '@factoria/testing'
+import type { TestResponse } from '@factoria-js/testing'
 import type { ConformanceArea } from './contracts.ts'
 import { BIG_TEXT, decodeBody, exchange, freshHang, freshStream, rawGet, within } from './fixture.ts'
 import type { Fixture } from './fixture.ts'

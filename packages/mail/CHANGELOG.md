@@ -1,4 +1,4 @@
-# @factoria/mail
+# @factoria-js/mail
 
 ## 1.0.0
 

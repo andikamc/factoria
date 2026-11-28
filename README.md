@@ -2,7 +2,7 @@
 
 A **TypeScript** backend framework as complete as Laravel: a fixed project structure, a generator CLI, and common features built in. Everything is typed end to end, and every part can be swapped through a package. It also ships the primitives an AI inference gateway needs: idle-timeout streaming, a bootstrap SSE buffer for failover, per-request SOCKS5/HTTP proxies, Redis/Valkey stores and a single-flight coalescer.
 
-> **Status:** 1.0.0. Every package shares one version. Packages are installed from the Factoria registry (`@factoria/*` on `registry.factoria.id`), or linked from this workspace.
+> **Status:** 1.0.0. Every package shares one version. Packages are `@factoria-js/*` on npmjs (`pnpm add @factoria-js/core`, no token), mirrored to GitHub Packages, or linked from this workspace.
 > - **How to use it:** [`docs/`](docs/README.md) (tutorial, how-to guides, package references).
 > - **How it works:** [`docs/design/`](docs/design/README.md).
 > - **Why:** [`docs/adr/`](docs/adr/README.md).
@@ -22,7 +22,7 @@ A **TypeScript** backend framework as complete as Laravel: a fixed project struc
 fct new my-app           # the web starter kit (pages + a reference feature); --api for JSON only
 cd my-app
 fct serve --watch        # dev server; restarts on file changes
-fct migrate              # once @factoria/database is registered
+fct migrate              # once @factoria-js/database is registered
 fct build --docker       # dist/ plus a multi-stage, non-root Dockerfile
 ```
 
@@ -64,7 +64,7 @@ Optional packages are added by hand for now: install the package, then register 
 ├── .env.example       # optional switches for the framework's own test suites
 ├── examples/web/      # the project `fct new` generates (the default web kit; kept in sync by a test)
 ├── examples/api/      # the project `fct new --api` generates (kept in sync by a test)
-├── packages/          # one directory per @factoria/* package
+├── packages/          # one directory per @factoria-js/* package
 ├── scripts/           # CI checks: licences, coverage, budgets, doc examples
 └── docs/
     ├── design/        # architecture design, one file per section (start at README.md)
@@ -76,7 +76,7 @@ Optional packages are added by hand for now: install the package, then register 
 
 ## Versioning
 
-The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every package under `packages/` shares one version, managed by Changesets as one fixed group: "Factoria 1.0" names one exact set of packages, and one `v<version>` tag publishes them all to the Factoria registry ([ADR 0017](docs/adr/0017-lockstep-package-versions.md)) ([release guide](docs/how-to/release.md)). See [`CHANGELOG.md`](CHANGELOG.md) and the compatibility promise in [`docs/design/15-releases-and-compatibility.md`](docs/design/15-releases-and-compatibility.md).
+The project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Every package under `packages/` shares one version, managed by Changesets as one fixed group: "Factoria 1.0" names one exact set of packages, and one release publishes them all to npmjs and the GitHub Packages mirror ([ADR 0017](docs/adr/0017-lockstep-package-versions.md)) ([release guide](docs/how-to/release.md)). See [`CHANGELOG.md`](CHANGELOG.md) and the compatibility promise in [`docs/design/15-releases-and-compatibility.md`](docs/design/15-releases-and-compatibility.md).
 
 ## Contributing and security
 

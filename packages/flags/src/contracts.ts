@@ -1,8 +1,8 @@
 /**
- * Public contracts of `@factoria/flags`: an OpenFeature-compatible evaluation API
+ * Public contracts of `@factoria-js/flags`: an OpenFeature-compatible evaluation API
  * and the built-in database provider.
  */
-import type { Database } from '@factoria/database/contracts'
+import type { Database } from '@factoria-js/database/contracts'
 
 /** Who or what the flag is evaluated for. `targetingKey` (a user id, for example) drives rollouts. */
 export interface EvaluationContext {
@@ -93,7 +93,7 @@ export interface FlagsConfig {
   readonly table?: string
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     flags: FlagClient
   }

@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto'
-import { FactoriaError, mapConcurrent } from '@factoria/core'
+import { FactoriaError, mapConcurrent } from '@factoria-js/core'
 import type { Disk } from './contracts.ts'
 import { normalizePath } from './paths.ts'
 

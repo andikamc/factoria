@@ -1,4 +1,4 @@
-/** Public types of `@factoria/payment`. Locked once written: change with an ADR. */
+/** Public types of `@factoria-js/payment`. Locked once written: change with an ADR. */
 
 /** Normalised payment state across gateways. */
 export type PaymentStatus = 'pending' | 'settled' | 'failed' | 'expired' | 'cancelled' | 'refunded' | 'challenge'

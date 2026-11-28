@@ -1,4 +1,4 @@
-# @factoria/graphql
+# @factoria-js/graphql
 
 ## 1.0.0
 

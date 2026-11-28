@@ -1,4 +1,4 @@
-# @factoria/webhooks
+# @factoria-js/webhooks
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/webhooks`
@@ -6,18 +6,18 @@
 
 ## README
 
-# @factoria/webhooks
+# @factoria-js/webhooks
 
-Receive webhooks that are genuine and new, and send signed webhooks safely. No runtime dependencies; it uses `@factoria/cache` for replay protection and `@factoria/http-client` for delivery.
+Receive webhooks that are genuine and new, and send signed webhooks safely. No runtime dependencies; it uses `@factoria-js/cache` for replay protection and `@factoria-js/http-client` for delivery.
 
 ## Receive
 
 `webhookReceiver()` is route middleware. It reads the **raw** body from a clone of the request (before the kernel parses it), verifies the signature with a constant-time comparison, rejects timestamps more than 5 minutes off, and remembers the delivery id in the cache so a replay is refused.
 
 ```ts
-import { createMemoryStore } from '@factoria/cache'
-import type { Router } from '@factoria/http'
-import { webhookEvent, webhookReceiver } from '@factoria/webhooks'
+import { createMemoryStore } from '@factoria-js/cache'
+import type { Router } from '@factoria-js/http'
+import { webhookEvent, webhookReceiver } from '@factoria-js/webhooks'
 
 const seen = createMemoryStore() // use the shared cache in production so every process agrees
 
@@ -51,9 +51,9 @@ Anything wrong gets `401 FCT_E108` with the same fixed body. The reason (bad sig
 Pass `process` to answer `200 {"received":true}` at once and do the work elsewhere. Call `queue.dispatch(...)` inside it; if `process` throws, the delivery id is forgotten so the sender's retry is accepted.
 
 ```ts
-import { createMemoryStore } from '@factoria/cache'
-import { webhookReceiver } from '@factoria/webhooks'
-import type { WebhookEvent } from '@factoria/webhooks'
+import { createMemoryStore } from '@factoria-js/cache'
+import { webhookReceiver } from '@factoria-js/webhooks'
+import type { WebhookEvent } from '@factoria-js/webhooks'
 
 const pending: WebhookEvent[] = []
 
@@ -69,10 +69,10 @@ export const receiver = webhookReceiver({
 
 ## Send
 
-`sendWebhook()` signs per Standard Webhooks and posts with `@factoria/http-client` in `untrusted` mode, so an endpoint that points at a private or metadata address (or redirects there) is refused with `FCT_E106` before anything is sent. Redirects are not followed.
+`sendWebhook()` signs per Standard Webhooks and posts with `@factoria-js/http-client` in `untrusted` mode, so an endpoint that points at a private or metadata address (or redirects there) is refused with `FCT_E106` before anything is sent. Redirects are not followed.
 
 ```ts
-import { sendWebhook } from '@factoria/webhooks'
+import { sendWebhook } from '@factoria-js/webhooks'
 
 export async function notify() {
   const result = await sendWebhook(
@@ -91,7 +91,7 @@ The body is `{"type":…,"timestamp":"<ISO>","data":…}`; the headers are `webh
 
 ```ts
 /**
- * Public API of `@factoria/webhooks`: signature-verified, replay-protected incoming
+ * Public API of `@factoria-js/webhooks`: signature-verified, replay-protected incoming
  * deliveries (Standard Webhooks, GitHub, Stripe, Midtrans) and signed outgoing events.
  */
 export type * from './contracts.ts'

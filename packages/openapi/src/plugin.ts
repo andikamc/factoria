@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { FactoriaError, definePlugin } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
-import type { Router } from '@factoria/http'
+import { FactoriaError, definePlugin } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
+import type { Router } from '@factoria-js/http'
 import { generateClient } from './client.ts'
 import type { OpenApiDocument, OpenApiPluginOptions } from './contracts.ts'
 import { breakingAllowed, diffOpenApi } from './diff.ts'
@@ -24,8 +24,8 @@ function writeOutputFile(cwd: string, file: string, text: string): void {
 }
 
 const openapiPlugin = definePlugin<OpenApiPluginOptions>({
-  name: '@factoria/openapi',
-  requires: { plugins: ['@factoria/http'] },
+  name: '@factoria-js/openapi',
+  requires: { plugins: ['@factoria-js/http'] },
   boot({ app, config, extend, container }) {
     const path = config.path ?? '/docs'
     const document = (): OpenApiDocument => buildOpenApi(container.make('http.router' as never) as Router, config)
@@ -180,7 +180,7 @@ const openapiPlugin = definePlugin<OpenApiPluginOptions>({
   },
 })
 
-/** The `@factoria/openapi` plugin: `/docs` in development and the `generate:*` / `openapi:diff` commands. */
+/** The `@factoria-js/openapi` plugin: `/docs` in development and the `generate:*` / `openapi:diff` commands. */
 export function openapi(options: OpenApiPluginOptions) {
   return openapiPlugin(options)
 }

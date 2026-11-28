@@ -1,12 +1,12 @@
 /**
- * Public contracts of `@factoria/session`.
+ * Public contracts of `@factoria-js/session`.
  *
  * A session lives on the server. The browser only holds an opaque id in a cookie; the data sits in a
  * {@link SessionStore} (the database by default, memory for tests).
  */
-import type { Database } from '@factoria/database'
+import type { Database } from '@factoria-js/database'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface HttpContext {
     /** The request's session. Needs the `session` middleware; without it, reading this throws FCT_E090. */
     readonly session: Session
@@ -66,11 +66,11 @@ export interface SessionOptions {
   readonly now?: () => number
   /**
    * Opt-in: at most N signed-in sessions per user and device kind, e.g. `{ limits: { web: 2, mobile: 1 } }`.
-   * `@factoria/auth`'s session guard claims a slot on `login()`; impersonation never takes one.
+   * `@factoria-js/auth`'s session guard claims a slot on `login()`; impersonation never takes one.
    */
   readonly deviceLimit?: DeviceLimitOptions
   /**
-   * Flash keys to share automatically with `ctx.view.share(key, value)` (when `@factoria/view` is installed)
+   * Flash keys to share automatically with `ctx.view.share(key, value)` (when `@factoria-js/view` is installed)
    * on the next request that reads those flashed values.
    */
   readonly shareFlash?: readonly string[]

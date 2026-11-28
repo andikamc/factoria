@@ -1,4 +1,4 @@
-# @factoria/scheduler
+# @factoria-js/scheduler
 
 ## 1.0.0
 

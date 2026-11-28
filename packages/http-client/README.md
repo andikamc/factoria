@@ -1,11 +1,11 @@
-# @factoria/http-client
+# @factoria-js/http-client
 
 An HTTP client over `fetch`-style requests with JSON helpers, timeouts, retries, a concurrency pool, test fakes and SSRF protection for URLs that come from users. No runtime dependencies.
 
 ## Make requests
 
 ```ts
-import { createHttpClient } from '@factoria/http-client'
+import { createHttpClient } from '@factoria-js/http-client'
 
 const client = createHttpClient({
   baseUrl: 'https://api.example.com/v1',
@@ -46,7 +46,7 @@ You can also pass `allowedHosts` (exact hostnames or `*.domain` wildcards) on th
 A refusal is `FCT_E106` (502).
 
 ```ts
-import { createHttpClient } from '@factoria/http-client'
+import { createHttpClient } from '@factoria-js/http-client'
 
 const client = createHttpClient({ timeoutMs: 3_000 })
 
@@ -59,7 +59,7 @@ export async function fetchAvatar(url: string): Promise<Uint8Array> {
 ## Fake requests in tests
 
 ```ts
-import { createHttpClient } from '@factoria/http-client'
+import { createHttpClient } from '@factoria-js/http-client'
 
 export async function exampleTest() {
   const client = createHttpClient()

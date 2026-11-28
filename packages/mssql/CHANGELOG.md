@@ -1,4 +1,4 @@
-# @factoria/mssql
+# @factoria-js/mssql
 
 ## 1.0.0
 

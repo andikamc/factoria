@@ -1,6 +1,6 @@
 import { Duplex } from 'node:stream'
 import { createZstdCompress } from 'node:zlib'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { CompressionEncoding, CompressionOptions } from './contracts.ts'
 
 const KNOWN_ENCODINGS: readonly CompressionEncoding[] = ['zstd', 'br', 'gzip']

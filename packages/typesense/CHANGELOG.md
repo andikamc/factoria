@@ -1,4 +1,4 @@
-# @factoria/typesense
+# @factoria-js/typesense
 
 ## 1.0.0
 

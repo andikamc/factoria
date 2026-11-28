@@ -1,6 +1,6 @@
-import { FactoriaError } from '@factoria/core'
-import { createDialect, fromDriverValue, quoteWith } from '@factoria/database'
-import type { ColumnDefinition, DbValue, Dialect } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { createDialect, fromDriverValue, quoteWith } from '@factoria-js/database'
+import type { ColumnDefinition, DbValue, Dialect } from '@factoria-js/database'
 
 function precisionOf(column: ColumnDefinition): string {
   const [precision, scale] = column.precision ?? [8, 2]

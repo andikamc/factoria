@@ -1,4 +1,4 @@
-# @factoria/form-trap
+# @factoria-js/form-trap
 
 ## 1.0.0
 

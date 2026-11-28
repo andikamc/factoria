@@ -2,7 +2,7 @@
  * Engine-specific INSERT … ON CONFLICT / ON DUPLICATE KEY statements. Pure: SQL and bindings only.
  * Only engines whose syntax is known get SQL; any other dialect throws instead of guessing.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { CompiledQuery, DbValue, Dialect } from '../contracts.ts'
 
 /** Dialects with `insert … on conflict`: PostgreSQL, SQLite and libSQL (SQLite's fork). */

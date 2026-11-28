@@ -1,6 +1,6 @@
 # How to release a new version
 
-Releases use [Changesets](../../.changeset/README.md). Every `@factoria/*` package shares one version: a release moves all of them to the same new version ([ADR 0017](../adr/0017-lockstep-package-versions.md)).
+Releases use [Changesets](../../.changeset/README.md). Every `@factoria-js/*` package shares one version: a release moves all of them to the same new version ([ADR 0017](../adr/0017-lockstep-package-versions.md)).
 
 1. With every pull request that users would notice, add a changeset:
 
@@ -12,8 +12,8 @@ Releases use [Changesets](../../.changeset/README.md). Every `@factoria/*` packa
 
    ```md
    ---
-   '@factoria/http': minor
-   '@factoria/ignition': patch
+   '@factoria-js/http': minor
+   '@factoria-js/ignition': patch
    ---
 
    http exports parseStack; ignition uses it.
@@ -27,7 +27,7 @@ Releases use [Changesets](../../.changeset/README.md). Every `@factoria/*` packa
 
    <!-- no-test -->
    ```ts
-   import { deprecated } from '@factoria/core'
+   import { deprecated } from '@factoria-js/core'
 
    /** @deprecated Use `newApi()`. Removed in 2.0.0. */
    export const oldApi = deprecated({ code: 'FCT_DEP001', message: 'oldApi() is deprecated; use newApi().', removedIn: '2.0.0' }, newApi)
@@ -35,12 +35,12 @@ Releases use [Changesets](../../.changeset/README.md). Every `@factoria/*` packa
 
    Codes are never reused. List each one in the release notes.
 3. The release manager runs `pnpm changeset version`. Every package moves to the new version, and each package's `CHANGELOG.md` gets an entry. For a prerelease, enter pre mode first (see [Channels](#channels-alpha-beta-stable)). Then run `pnpm install --lockfile-only`.
-4. Push the release commit to `main` with a subject starting `chore(release):`, for example `chore(release): v1.1.0`. `.github/workflows/release.yml` checks which package versions are not yet on the registry, runs the full static checks, script and unit tests, Docker engine suites and coverage, then publishes and pushes one `@factoria/<name>@<version>` tag per package. If every version is already published, the workflow exits without a release.
+4. Push the release commit to `main` with a subject starting `chore(release):`, for example `chore(release): v1.1.0`. `.github/workflows/release.yml` checks which package versions are not yet on the registry, runs the full static checks, script and unit tests, Docker engine suites and coverage, then publishes and pushes one `@factoria-js/<name>@<version>` tag per package. If every version is already published, the workflow exits without a release.
 
-   To rehearse or start a release manually, use Actions → Release → Run workflow. `dry_run` defaults to `true`, which rehearses publication without uploading or tagging. Set it to `false` for a real release. `skip_ci` defaults to `false`; use `true` only when full CI has already passed on that exact commit. Publishing needs the repository secret `NPM_TOKEN`, a token with publish rights on the Factoria registry.
+   To rehearse or start a release manually, use Actions → Release → Run workflow. `dry_run` defaults to `true`, which rehearses publication without uploading or tagging. Set it to `false` for a real release. `skip_ci` defaults to `false`; use `true` only when full CI has already passed on that exact commit. Publishing needs the repository secret `NPM_TOKEN`, an npm automation token of the `factoria-js` npm organization. The GitHub Packages step uses `GH_PACKAGES_TOKEN` (a classic token with `write:packages`) when it is set, else the built-in `GITHUB_TOKEN` ([ADR 0015](../adr/0015-github-hosting-and-package-registry.md)).
 
    `.github/workflows/publish.yml` remains available as a single-package fallback: run it with one release tag and `dry_run=true` to rehearse, or `false` to publish. The tag must match the current package version.
-5. Apps install from the registry: `fct new` writes `@factoria:registry=https://registry.factoria.id/` in the project `.npmrc` ([ADR 0015](../adr/0015-github-hosting-and-package-registry.md)). If the registry is made private, a read token is needed: never in the project `.npmrc` (pnpm ignores credentials there), but in `~/.npmrc` as `//registry.factoria.id/:_authToken=${FACTORIA_NPM_TOKEN}`, in the generated CI through the `FACTORIA_NPM_TOKEN` secret, and in Docker as a build secret.
+5. Apps install from npmjs: `fct new` writes `@factoria-js:registry=https://registry.npmjs.org/` in the project `.npmrc`, and no token is needed ([ADR 0015](../adr/0015-github-hosting-and-package-registry.md)). To install from the GitHub Packages mirror instead, point that line at `https://npm.pkg.github.com/`; a GitHub token with `read:packages` is then needed: never in the project `.npmrc` (pnpm ignores credentials there), but in `~/.npmrc` as `//npm.pkg.github.com/:_authToken=${FACTORIA_NPM_TOKEN}`, in the generated CI through the `FACTORIA_NPM_TOKEN` secret, and in Docker as a build secret.
 6. Before releasing, `scripts/publish-paths.test.ts` checks that every published `exports` and `bin` path is built and shipped; to see what a package really contains, `pnpm build` then `pnpm pack` in its folder.
 
 ## Channels: alpha, beta, stable
@@ -49,9 +49,9 @@ A release goes out on one of three channels. The channel is part of the version,
 
 | Channel | Version | Dist-tag | Meaning | Install |
 |---|---|---|---|---|
-| alpha | `1.1.0-alpha.0` | `alpha` | Still being built; the API may change | `pnpm add @factoria/core@alpha` |
-| beta | `1.1.0-beta.0` | `beta` | Feature-complete and tested; waiting for real use | `pnpm add @factoria/core@beta` |
-| stable | `1.1.0` | `latest` | Used in production without problems | `pnpm add @factoria/core` |
+| alpha | `1.1.0-alpha.0` | `alpha` | Still being built; the API may change | `pnpm add @factoria-js/core@alpha` |
+| beta | `1.1.0-beta.0` | `beta` | Feature-complete and tested; waiting for real use | `pnpm add @factoria-js/core@beta` |
+| stable | `1.1.0` | `latest` | Used in production without problems | `pnpm add @factoria-js/core` |
 
 `rc` (`2.0.0-rc.1`) is accepted too, for a major release. Any other prerelease name fails the publish.
 

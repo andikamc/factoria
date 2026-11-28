@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { FlashInputOptions, Session } from './contracts.ts'
 
 /** Flash key under which {@link flashInput} stores sanitized form input for {@link old}. */
@@ -6,7 +6,7 @@ export const OLD_INPUT_KEY = '_old_input'
 
 /**
  * Normalized key fragments (lowercase, `-` and `_` removed) that {@link flashInput} never stores,
- * matching `@factoria/core`'s sensitive-key list (plus `passphrase`).
+ * matching `@factoria-js/core`'s sensitive-key list (plus `passphrase`).
  */
 export const SENSITIVE_INPUT_FRAGMENTS = [
   'password',

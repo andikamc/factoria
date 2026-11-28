@@ -21,7 +21,7 @@ async function fct(cwd: string, ...argv: string[]): Promise<{ code: number; stdo
 
 describe('fct new --kit=api', () => {
   it('creates a project whose generated test passes, that type-checks, and whose server answers /ping and /health', async () => {
-    // The parent is a temp folder inside the repo, so the project's `@factoria/*` imports resolve through
+    // The parent is a temp folder inside the repo, so the project's `@factoria-js/*` imports resolve through
     // the workspace links in the repo's node_modules: no install, no edits to the generated files.
     const parent = makeProject('new')
     dirs.push(parent)
@@ -47,15 +47,15 @@ describe('fct new --kit=api', () => {
     // The generated CI's pnpm/action-setup has no `version`: it reads packageManager, and stops with
     // "No pnpm version is specified" when it is missing. It must equal the pnpm the Dockerfile installs.
     assert.equal(pkg.packageManager, `pnpm@${DOCKER_PNPM_VERSION}`)
-    for (const name of ['core', 'http', 'database', 'orm', 'health', 'validator']) assert.ok(`@factoria/${name}` in pkg.dependencies, name)
-    for (const name of ['@factoria/testing', '@factoria/console', 'typescript']) assert.ok(name in pkg.devDependencies, name)
+    for (const name of ['core', 'http', 'database', 'orm', 'health', 'validator']) assert.ok(`@factoria-js/${name}` in pkg.dependencies, name)
+    for (const name of ['@factoria-js/testing', '@factoria-js/console', 'typescript']) assert.ok(name in pkg.devDependencies, name)
     assert.deepEqual(
       ['dev', 'test', 'build', 'start'].map((script) => pkg.scripts[script]),
       ['fct serve --watch', 'node --no-warnings --test "tests/**/*.test.ts"', 'fct build', 'fct start'],
     )
     // pnpm 12 ignores ${VAR} and credentials in a project .npmrc: the registry is literal and no token is there.
     const npmrc = readFileSync(resolve(dir, '.npmrc'), 'utf8')
-    assert.match(npmrc, /^@factoria:registry=https:\/\/registry\.factoria\.id\/$/m)
+    assert.match(npmrc, /^@factoria-js:registry=https:\/\/registry\.npmjs\.org\/$/m)
     assert.doesNotMatch(npmrc.replace(/^#.*$/gm, ''), /\$\{|_authToken|_auth=/, 'no variable and no credential in the project .npmrc')
     const ci = readFileSync(resolve(dir, '.github/workflows/ci.yml'), 'utf8')
     // The registry is public. An empty token makes it answer 401, so the auth setting is only set when a
@@ -73,23 +73,23 @@ describe('fct new --kit=api', () => {
     assert.ok(docker.indexOf('HEALTHCHECK') < docker.indexOf('CMD ["node"'), 'HEALTHCHECK comes before the start command')
     assert.match(docker, /--mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN,required=false/)
     assert.match(docker, /if \[ -n "\$\{FACTORIA_NPM_TOKEN:-\}" \]; then/)
-    // A fresh @factoria release is younger than pnpm's one-day minimumReleaseAge; without this exclusion pnpm
+    // A fresh @factoria-js release is younger than pnpm's one-day minimumReleaseAge; without this exclusion pnpm
     // pins the oldest matching version instead (a 1.0.0 whose fct bin was broken was installed that way).
     const workspace = readFileSync(resolve(dir, 'pnpm-workspace.yaml'), 'utf8')
     assert.match(workspace, /^minimumReleaseAge: 1440$/m)
-    assert.match(workspace, /^minimumReleaseAgeExclude:\n {2}- '@factoria\/\*'$/m)
+    assert.match(workspace, /^minimumReleaseAgeExclude:\n {2}- '@factoria-js\/\*'$/m)
     // The rest of the framework's own supply-chain policy (pnpm-workspace.yaml at the repository root).
     for (const setting of [/^trustPolicy: no-downgrade$/m, /^blockExoticSubdeps: true$/m, /^engineStrict: true$/m]) assert.match(workspace, setting)
     assert.match(docker, /^COPY package\.json pnpm-lock\.yaml\* pnpm-workspace\.yaml\* \.npmrc\* \.\/$/m, 'the image installs with the same pnpm settings')
-    // Agents look the framework up in its docs, never in node_modules/@factoria, and Claude Code enforces it.
+    // Agents look the framework up in its docs, never in node_modules/@factoria-js, and Claude Code enforces it.
     const agents = readFileSync(resolve(dir, 'AGENTS.md'), 'utf8')
-    for (const step of ['npx fct docs "<words>"', 'npx fct docs --api', 'npx fct explain FCT_E070', 'docs_search', 'Do not read, grep or list files under `node_modules/@factoria/`']) assert.ok(agents.includes(step), `AGENTS.md names ${step}`)
+    for (const step of ['npx fct docs "<words>"', 'npx fct docs --api', 'npx fct explain FCT_E070', 'docs_search', 'Do not read, grep or list files under `node_modules/@factoria-js/`']) assert.ok(agents.includes(step), `AGENTS.md names ${step}`)
     assert.doesNotMatch(agents, /dist\/index\.d\.ts/, 'no step sends agents to the compiled code')
     assert.match(readFileSync(resolve(dir, 'CLAUDE.md'), 'utf8'), /^@AGENTS\.md$/m)
     const claude = JSON.parse(readFileSync(resolve(dir, '.claude/settings.json'), 'utf8')) as { hooks: { PreToolUse: { matcher: string; hooks: { command: string }[] }[] }; permissions: { deny: string[] } }
     assert.match(claude.hooks.PreToolUse[0]!.matcher, /Read\|Grep\|Glob\|Bash/)
     assert.match(claude.hooks.PreToolUse[0]!.hooks[0]!.command, /\.agents\/factoria-docs-guard\.mjs" --agent claude$/)
-    assert.ok(claude.permissions.deny.includes('Read(./node_modules/@factoria/**)'), 'the deny rule holds without the hook')
+    assert.ok(claude.permissions.deny.includes('Read(./node_modules/@factoria-js/**)'), 'the deny rule holds without the hook')
     assert.match(readFileSync(resolve(dir, '.agents/factoria-docs-guard.mjs'), 'utf8'), /permissionDecision: 'deny'/)
     // Every supported agent gets its hook config, all running the one shared guard.
     for (const file of ['.cursor/hooks.json', '.codex/hooks.json', '.gemini/settings.json']) assert.match(readFileSync(resolve(dir, file), 'utf8'), /\.agents\/factoria-docs-guard\.mjs --agent (cursor|codex|gemini)/, file)
@@ -97,12 +97,12 @@ describe('fct new --kit=api', () => {
     assert.doesNotMatch(docker, /^(ARG|ENV) .*TOKEN/m, 'the token is never a build arg or env (those stay in the image)')
     const config = readFileSync(resolve(dir, 'factoria.config.ts'), 'utf8')
     assert.match(config, /sqlite\(\{ file: process\.env\.DB_DATABASE \?\? 'storage\/app\.db' \}\)/)
-    assert.match(config, /\/\/ import \{ auth \} from '@factoria\/auth'/)
-    assert.doesNotMatch(config.replace(/^\s*\/\/.*$/gm, ''), /@factoria\/auth/)
+    assert.match(config, /\/\/ import \{ auth \} from '@factoria-js\/auth'/)
+    assert.doesNotMatch(config.replace(/^\s*\/\/.*$/gm, ''), /@factoria-js\/auth/)
     assert.match(readFileSync(resolve(dir, 'Dockerfile'), 'utf8'), /^USER node$/m)
     // Without --queue there is no worker, no queue dependency and no queue entry in the config.
     assert.equal(existsSync(resolve(dir, 'bin/worker.ts')), false, 'no worker without --queue')
-    assert.ok(!('@factoria/queue' in pkg.dependencies), 'no queue dependency without --queue')
+    assert.ok(!('@factoria-js/queue' in pkg.dependencies), 'no queue dependency without --queue')
     assert.ok(!('worker' in pkg.scripts), 'no worker script without --queue')
     assert.doesNotMatch(config, /queue\(/)
     // The release workflow: a tag only, the tag validated by the regex and passed through env, never ${{ }} in a run script.
@@ -196,14 +196,14 @@ describe('fct new --queue', () => {
 
     const pkg = JSON.parse(readFileSync(resolve(dir, 'package.json'), 'utf8')) as { scripts: Record<string, string>; dependencies: Record<string, string> }
     assert.equal(pkg.scripts.worker, 'node bin/worker.ts')
-    assert.equal(pkg.dependencies['@factoria/queue'], `^${versionOf('queue')}`)
+    assert.equal(pkg.dependencies['@factoria-js/queue'], `^${versionOf('queue')}`)
     const config = readFileSync(resolve(dir, 'factoria.config.ts'), 'utf8')
     assert.match(config, /queue\(\{ jobs: \[exampleJob\] \}\),/)
     assert.ok(config.indexOf('database({') < config.indexOf('queue({'), 'queue() comes after database()')
     assert.match(readFileSync(resolve(dir, 'database/migrations/20260101000001_create_queue_tables.ts'), 'utf8'), /export default queueMigration\(\)/)
     assert.match(readFileSync(resolve(dir, 'app/jobs/example.ts'), 'utf8'), /export const exampleJob = defineJob</)
     const worker = readFileSync(resolve(dir, 'bin/worker.ts'), 'utf8')
-    assert.match(worker, /import \{ runWorker \} from '@factoria\/queue'/)
+    assert.match(worker, /import \{ runWorker \} from '@factoria-js\/queue'/)
     assert.match(worker, /await app\.run\(\)/)
     assert.match(worker, /process\.exitCode = await runWorker\(app\)/)
 
@@ -223,14 +223,14 @@ describe('fct new --queue', () => {
 const versionOf = (dir: string) => (JSON.parse(readFileSync(resolve(repoRoot, 'packages', dir, 'package.json'), 'utf8')) as { version: string }).version
 
 describe('fct new version range', () => {
-  it("pins each @factoria/* package to that package's own version, so a project made by a beta installs that beta and later its stable", async () => {
+  it("pins each @factoria-js/* package to that package's own version, so a project made by a beta installs that beta and later its stable", async () => {
     const parent = makeProject('new-range')
     dirs.push(parent)
     assert.equal((await fct(parent, 'new', 'ranged', '--json')).code, 0)
     const pkg = JSON.parse(readFileSync(resolve(parent, 'ranged/package.json'), 'utf8')) as { dependencies: Record<string, string>; devDependencies: Record<string, string> }
-    const ranges = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([name]) => name.startsWith('@factoria/'))
+    const ranges = Object.entries({ ...pkg.dependencies, ...pkg.devDependencies }).filter(([name]) => name.startsWith('@factoria-js/'))
     assert.ok(ranges.length > 0)
-    for (const [name, range] of ranges) assert.equal(range, `^${versionOf(name.slice('@factoria/'.length))}`, name)
+    for (const [name, range] of ranges) assert.equal(range, `^${versionOf(name.slice('@factoria-js/'.length))}`, name)
   })
 })
 
@@ -243,7 +243,7 @@ describe('fct new (web, the default)', () => {
       const result = await fct(parent, 'new', dir, ...argv, '--json')
       assert.equal(result.code, 0, result.stderr)
       assert.equal((JSON.parse(result.stdout) as { kit: string }).kit, web ? 'web' : 'api', dir)
-      for (const name of ['@factoria/view', '@factoria/template', '@factoria/security']) assert.equal(deps(dir).includes(name), web, `${dir}: ${name}`)
+      for (const name of ['@factoria-js/view', '@factoria-js/template', '@factoria-js/security']) assert.equal(deps(dir).includes(name), web, `${dir}: ${name}`)
       assert.equal(existsSync(resolve(parent, dir, 'app/controllers/post.ts')), web, `${dir}: reference controller`)
       assert.ok(existsSync(resolve(parent, dir, 'README.md')), `${dir}: README`)
     }

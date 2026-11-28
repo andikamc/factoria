@@ -1,6 +1,6 @@
 /**
- * Public API of `@factoria/view`: the `ViewEngine` contract, an engine registry and the
- * `ctx.view` API. `@factoria/template`, `@factoria/vue` and `@factoria/inertia` plug into it.
+ * Public API of `@factoria-js/view`: the `ViewEngine` contract, an engine registry and the
+ * `ctx.view` API. `@factoria-js/template`, `@factoria-js/vue` and `@factoria-js/inertia` plug into it.
  */
 export type * from './contracts.ts'
 export { createViewContext, createViewRegistry } from './registry.ts'

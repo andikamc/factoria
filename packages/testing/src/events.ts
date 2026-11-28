@@ -1,6 +1,6 @@
 import { AssertionError } from 'node:assert'
 import { inspect } from 'node:util'
-import type { Emitter, EventName, Events } from '@factoria/core'
+import type { Emitter, EventName, Events } from '@factoria-js/core'
 import type { EventsFake } from './contracts.ts'
 import { wrapEmit } from './wrap-emit.ts'
 

@@ -44,7 +44,7 @@ export function explain(code: string): ErrorCodeInfo | undefined {
 }
 
 /**
- * Structural check for `ValidationError` from `@factoria/validator`. Core cannot import that package
+ * Structural check for `ValidationError` from `@factoria-js/validator`. Core cannot import that package
  * (the validator depends on core), so it matches the shape the validator throws.
  */
 function isValidationFailure(error: unknown): error is Error & { readonly issues: readonly { readonly message: string; readonly path: readonly unknown[] }[] } {

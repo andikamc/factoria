@@ -1,6 +1,6 @@
-# @factoria/lsp
+# @factoria-js/lsp
 
-A language server for `@factoria/template` files (`.tpl.html`), with no dependencies. It speaks LSP 3.17 over stdio: `factoria-lsp --stdio`.
+A language server for `@factoria-js/template` files (`.tpl.html`), with no dependencies. It speaks LSP 3.17 over stdio: `factoria-lsp --stdio`.
 
 | Feature | Behaviour |
 |---|---|
@@ -21,7 +21,7 @@ Any LSP client works. Start `factoria-lsp --stdio` with the workspace root as `r
 
 <!-- no-test -->
 ```ts
-import { createTemplateLanguageService } from '@factoria/lsp'
+import { createTemplateLanguageService } from '@factoria-js/lsp'
 
 const service = createTemplateLanguageService({ viewsDir: 'resources/views' })
 const diagnostics = service.diagnose(source, 'resources/views/home.tpl.html')

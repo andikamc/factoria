@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/libsql",
+  "name": "@factoria-js/libsql",
   "version": "1.0.0",
   "description": "Factoria database driver for libSQL / Turso (sqld over HTTP, SQLite dialect)",
   "license": "MIT",
@@ -34,12 +34,12 @@
     "@libsql/client": "0.17.4"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/database": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/database": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/database": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*"
   },
   "repository": {
     "type": "git",

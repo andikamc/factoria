@@ -28,7 +28,7 @@ export function measure(): Record<string, string[]> {
   const result: Record<string, string[]> = {}
   for (const entry of index.entries) {
     if (entry.kind !== 'api') continue
-    const name = entry.package.replace('@factoria/', '')
+    const name = entry.package.replace('@factoria-js/', '')
     result[name] ??= []
     if (!isDocumented(entry)) result[name].push(entry.title)
   }
@@ -57,7 +57,7 @@ if (import.meta.main) {
   } else if (rising.length > 0) {
     for (const [name, count] of rising) {
       const fresh = current[name]!.slice(0, 20)
-      console.error(`@factoria/${name}: ${count} undocumented exports, baseline ${baseline[name] ?? 0}. Add a /** doc comment */ to the new ones: ${fresh.join(', ')}${current[name]!.length > 20 ? ', …' : ''}`)
+      console.error(`@factoria-js/${name}: ${count} undocumented exports, baseline ${baseline[name] ?? 0}. Add a /** doc comment */ to the new ones: ${fresh.join(', ')}${current[name]!.length > 20 ? ', …' : ''}`)
     }
     console.error('Every export is what `fct docs --api` shows agents; one without a doc comment shows only its signature.')
     process.exit(1)

@@ -1,4 +1,4 @@
-import type { HookArgs, HookName, HookRegistry } from '@factoria/core'
+import type { HookArgs, HookName, HookRegistry } from '@factoria-js/core'
 import type { HookRecorder } from './contracts.ts'
 import { wrapEmit } from './wrap-emit.ts'
 

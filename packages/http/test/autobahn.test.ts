@@ -12,7 +12,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { join } from 'node:path'
 import { it } from 'node:test'
 import { promisify } from 'node:util'
-import { createApp } from '@factoria/core'
+import { createApp } from '@factoria-js/core'
 import { createHttpServer, http, websockets, ws } from '../src/index.ts'
 
 const run = promisify(execFile)

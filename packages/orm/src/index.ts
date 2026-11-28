@@ -1,4 +1,4 @@
-/** Public API of `@factoria/orm` (design §8). */
+/** Public API of `@factoria-js/orm` (design §8). */
 export type * from './contracts.ts'
 export { col } from './columns.ts'
 export { diffSchema, isEmptyDiff, renderMigration } from './diff.ts'

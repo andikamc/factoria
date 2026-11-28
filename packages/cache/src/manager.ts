@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { CacheConfig, CacheManager, CacheStore, Funnel, FunnelOptions, Lock, RememberOptions, StoreConfig } from './contracts.ts'
 
 const POLL_MS = 10

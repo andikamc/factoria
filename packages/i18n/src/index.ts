@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/i18n`: `Intl` formatting for the request locale and
+ * Public API of `@factoria-js/i18n`: `Intl` formatting for the request locale and
  * MessageFormat 2 translations from `lang/<locale>.json`.
  */
 export type * from './contracts.ts'

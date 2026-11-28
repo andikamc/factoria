@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/graphql",
+  "name": "@factoria-js/graphql",
   "version": "1.0.0",
   "description": "Factoria GraphQL: depth, count and cost limits, per-object rate limits, batching control, introspection off outside local",
   "license": "MIT",
@@ -39,20 +39,20 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/cache": "workspace:^",
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/cache": "workspace:^",
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "peerDependenciesMeta": {
-    "@factoria/cache": {
+    "@factoria-js/cache": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@factoria/cache": "workspace:*",
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "dependencies": {
     "graphql": "16.14.2"

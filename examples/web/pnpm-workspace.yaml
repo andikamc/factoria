@@ -1,10 +1,10 @@
 # pnpm settings (pnpm reads them here, not from .npmrc). The same supply-chain policy as the framework.
 # Hold every new third-party release back for one day…
 minimumReleaseAge: 1440
-# …but always take the newest @factoria/* release: they come from the project's own registry, and the
+# …but always take the newest @factoria-js/* release: they come from the project's own registry, and the
 # lockfile pins each version with its sha512, so install with --frozen-lockfile in CI and Docker.
 minimumReleaseAgeExclude:
-  - '@factoria/*'
+  - '@factoria-js/*'
 # Refuse a version whose trust level dropped compared to earlier releases.
 trustPolicy: no-downgrade
 # Transitive dependencies may not come from git or direct tarballs.

@@ -1,11 +1,11 @@
 /**
- * Agent tools for `@factoria/reports`: let an agent read export runs and import batches instead of guessing
+ * Agent tools for `@factoria-js/reports`: let an agent read export runs and import batches instead of guessing
  * from the code. Read-only: no tool starts an export, retries one, or writes a row.
  */
-import type { AppContext } from '@factoria/core'
+import type { AppContext } from '@factoria-js/core'
 import type { McpTool } from './server.ts'
 
-/** Just the query-builder surface these tools use; `@factoria/mcp` does not depend on `@factoria/reports`. */
+/** Just the query-builder surface these tools use; `@factoria-js/mcp` does not depend on `@factoria-js/reports`. */
 interface Chain<R = Record<string, unknown>> {
   orderBy(column: string, direction?: 'asc' | 'desc'): Chain<R>
   where(column: string, value: unknown): Chain<R>

@@ -19,7 +19,7 @@ import { lstat, mkdir, open, rename, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
-import { FactoriaError, isFactoriaError } from '@factoria/core'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import type { ConnectionConfig, DatabaseManager, DriverConnection } from './contracts.ts'
 import { connectionConfigOf } from './manager.ts'
 

@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ColumnBuilder, ColumnDefinition, ColumnType, DbValue, Dialect, IndexOptions, Queryable, SchemaBuilder, TableBuilder } from './contracts.ts'
 import { literal } from './dialects/base.ts'
 

@@ -6,7 +6,7 @@
  * shown as the wall-clock time in the workbook's `timezone` (or, for a ZonedDateTime, its own zone);
  * `Temporal.PlainDate` and `PlainDateTime` are already wall-clock values and are never shifted.
  */
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { clipCellText, escapeText } from '../xml/escape.ts'
 import type { PictureValue } from './picture-types.ts'
 

@@ -204,7 +204,7 @@ describe('fct build --docker', () => {
     assert.match(file, /^ENV NODE_ENV=production$/m)
     assert.match(file, /^CMD \["node", "dist\/bin\/server\.js"\]$/m)
     assert.doesNotMatch(file, /COPY[^\n]*\.env/)
-    // No @factoria/health in this app: a check against /health/live would mark a healthy container unhealthy.
+    // No @factoria-js/health in this app: a check against /health/live would mark a healthy container unhealthy.
     assert.doesNotMatch(file, /HEALTHCHECK/)
     const ignore = readFileSync(resolve(dir, '.dockerignore'), 'utf8').split('\n')
     for (const line of ['.env*', 'node_modules', '.git']) assert.ok(ignore.includes(line), line)
@@ -215,10 +215,10 @@ describe('fct build --docker', () => {
     assert.equal(readFileSync(resolve(dir, 'Dockerfile'), 'utf8'), '# mine\n')
   })
 
-  it('adds a HEALTHCHECK on /health/live when the app depends on @factoria/health', async () => {
+  it('adds a HEALTHCHECK on /health/live when the app depends on @factoria-js/health', async () => {
     const dir = makeProject('docker-health', {
       ...appFiles(),
-      'package.json': JSON.stringify({ name: 'health-app', version: '0.0.0', type: 'module', dependencies: { '@factoria/health': '^1.0.0' } }),
+      'package.json': JSON.stringify({ name: 'health-app', version: '0.0.0', type: 'module', dependencies: { '@factoria-js/health': '^1.0.0' } }),
     })
     dirs.push(dir)
     assert.equal(await createKernel({ cwd: dir, stdout: capture(), stderr: capture() }).run(['build', '--docker']), 0)

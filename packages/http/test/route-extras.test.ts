@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { FactoriaError, createApp, isFactoriaError } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
-import { schema } from '@factoria/validator'
+import { FactoriaError, createApp, isFactoriaError } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
+import { schema } from '@factoria-js/validator'
 import type { IdempotencyStore } from '../src/index.ts'
 import { createHttpKernel, http, idempotency, validateInput } from '../src/index.ts'
 

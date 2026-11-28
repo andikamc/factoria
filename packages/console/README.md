@@ -1,14 +1,14 @@
-# @factoria/console
+# @factoria-js/console
 
-`@factoria/console` provides the `fct` command kernel, command definition helpers, argument parsing, project loading, and agent-aware output. The repository CLI entrypoint is `node packages/console/src/bin/fct.ts`; after installation in a project environment, the command is `fct`. The examples below are checked against the public exports and types (**tested**).
+`@factoria-js/console` provides the `fct` command kernel, command definition helpers, argument parsing, project loading, and agent-aware output. The repository CLI entrypoint is `node packages/console/src/bin/fct.ts`; after installation in a project environment, the command is `fct`. The examples below are checked against the public exports and types (**tested**).
 
 ## 1. Install
 
-Install from the Factoria registry: an app from `fct new` already has `@factoria:registry=https://registry.factoria.id/` in its `.npmrc`, and no token is needed. In this monorepo, run CLI commands from the repository with `node packages/console/src/bin/fct.ts`. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from npmjs: an app from `fct new` already has `@factoria-js:registry=https://registry.npmjs.org/` in its `.npmrc`, and no token is needed. In this monorepo, run CLI commands from the repository with `node packages/console/src/bin/fct.ts`. The license is the internal-use license in [`LICENSE`](../../LICENSE).
 
 ## 2. Built-in commands
 
-The following twenty-eight commands are registered by `createKernel()`. Plugins add more once they are registered (for example `migrate` from `@factoria/database`, `make:model` from `@factoria/orm`, `queue:work` from `@factoria/queue`, `mcp` from `@factoria/mcp`). Run `fct <command> --help` for the command’s full usage.
+The following twenty-eight commands are registered by `createKernel()`. Plugins add more once they are registered (for example `migrate` from `@factoria-js/database`, `make:model` from `@factoria-js/orm`, `queue:work` from `@factoria-js/queue`, `mcp` from `@factoria-js/mcp`). Run `fct <command> --help` for the command’s full usage.
 
 | Command | Arguments and command flags | Example |
 |---|---|---|
@@ -19,7 +19,7 @@ The following twenty-eight commands are registered by `createKernel()`. Plugins 
 | `config:show` | Optional `[path]` | `node packages/console/src/bin/fct.ts config:show app.name` |
 | `doctor` | `--docker` (also check Docker and leftover engine volumes), `--json` | `node packages/console/src/bin/fct.ts doctor --docker` |
 | `env:check` | None | `node packages/console/src/bin/fct.ts env:check` |
-| `env:example` | `--stdout` (print instead of writing), `--check` (exit 1 when a declared key is missing from `.env.example`), `--force` (overwrite an existing file), `--include-core` (also include `@factoria/core` variables under `# ── App ──`) | `node packages/console/src/bin/fct.ts env:example --include-core` |
+| `env:example` | `--stdout` (print instead of writing), `--check` (exit 1 when a declared key is missing from `.env.example`), `--force` (overwrite an existing file), `--include-core` (also include `@factoria-js/core` variables under `# ── App ──`) | `node packages/console/src/bin/fct.ts env:example --include-core` |
 | `explain` | Required `<code>` | `node packages/console/src/bin/fct.ts explain FCT_E040` |
 | `hooks:install` | `--force` (overwrite an existing `.githooks/pre-commit`) | `node packages/console/src/bin/fct.ts hooks:install` |
 | `make:backfill` | Required `<Name>` | `node packages/console/src/bin/fct.ts make:backfill OrderTotals` |
@@ -33,12 +33,12 @@ The following twenty-eight commands are registered by `createKernel()`. Plugins 
 | `plugin:list` | None | `node packages/console/src/bin/fct.ts plugin:list` |
 | `repl` | None; boots the app | `node packages/console/src/bin/fct.ts repl` |
 | `route:list` | None | `node packages/console/src/bin/fct.ts route:list` |
-| `route:types` | None; needs the `http()` plugin and `@factoria/http` installed in the project | `node packages/console/src/bin/fct.ts route:types` |
+| `route:types` | None; needs the `http()` plugin and `@factoria-js/http` installed in the project | `node packages/console/src/bin/fct.ts route:types` |
 | `serve` | `--watch`; optional `--entry <file>` | `node packages/console/src/bin/fct.ts serve --watch` |
 | `start` | `--out <dir>`, optional `--entry <file>`, `--permission` with `--allow-write <dirs>` | `node packages/console/src/bin/fct.ts start --permission --allow-write storage` |
 | `upgrade` | `--to <version>`, `--dry-run` | `node packages/console/src/bin/fct.ts upgrade --to 2.0.0 --dry-run` |
 
-`fct doctor` checks a project before debugging anything else: the Node version against `engines.node`, that `factoria.config.ts` is found, that every installed `@factoria/*` package meets the `@factoria/*` peer ranges of the others, that exactly one lockfile exists, that `APP_KEY` is not left empty and `APP_DEBUG` is off in production, every key `.env.example` promises is set in `.env`, and with `--docker` that Docker is reachable and no test volumes are filling the disk. It never boots the app, so it works on a project that would not start; a `fail` exits 1 and `--json` prints the findings **(tested)**.
+`fct doctor` checks a project before debugging anything else: the Node version against `engines.node`, that `factoria.config.ts` is found, that every installed `@factoria-js/*` package meets the `@factoria-js/*` peer ranges of the others, that exactly one lockfile exists, that `APP_KEY` is not left empty and `APP_DEBUG` is off in production, every key `.env.example` promises is set in `.env`, and with `--docker` that Docker is reachable and no test volumes are filling the disk. It never boots the app, so it works on a project that would not start; a `fail` exits 1 and `--json` prints the findings **(tested)**.
 
 `fct serve` runs the server entry (`entry` in `factoria.config.ts`, default `bin/server.ts`) directly from `.ts` with Node, and sets `APP_ENV=local` unless it is already set, so the development error page is on. It loads `.env` and then `.env.<APP_ENV>` when they exist, with Node's `--env-file`; variables already set in the shell win **(tested)**. `--watch` adds `node --watch` plus watch paths for `factoria.config.ts`, `app/`, `config/`, `routes/` and `start/` when they exist; an edit restarts the server in about 0.3 s **(tested)**. Ctrl+C and SIGTERM are forwarded so the app shuts down gracefully.
 
@@ -48,17 +48,17 @@ The following twenty-eight commands are registered by `createKernel()`. Plugins 
 
 `fct start` runs `node dist/bin/server.js` (an argv array, no shell) with `NODE_ENV=production` unless set, and forwards SIGTERM and SIGINT so graceful shutdown runs. `--permission` runs it under Node's permission model: read the app directory, use the network, write only to `--allow-write` directories; child processes, workers, addons and WASI stay denied **(tested)**.
 
-`fct upgrade --to <version>` moves every `@factoria/*` dependency to a new major and runs the codemods those packages ship (`"factoria": { "codemods": "./codemods/index.js" }` in their `package.json`): only codemods for the majors being crossed run, in order, and a second run is a no-op **(tested on a fixture app)**.
+`fct upgrade --to <version>` moves every `@factoria-js/*` dependency to a new major and runs the codemods those packages ship (`"factoria": { "codemods": "./codemods/index.js" }` in their `package.json`): only codemods for the majors being crossed run, in order, and a second run is a no-op **(tested on a fixture app)**.
 
-`fct new <name>` creates the **web** kit and `fct new <name> --api` the **api** kit. Add `--queue` to either to get a working queue: `@factoria/queue` in `package.json`, `queue({ jobs: [exampleJob] })` in `factoria.config.ts` after `database()`, the queue's tables as the migration `database/migrations/20260101000001_create_queue_tables.ts` (from `queueMigration()`), one example job in `app/jobs/example.ts`, and `bin/worker.ts`, which runs `runWorker(app)` and is started with `pnpm worker`. Without `--queue` no `bin/worker.ts` is written and the project has no queue dependency. Both kits also write `.github/workflows/release.yml` (on a `v*` tag: tests, `fct build --docker --check`, then `docker build` and `docker push` of the image named by the `IMAGE` variable, with `REGISTRY_USER` and `REGISTRY_TOKEN` secrets). The web kit is the api kit plus server-rendered pages (`view()`, `template()`, `security()` with CSRF) and one complete reference feature, `posts`, to copy from: model (`app/models/post.ts`), migration, input schema (`app/validators/post.ts`), resource controller with list, show, create form and submit (`app/controllers/post.ts`), a middleware, views with a layout and a form component, and tests on an in-memory database (`tests/support/app.ts`). Its files are real files in `kits/web/`, so they type-check and run as written. Both kits write a `README.md` with how to run the app, where things go and how to add a feature.
+`fct new <name>` creates the **web** kit and `fct new <name> --api` the **api** kit. Add `--queue` to either to get a working queue: `@factoria-js/queue` in `package.json`, `queue({ jobs: [exampleJob] })` in `factoria.config.ts` after `database()`, the queue's tables as the migration `database/migrations/20260101000001_create_queue_tables.ts` (from `queueMigration()`), one example job in `app/jobs/example.ts`, and `bin/worker.ts`, which runs `runWorker(app)` and is started with `pnpm worker`. Without `--queue` no `bin/worker.ts` is written and the project has no queue dependency. Both kits also write `.github/workflows/release.yml` (on a `v*` tag: tests, `fct build --docker --check`, then `docker build` and `docker push` of the image named by the `IMAGE` variable, with `REGISTRY_USER` and `REGISTRY_TOKEN` secrets). The web kit is the api kit plus server-rendered pages (`view()`, `template()`, `security()` with CSRF) and one complete reference feature, `posts`, to copy from: model (`app/models/post.ts`), migration, input schema (`app/validators/post.ts`), resource controller with list, show, create form and submit (`app/controllers/post.ts`), a middleware, views with a layout and a form component, and tests on an in-memory database (`tests/support/app.ts`). Its files are real files in `kits/web/`, so they type-check and run as written. Both kits write a `README.md` with how to run the app, where things go and how to add a feature.
 
-The api kit creates `<name>/` (or `--dir`) with `package.json`, `.npmrc` (`@factoria:registry=https://registry.factoria.id/`; the registry is public, so no token is needed; for a private registry the token goes in `~/.npmrc` or the `FACTORIA_NPM_TOKEN` CI secret, never in the project `.npmrc`), `factoria.config.ts` (`http()`, `database()` on SQLite file `storage/app.db`, `orm()`, `health()`, and a commented `@factoria/auth` OIDC section), `bin/server.ts`, `app/routes.ts` with `GET /ping`, `tests/ping.test.ts`, a CI workflow (`.github/workflows/ci.yml` running `pnpm typecheck`, `pnpm fct check`, `pnpm fct env:example --check` and `pnpm test`), `Dockerfile`, `.gitignore`, an `.env.example` with every variable the framework reads (placeholders only), `pnpm-workspace.yaml` (the framework's supply-chain policy: a one-day delay for new third-party releases, `trustPolicy: no-downgrade`, `blockExoticSubdeps`, `engineStrict`, with `@factoria/*` excluded from the delay so a new framework release installs at once), and `AGENTS.md` with `CLAUDE.md` and `GEMINI.md` pointing to it (AI coding agents look things up in the package READMEs, then the docs site, then `fct` and `fct mcp`, and read the framework's code last). It also creates the standard folders, each with a `.gitkeep` note: `app/{controllers,middleware,models,policies,jobs,commands,providers}`, `config`, `database/{migrations,seeders}`, `resources/views`, `lang`, `public` and `storage`. [`examples/api`](../../examples/api) in this repository is that output. An existing directory stops with `FCT_E099`. The generated test passes, the project type-checks and its server answers `/ping` and `/health/ready` without manual edits **(tested)**.
+The api kit creates `<name>/` (or `--dir`) with `package.json`, `.npmrc` (`@factoria-js:registry=https://registry.npmjs.org/`; the registry is public, so no token is needed; for a private registry the token goes in `~/.npmrc` or the `FACTORIA_NPM_TOKEN` CI secret, never in the project `.npmrc`), `factoria.config.ts` (`http()`, `database()` on SQLite file `storage/app.db`, `orm()`, `health()`, and a commented `@factoria-js/auth` OIDC section), `bin/server.ts`, `app/routes.ts` with `GET /ping`, `tests/ping.test.ts`, a CI workflow (`.github/workflows/ci.yml` running `pnpm typecheck`, `pnpm fct check`, `pnpm fct env:example --check` and `pnpm test`), `Dockerfile`, `.gitignore`, an `.env.example` with every variable the framework reads (placeholders only), `pnpm-workspace.yaml` (the framework's supply-chain policy: a one-day delay for new third-party releases, `trustPolicy: no-downgrade`, `blockExoticSubdeps`, `engineStrict`, with `@factoria-js/*` excluded from the delay so a new framework release installs at once), and `AGENTS.md` with `CLAUDE.md` and `GEMINI.md` pointing to it (AI coding agents look things up in the package READMEs, then the docs site, then `fct` and `fct mcp`, and read the framework's code last). It also creates the standard folders, each with a `.gitkeep` note: `app/{controllers,middleware,models,policies,jobs,commands,providers}`, `config`, `database/{migrations,seeders}`, `resources/views`, `lang`, `public` and `storage`. [`examples/api`](../../examples/api) in this repository is that output. An existing directory stops with `FCT_E099`. The generated test passes, the project type-checks and its server answers `/ping` and `/health/ready` without manual edits **(tested)**.
 
 `fct hooks:install` writes an executable POSIX `sh` pre-commit hook to `.githooks/pre-commit` that runs the project's `typecheck`, `lint` (when defined in `package.json`) and `test` scripts for staged changes, and sets `git config core.hooksPath .githooks` when run at a git repository root. It refuses to overwrite an existing hook with `FCT_E099` unless `--force` is passed **(tested)**.
 
-`fct env:example` renders `.env.example` from `defineEnv()` in `factoria.config.ts` (never writing secret values), or checks that every declared key is present with `--check`. Pass `--include-core` to also include `@factoria/core`'s variables (`APP_ENV`, `APP_DEBUG`, `APP_KEY`, `APP_PREVIOUS_KEYS`) under a `# ── App ──` header **(tested)**.
+`fct env:example` renders `.env.example` from `defineEnv()` in `factoria.config.ts` (never writing secret values), or checks that every declared key is present with `--check`. Pass `--include-core` to also include `@factoria-js/core`'s variables (`APP_ENV`, `APP_DEBUG`, `APP_KEY`, `APP_PREVIOUS_KEYS`) under a `# ── App ──` header **(tested)**.
 
-`fct repl` boots the app and opens a REPL with `app`, `container` and `db` (when `@factoria/database` is installed); top-level `await` works, and `.exit` shuts the app down **(tested with a model query on SQLite)**.
+`fct repl` boots the app and opens a REPL with `app`, `container` and `db` (when `@factoria-js/database` is installed); top-level `await` works, and `.exit` shuts the app down **(tested with a model query on SQLite)**.
 
 The generators `make:controller <Name>`, `make:middleware <name>`, `make:command <name:part>` and `make:provider <Name>` write `app/controllers|middleware|commands|providers/<slug>.ts` and a matching test in `tests/`; `make:test <name>` writes `tests/<name>.test.ts`. They write relative to the project root (the folder of `factoria.config.ts`), refuse names that are not safe identifiers (`FCT_E061`), and never overwrite: if any target exists nothing is written and the command stops with `FCT_E099`. The generated files type-check with the repo `tsc` and their tests pass **(tested)**.
 
@@ -92,19 +92,19 @@ In agent mode `Output.table()` writes compact `key=value` lines. `TERM=dumb` als
 
 ```sh
 npx fct docs "race safe upsert"              # ranked sections, exports, errors (add --package orm, --kind api)
-npx fct docs --read "@factoria/orm#4-race-safe-upsert-firstorcreate-and-updateorcreate"
+npx fct docs --read "@factoria-js/orm#4-race-safe-upsert-firstorcreate-and-updateorcreate"
 npx fct docs --api createConnectionRegistry  # one export's signature and doc comment
 npx fct docs "multipart upload" --json       # for agents
 ```
 
-`fct docs:mcp` serves the same index over MCP on stdio as the tools `docs_search`, `docs_read`, `api_lookup` and `explain_error`. It boots nothing (no `.env`, no database), so it works in every project. With `@factoria/mcp` installed, `fct mcp` serves the same tools next to the app's own (loaded from `@factoria/console/docs`, so `@factoria/mcp` does not depend on the CLI).
+`fct docs:mcp` serves the same index over MCP on stdio as the tools `docs_search`, `docs_read`, `api_lookup` and `explain_error`. It boots nothing (no `.env`, no database), so it works in every project. With `@factoria-js/mcp` installed, `fct mcp` serves the same tools next to the app's own (loaded from `@factoria-js/console/docs`, so `@factoria-js/mcp` does not depend on the CLI).
 
 Instructions alone do not keep an agent out of `node_modules`, so `fct agents:install` (and `fct new`) also enforce it, for Claude Code, Cursor, Codex and Gemini CLI (`--agents claude,cursor` for a subset). The step-by-step guide, including a manual setup, checks and troubleshooting, is [Set up AI coding agents](https://docs.factoria.id/how-to/ai-agents) (also `npx fct docs "set up ai agents"`).
 
 | File | Effect |
 |---|---|
 | `AGENTS.md`, `CLAUDE.md`, `GEMINI.md` | Docs first: the table of `fct docs` commands and MCP tools; no step points to compiled code |
-| `.agents/factoria-docs-guard.mjs` | One guard for every agent (`--agent claude|codex|cursor|gemini`): refuses file reads, searches and shell reads (`cat`, `rg`, `sed`, `find`, `node -e`, …) of `node_modules/@factoria` and the pnpm store; the refusal names the `fct docs` command to run |
+| `.agents/factoria-docs-guard.mjs` | One guard for every agent (`--agent claude|codex|cursor|gemini`): refuses file reads, searches and shell reads (`cat`, `rg`, `sed`, `find`, `node -e`, …) of `node_modules/@factoria-js` and the pnpm store; the refusal names the `fct docs` command to run |
 | `.claude/settings.json` | Claude Code `PreToolUse` hook, plus `Read` deny rules that hold without the hook |
 | `.cursor/hooks.json`, `.cursor/mcp.json` | Cursor `beforeReadFile` and `beforeShellExecution` hooks, and the MCP server |
 | `.codex/hooks.json`, `.codex/config.toml` | Codex `PreToolUse` hook (trust it once in `/hooks`), and the MCP server |
@@ -122,7 +122,7 @@ The guides on the docs site (getting started, the tutorial, the how-tos) ship in
 `defineCommand(name, definition)` creates a command with typed positional arguments and flags. Names use lowercase letters, digits and hyphens, with `:` separators. Register command factories with `createKernel().register()` or expose a plugin command through `extend.command()`.
 
 ```ts
-import { defineCommand } from '@factoria/console'
+import { defineCommand } from '@factoria-js/console'
 
 export const reportCommand = defineCommand('report:daily', {
   description: 'Show the daily report',
@@ -137,8 +137,8 @@ export const reportCommand = defineCommand('report:daily', {
 ```
 
 ```ts
-import { definePlugin } from '@factoria/core'
-import { defineCommand } from '@factoria/console'
+import { definePlugin } from '@factoria-js/core'
+import { defineCommand } from '@factoria-js/console'
 
 const auditPrune = defineCommand('audit:prune', {
   description: 'Prune audit records',
@@ -180,8 +180,8 @@ import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { createKernel, defineBackfill } from '@factoria/console'
-import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { createKernel, defineBackfill } from '@factoria-js/console'
+import { createDatabaseManager, database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 
 const fixPrices = defineBackfill({
   name: 'backfill:prices',
@@ -225,7 +225,7 @@ A command can declare `destructive: true`, or `destructive: 'production'` for on
 - **Non-interactive runs** skip the prompt: no TTY on stdin, `CI=true`, or `--no-interaction` / `-n`.
 - **With `APP_ENV=production`**, `--force` is required as well, interactive or not. The value is trimmed and lower-cased, and `prod` counts as production.
 
-`model:prune` from `@factoria/orm` is intentionally not guarded. It deletes only the rows its configured prune rules match, and it is meant to run unattended from the scheduler, where a prompt or a required `--force` would stop it.
+`model:prune` from `@factoria-js/orm` is intentionally not guarded. It deletes only the rows its configured prune rules match, and it is meant to run unattended from the scheduler, where a prompt or a required `--force` would stop it.
 
 The kernel adds `--force` and `--no-interaction` to a destructive command that does not declare them. The prompt reads `KernelOptions.prompt` (`{ input, output }`, default stdin and stderr), so tests can answer it.
 
@@ -234,7 +234,7 @@ The kernel adds `--force` and `--no-interaction` to a destructive command that d
 import assert from 'node:assert/strict'
 import { PassThrough } from 'node:stream'
 import { test } from 'node:test'
-import { createKernel, defineCommand } from '@factoria/console'
+import { createKernel, defineCommand } from '@factoria-js/console'
 
 test('a wrong database name stops the command', async () => {
   const input = Object.assign(new PassThrough(), { isTTY: true })
@@ -268,7 +268,7 @@ A silenced check is skipped, not marked as passed. The check currently includes 
 
 ## 6. `make:plugin`
 
-`fct make:plugin <name>` creates a plugin skeleton under `plugins/<slug>` by default. `--dir <directory>` selects another target directory. The generator refuses to overwrite any files already present in the target, and `<name>` must be an npm package name (`audit` or `@acme/audit`). It creates a package manifest configured for restricted publishing, a `definePlugin()` entrypoint, a `node:test` test that installs the plugin with `createTestApp()` from `@factoria/testing`, and a README. The generated package’s registry and release setup remain the project owner’s responsibility.
+`fct make:plugin <name>` creates a plugin skeleton under `plugins/<slug>` by default. `--dir <directory>` selects another target directory. The generator refuses to overwrite any files already present in the target, and `<name>` must be an npm package name (`audit` or `@acme/audit`). It creates a package manifest configured for restricted publishing, a `definePlugin()` entrypoint, a `node:test` test that installs the plugin with `createTestApp()` from `@factoria-js/testing`, and a README. The generated package’s registry and release setup remain the project owner’s responsibility.
 
 ```sh
 node packages/console/src/bin/fct.ts make:plugin @acme/audit --dir ./plugins/audit
@@ -278,7 +278,7 @@ node packages/console/src/bin/fct.ts make:plugin @acme/audit --dir ./plugins/aud
 
 `fct add <name>` installs and configures a package from its **recipe**. A recipe is data: imports and plugin entries to add to `factoria.config.ts`, files to create, `.env.example` keys, and next steps. It never runs code in your project.
 
-1. **Plan.** fct finds the recipe and computes every change without writing anything. Built-in recipes cover `http` (`@factoria/http`), `validator`, and `testing`. For any other package, fct loads the default export of its `./recipe` subpath.
+1. **Plan.** fct finds the recipe and computes every change without writing anything. Built-in recipes cover `http` (`@factoria-js/http`), `validator`, and `testing`. For any other package, fct loads the default export of its `./recipe` subpath.
 2. **Show.** It prints the install command and a diff of every file it will change.
 3. **Confirm.** It asks `Apply these changes?`. Declining leaves every file unchanged and installs nothing. Without a TTY (CI, pipes, AI agents) the answer is no unless you pass `--yes`.
 4. **Install.** It runs the package manager it detected from `packageManager` in `package.json`, then lockfiles, then the user agent, and falls back to npm. Inside this monorepo it runs `pnpm add --workspace`, so internal packages are linked, not fetched. If the install fails (FCT_E065), no file has been changed yet.
@@ -296,7 +296,7 @@ Package authors ship a recipe with `defineRecipe()`, which validates it when it 
 
 ```ts
 // @acme/audit/src/recipe.ts → published as ./recipe (dist/recipe.js)
-import { defineRecipe } from '@factoria/console'
+import { defineRecipe } from '@factoria-js/console'
 
 export default defineRecipe({
   package: '@acme/audit',
@@ -314,7 +314,7 @@ export default defineRecipe({
 
 ## 9. Reference
 
-Value exports from `@factoria/console`:
+Value exports from `@factoria-js/console`:
 
 | Export | Purpose |
 |---|---|

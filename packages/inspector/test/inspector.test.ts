@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { inspector } from '../src/index.ts'
 import type { Inspector, InspectorEntry } from '../src/index.ts'
 

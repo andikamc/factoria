@@ -1,5 +1,5 @@
-import { createApp, isFactoriaError, traceAsync } from '@factoria/core'
-import type { AppContext, Application, CommandLike, Lazy } from '@factoria/core'
+import { createApp, isFactoriaError, traceAsync } from '@factoria-js/core'
+import type { AppContext, Application, CommandLike, Lazy } from '@factoria-js/core'
 import { parseArgv } from './args.ts'
 import { aboutCommand } from './commands/about.ts'
 import { addCommand } from './commands/add.ts'

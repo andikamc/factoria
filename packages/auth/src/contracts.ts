@@ -1,14 +1,14 @@
 /**
- * Public contracts of `@factoria/auth`: session, token and OIDC guards, and policies.
+ * Public contracts of `@factoria-js/auth`: session, token and OIDC guards, and policies.
  *
  * A *guard* answers "who is making this request?" (a session cookie, an API token, an OIDC sign-in).
  * A *policy* answers "may this user do this to that thing?". Guards run in the `auth` middleware;
  * policies run where you call `authorize()` or wrap a handler with `guarded()`.
  */
-import type { HookEmitter, HttpContext } from '@factoria/core'
-import type { Database } from '@factoria/database'
+import type { HookEmitter, HttpContext } from '@factoria-js/core'
+import type { Database } from '@factoria-js/database'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface HttpContext {
     /** Who made the request. Needs the `auth` middleware; without it, reading this throws FCT_E093 (fail closed). */
     readonly auth: AuthContext
@@ -102,7 +102,7 @@ export interface ImpersonationEvent {
   readonly at: number
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface Hooks {
     /** A user started impersonating another (`impersonate()`). `currentActor()` is the real actor. */
     'auth:impersonation-started': [event: ImpersonationEvent]
@@ -320,7 +320,7 @@ export interface AuthOptions {
   readonly tokenGuard?: string
 }
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
     /** Immutable default and named guard snapshot from `auth()`; absent when the auth plugin is not installed. */
     'auth.guards': AuthGuardsBinding

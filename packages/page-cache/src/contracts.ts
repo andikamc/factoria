@@ -1,4 +1,4 @@
-import type { HttpContext, Logger } from '@factoria/core'
+import type { HttpContext, Logger } from '@factoria-js/core'
 
 /** Options a route can set with `cachePage()`; the plugin takes the same fields as defaults for every route. */
 export interface PageCacheRouteOptions {
@@ -27,7 +27,7 @@ export interface PageCacheRouteOptions {
 
 /** Options of the `pageCache()` plugin. */
 export interface PageCacheOptions extends PageCacheRouteOptions {
-  /** Name of the `@factoria/cache` store to use. Default: the cache's default store. */
+  /** Name of the `@factoria-js/cache` store to use. Default: the cache's default store. */
   readonly store?: string
   /** Name of the response header that reports `hit` or `miss`, or `false` to send none. Default `x-page-cache`. */
   readonly header?: string | false

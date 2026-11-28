@@ -1,5 +1,5 @@
 /**
- * Public contracts for `@factoria/scheduler`.
+ * Public contracts for `@factoria-js/scheduler`.
  */
 
 /** A parsed 5-field cron expression: the allowed values of each field. */
@@ -74,7 +74,7 @@ export interface Schedule {
   nextRun(name: string, from?: Temporal.Instant): Temporal.ZonedDateTime
 }
 
-/** Minimal lock surface of `@factoria/cache`. */
+/** Minimal lock surface of `@factoria-js/cache`. */
 export interface LockProvider {
   lock(name: string, ttlMs: number): { acquire(): Promise<boolean>; release(): Promise<boolean> }
 }

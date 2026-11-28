@@ -1,5 +1,5 @@
-/** One migration for every table `@factoria/reports` uses: `export default reportsMigration()`. */
-import type { Database, Migration, MigrationContext } from '@factoria/database'
+/** One migration for every table `@factoria-js/reports` uses: `export default reportsMigration()`. */
+import type { Database, Migration, MigrationContext } from '@factoria-js/database'
 import { EXPORT_RUNS_TABLE, planExportTable, planIdempotencyColumns, planStageColumns } from './exports.ts'
 import { IMPORT_TABLES, planImportTables } from './imports.ts'
 

@@ -7,7 +7,7 @@ Pick the engine with the environment, so the same code runs everywhere:
 
 <!-- file: config/database.ts -->
 ```ts
-import { databaseFromEnv, defineDatabaseConfig } from '@factoria/database'
+import { databaseFromEnv, defineDatabaseConfig } from '@factoria-js/database'
 
 export default defineDatabaseConfig({
   default: 'main',
@@ -29,13 +29,13 @@ To use a server engine, install its client library in the app: `pnpm add mysql2`
 
 <!-- no-test -->
 ```ts
-import { mysql } from '@factoria/database'
+import { mysql } from '@factoria-js/database'
 
 mysql({ url: process.env.REPORTS_URL!, timezone: '+07:00' }) // WIB for every session
 mysql({ url: process.env.REPORTS_URL!, timezone: 'server' }) // keep whatever time_zone the server uses
 ```
 
-TIMESTAMP columns still come back as the same `Temporal.Instant`, whatever the zone. Other `mysql2` connection options go in `driverOptions`. Details: the [`@factoria/database` README](https://docs.factoria.id/packages/database#mysql-session-time-zone-and-driver-options).
+TIMESTAMP columns still come back as the same `Temporal.Instant`, whatever the zone. Other `mysql2` connection options go in `driverOptions`. Details: the [`@factoria-js/database` README](https://docs.factoria.id/packages/database#mysql-session-time-zone-and-driver-options).
 
 ## Client databases known only at run time
 
@@ -43,7 +43,7 @@ A service that connects to its clients' own databases (credentials arrive with t
 
 <!-- no-test -->
 ```ts
-import { createConnectionRegistry } from '@factoria/database'
+import { createConnectionRegistry } from '@factoria-js/database'
 
 export const clients = createConnectionRegistry({
   allowedHosts: ['db.client-a.example', '10.20.0.0/16'], // empty (the default) refuses every host
@@ -57,10 +57,10 @@ const { rows } = await db.rawQuery('select count(*) as n from orders where creat
 // on shutdown: await clients.closeAll()
 ```
 
-A hostname that resolves to a loopback, private or link-local address (cloud metadata included, also hidden inside IPv6) is refused unless you list that network, and the pool is pinned to the address that passed the check. Driver settings such as `timezone`, `driverOptions` or `connectRetry` go in the registry's `mysql` (or `postgres`) option and apply to every pool; target keys (`url`, `host`, `port`, credentials, `ssl`) there are ignored, so settings can never redirect a pool. Details: the [`@factoria/database` README](https://docs.factoria.id/packages/database).
+A hostname that resolves to a loopback, private or link-local address (cloud metadata included, also hidden inside IPv6) is refused unless you list that network, and the pool is pinned to the address that passed the check. Driver settings such as `timezone`, `driverOptions` or `connectRetry` go in the registry's `mysql` (or `postgres`) option and apply to every pool; target keys (`url`, `host`, `port`, credentials, `ssl`) there are ignored, so settings can never redirect a pool. Details: the [`@factoria-js/database` README](https://docs.factoria.id/packages/database).
 
 ## Other engines
 
-SQL Server, Oracle, libSQL/Turso and MongoDB are separate packages (`@factoria/mssql`, `@factoria/oracle`, `@factoria/libsql`, `@factoria/mongodb`). SQL Server and Oracle support queries, transactions, the ORM and migrations; see each package's README for the engine's own rules (Oracle stores identifiers upper case, so `schema.columns()` returns lower-case names there).
+SQL Server, Oracle, libSQL/Turso and MongoDB are separate packages (`@factoria-js/mssql`, `@factoria-js/oracle`, `@factoria-js/libsql`, `@factoria-js/mongodb`). SQL Server and Oracle support queries, transactions, the ORM and migrations; see each package's README for the engine's own rules (Oracle stores identifiers upper case, so `schema.columns()` returns lower-case names there).
 
 To check that every engine behaves the same for your app, run your own tests against each engine in CI. The framework's own suites do the same: `FCT_REQUIRE_DOCKER=1 pnpm test` runs MySQL 8.4, MariaDB 11.4 and PostgreSQL 17 in containers.

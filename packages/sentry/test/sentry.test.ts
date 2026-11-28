@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import * as Sentry from '@sentry/node'
-import { FactoriaError, createApp, createLogger } from '@factoria/core'
-import { createHttpKernel, createRouter } from '@factoria/http'
-import type { Router } from '@factoria/http'
-import { schema } from '@factoria/validator'
+import { FactoriaError, createApp, createLogger } from '@factoria-js/core'
+import { createHttpKernel, createRouter } from '@factoria-js/http'
+import type { Router } from '@factoria-js/http'
+import { schema } from '@factoria-js/validator'
 import { captureException, sentry } from '../src/index.ts'
 import type { SentryOptions } from '../src/index.ts'
 
@@ -68,7 +68,7 @@ async function boot(environment: string, options: Partial<SentryOptions>, regist
   return { app, sent, request: (path, init) => kernel.fetch(new Request(`http://localhost${path}`, init)) }
 }
 
-describe('@factoria/sentry plugin', () => {
+describe('@factoria-js/sentry plugin', () => {
   it('does nothing outside production: no init, no report', async () => {
     const h = await boot('test', {}, (router) => router.get('/boom', () => {
       throw new Error('db is down')

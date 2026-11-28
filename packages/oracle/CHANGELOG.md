@@ -1,4 +1,4 @@
-# @factoria/oracle
+# @factoria-js/oracle
 
 ## 1.0.0
 

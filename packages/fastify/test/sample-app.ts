@@ -4,10 +4,10 @@
  */
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { StandardSchemaV1 } from '@factoria/core'
-import { createHttpServer, node } from '@factoria/http'
-import type { HttpDriver, Router } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import { createHttpServer, node } from '@factoria-js/http'
+import type { HttpDriver, Router } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { hono } from '../../hono/src/index.ts'
 import { fastify } from '../src/index.ts'
 

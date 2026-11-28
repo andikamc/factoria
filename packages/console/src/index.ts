@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/console` (fct CLI, commands, and kernel).
+ * Public API of `@factoria-js/console` (fct CLI, commands, and kernel).
  */
 export type * from './contracts.ts'
 

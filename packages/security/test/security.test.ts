@@ -1,9 +1,9 @@
 import { createHash } from 'node:crypto'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { cache, createMemoryStore, defineCacheConfig, memoryStore } from '@factoria/cache'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { cache, createMemoryStore, defineCacheConfig, memoryStore } from '@factoria-js/cache'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { CSRF_COOKIE, cors, csrf, csrfToken, rateLimit, rateLimitKey, security } from '../src/index.ts'
 
 const store = () => defineCacheConfig({ default: 'm', stores: { m: memoryStore() } })

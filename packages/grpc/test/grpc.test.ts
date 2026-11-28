@@ -5,8 +5,8 @@ import { promisify } from 'node:util'
 import { create } from '@bufbuild/protobuf'
 import { createClient } from '@connectrpc/connect'
 import { createConnectTransport, createGrpcTransport, createGrpcWebTransport } from '@connectrpc/connect-node'
-import { createApp } from '@factoria/core'
-import { createHttpServer, http } from '@factoria/http'
+import { createApp } from '@factoria-js/core'
+import { createHttpServer, http } from '@factoria-js/http'
 import { GreetRequestSchema, GreetService, grpc } from '../src/index.ts'
 
 const run = promisify(execFile)
@@ -42,7 +42,7 @@ async function withServer(
   }
 }
 
-describe('@factoria/grpc', () => {
+describe('@factoria-js/grpc', () => {
   it('answers curl with JSON on the Connect protocol', async (context) => {
     // The acceptance is "curl with JSON calls a sample service", so this uses the real curl binary.
     // Minimal images (Alpine CI runners) may not ship one: skip with the reason, never fake it.

@@ -2,10 +2,10 @@ import assert, { AssertionError } from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
-import { defineEnv, definePlugin, Env } from '@factoria/core'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { parseMultipart } from '@factoria/http'
-import { csrf, csrfToken } from '@factoria/security'
+import { defineEnv, definePlugin, Env } from '@factoria-js/core'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { parseMultipart } from '@factoria-js/http'
+import { csrf, csrfToken } from '@factoria-js/security'
 import {
   assertSameResponse,
   createTestApp,
@@ -94,7 +94,7 @@ describe('TestAppOptions.replacePlugins', () => {
 })
 
 describe('multipart requests', () => {
-  it('builds a real FormData body with fields and files parsed by @factoria/http', async () => {
+  it('builds a real FormData body with fields and files parsed by @factoria-js/http', async () => {
     await using testApp = await createTestApp({
       routes: (router) => {
         router.post('/upload', async ({ request }) => {

@@ -1,4 +1,4 @@
-import type { Migration, SchemaBuilder } from '@factoria/database/contracts'
+import type { Migration, SchemaBuilder } from '@factoria-js/database/contracts'
 
 /** The default table name of the activity log. */
 export const DEFAULT_ACTIVITY_TABLE = 'activity_log'

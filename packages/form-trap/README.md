@@ -1,4 +1,4 @@
-# @factoria/form-trap
+# @factoria-js/form-trap
 
 Keeps spam bots out of HTML forms with two cheap checks and no CAPTCHA:
 
@@ -10,8 +10,8 @@ Keeps spam bots out of HTML forms with two cheap checks and no CAPTCHA:
 No runtime dependencies. Works on every HTTP driver (node, Fastify, Hono).
 
 ```ts
-import { formTrap } from '@factoria/form-trap'
-import { http } from '@factoria/http'
+import { formTrap } from '@factoria-js/form-trap'
+import { http } from '@factoria-js/http'
 
 export const plugins = [
   http(),
@@ -22,12 +22,12 @@ export const plugins = [
 The plugin registers the named middleware `formTrap`. Put it on the routes that receive the form:
 
 ```ts
-import { post } from '@factoria/http'
+import { post } from '@factoria-js/http'
 
 export const contact = post('/contact', { use: ['formTrap'] }, () => ({ sent: true }))
 ```
 
-Add the fields inside the form with the `@formTrap` directive of `@factoria/template`:
+Add the fields inside the form with the `@formTrap` directive of `@factoria-js/template`:
 
 ```html
 <form method="post" action="/contact">
@@ -38,7 +38,7 @@ Add the fields inside the form with the `@formTrap` directive of `@factoria/temp
 </form>
 ```
 
-Not using `@factoria/template`? Get the markup from the service with `container.make('formTrap').html()`,
+Not using `@factoria-js/template`? Get the markup from the service with `container.make('formTrap').html()`,
 or the bare names and value from `.fields()` for a Vue or Inertia form.
 
 ## What a caught submission gets
@@ -76,11 +76,11 @@ logged with `logger.warn('form-trap: …', { reason })` and then answered as `re
 - The middleware reads urlencoded, multipart and JSON bodies from a clone, so your route's `body` schema still
   sees the whole body. The trap and time fields stay in it: leave them out of the schema or ignore them.
 - This stops untargeted bots, not a person or a bot written for your site. Combine it with `rateLimit`
-  from `@factoria/security` for that.
+  from `@factoria-js/security` for that.
 
 ## Credit
 
 The idea and the shape of this package are inspired by
 [spatie/laravel-honeypot](https://github.com/spatie/laravel-honeypot) by [Spatie](https://spatie.be), the
-honeypot package for Laravel (MIT licence). `@factoria/form-trap` is a separate implementation written for
+honeypot package for Laravel (MIT licence). `@factoria-js/form-trap` is a separate implementation written for
 Factoria: no code was copied.

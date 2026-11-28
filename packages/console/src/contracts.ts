@@ -1,7 +1,7 @@
 /**
- * Locked public contracts of `@factoria/console` (design §10).
+ * Locked public contracts of `@factoria-js/console` (design §10).
  */
-import type { AppContext, CommandLike, Lazy, FactoriaConfig } from '@factoria/core'
+import type { AppContext, CommandLike, Lazy, FactoriaConfig } from '@factoria-js/core'
 
 export type FlagType = 'string' | 'boolean' | 'number'
 
@@ -128,7 +128,7 @@ export interface RecipeFile {
 
 export interface Recipe {
   readonly kind: 'recipe'
-  /** The package the recipe belongs to, e.g. `@factoria/http`. */
+  /** The package the recipe belongs to, e.g. `@factoria-js/http`. */
   readonly package: string
   /** Packages installed as dependencies, defaulting to `[package]`. */
   readonly dependencies?: readonly string[]

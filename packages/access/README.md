@@ -1,21 +1,21 @@
-# @factoria/access
+# @factoria-js/access
 
-Roles and permissions stored in your database, for `@factoria/auth`:
+Roles and permissions stored in your database, for `@factoria-js/auth`:
 
 - **Roles and permissions.** A role holds permissions. A user holds roles and, if you want, permissions directly.
 - **Route middleware.** `requireRole('admin')` and `requirePermission('posts.edit')` in a route's `use` list.
 - **`ctx.auth.can('posts.edit')`** honours the database, through one wrapper around your guard.
 - **Guards.** `web` and `api` keep separate role sets, so a user can be an admin in one and a guest in the other.
-- **`*`** is the permission that means everything, as it is in `@factoria/auth`.
+- **`*`** is the permission that means everything, as it is in `@factoria-js/auth`.
 
-No runtime dependencies. It uses the query builder of `@factoria/database`, not the ORM.
+No runtime dependencies. It uses the query builder of `@factoria-js/database`, not the ORM.
 
 ## Setup
 
 Create the tables with a migration, in `database/migrations/0002_access.ts`:
 
 ```ts
-import { accessMigration } from '@factoria/access'
+import { accessMigration } from '@factoria-js/access'
 
 export default accessMigration()
 ```
@@ -23,12 +23,12 @@ export default accessMigration()
 Add the plugin after `database()`, and wrap the guard whose users should get database permissions:
 
 ```ts
-import { access, accessGuard } from '@factoria/access'
-import { auth, sessionGuard } from '@factoria/auth'
-import type { UserProvider } from '@factoria/auth'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
+import { access, accessGuard } from '@factoria-js/access'
+import { auth, sessionGuard } from '@factoria-js/auth'
+import type { UserProvider } from '@factoria-js/auth'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
 
 const provider: UserProvider = { findById: (id) => Promise.resolve({ id }) }
 const db = defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: 'app.sqlite' }) } })
@@ -48,7 +48,7 @@ Manage roles and permissions with the `access` service. A *subject* is `{ type, 
 makes one from an auth user.
 
 ```ts
-import type { AccessService } from '@factoria/access'
+import type { AccessService } from '@factoria-js/access'
 
 export async function seed(access: AccessService, user: { readonly id: number }): Promise<boolean> {
   await access.createRole('editor')
@@ -65,8 +65,8 @@ export async function seed(access: AccessService, user: { readonly id: number })
 Protect routes. Put the auth middleware first:
 
 ```ts
-import { requirePermission, requireRole } from '@factoria/access'
-import { get } from '@factoria/http'
+import { requirePermission, requireRole } from '@factoria-js/access'
+import { get } from '@factoria-js/http'
 
 export const edit = get('/posts/:id/edit', { use: ['session', 'auth', requirePermission('posts.edit')] }, () => ({ ok: true }))
 export const admin = get('/admin', { use: ['session', 'auth', requireRole('admin', 'owner')] }, () => ({ ok: true }))
@@ -105,8 +105,8 @@ Run `accessScopeMigration()` alongside `accessMigration()` to grant roles or per
 `'org:1'`):
 
 ```ts
-import { accessMigration, accessScopeMigration, requirePermission } from '@factoria/access'
-import type { AccessService } from '@factoria/access'
+import { accessMigration, accessScopeMigration, requirePermission } from '@factoria-js/access'
+import type { AccessService } from '@factoria-js/access'
 
 export const migrations = { '0001_access': accessMigration(), '0002_access_scope': accessScopeMigration() }
 
@@ -131,14 +131,14 @@ export const publish = requirePermission('posts.publish', { wildcard: false, sco
 The `abilities` option of `sessionGuard` is **synchronous**: it runs while the user is loaded and cannot ask a
 database anything. Instead of caching permissions in the process (stale, and wrong across servers), `accessGuard`
 wraps the guard. `Guard.authenticate` is async, so the wrapper authenticates with the real guard, loads the grants
-of the user, and hands `@factoria/auth` the guard's own abilities **plus** the user's permissions. `can()` stays
-synchronous, nothing outside `@factoria/auth` is patched, and a change in the database shows on the next request.
+of the user, and hands `@factoria-js/auth` the guard's own abilities **plus** the user's permissions. `can()` stays
+synchronous, nothing outside `@factoria-js/auth` is patched, and a change in the database shows on the next request.
 
 The grants are loaded once per request (three queries, in parallel) and kept in `ctx.state`; `requireRole`,
 `requirePermission` and `can()` share them.
 
 Requests authenticated by an **API token** are different: the token's own abilities decide `can()`, as in
-`@factoria/auth`. `requirePermission` also holds the token to its list, so a token never gives a user more than the
+`@factoria-js/auth`. `requirePermission` also holds the token to its list, so a token never gives a user more than the
 user has, and the user never gets more than the token lists (`*` on a token changes nothing).
 
 ## Options
@@ -166,5 +166,5 @@ so deleting a role removes its links. Subject ids are stored as text, so `7` and
 
 The idea and the shape of this package are inspired by
 [spatie/laravel-permission](https://github.com/spatie/laravel-permission) by [Spatie](https://spatie.be), the
-roles and permissions package for Laravel (MIT licence). `@factoria/access` is a separate implementation written
+roles and permissions package for Laravel (MIT licence). `@factoria-js/access` is a separate implementation written
 for Factoria: no code was copied.

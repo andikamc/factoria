@@ -18,10 +18,10 @@
  * (its worker died) may be taken over. So commit and rollback can never run at the same time.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { FactoriaError, currentActor } from '@factoria/core'
-import type { Logger } from '@factoria/core'
-import type { Database, DbValue, Row, Transaction } from '@factoria/database'
-import type { ModelCtor, ModelDefinition } from '@factoria/orm'
+import { FactoriaError, currentActor } from '@factoria-js/core'
+import type { Logger } from '@factoria-js/core'
+import type { Database, DbValue, Row, Transaction } from '@factoria-js/database'
+import type { ModelCtor, ModelDefinition } from '@factoria-js/orm'
 import type { ImportBatch, ImportBatchStatus, ImportDefinition, ImportInput, ImportSource, RejectedRow, RollbackResult } from './contracts.ts'
 import { rowsOf } from './sources.ts'
 import type { CsvOptions } from './sources.ts'

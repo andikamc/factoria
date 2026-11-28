@@ -1,7 +1,7 @@
 /**
- * Public contracts of `@factoria/graphql`.
+ * Public contracts of `@factoria-js/graphql`.
  */
-import type { HttpContext } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { GraphQLSchema } from 'graphql'
 
 /** A fixed-window limit: at most `limit` hits per `windowMs` for one client and one object type. */
@@ -10,7 +10,7 @@ export interface RateLimit {
   readonly windowMs: number
 }
 
-/** The subset of `@factoria/cache` the rate limiter needs; any atomic counter works. */
+/** The subset of `@factoria-js/cache` the rate limiter needs; any atomic counter works. */
 export interface RateLimitCounter {
   /** Adds `by` to `key` and returns the new value; `ttlMs` applies only when the key is created. */
   increment(key: string, by?: number, ttlMs?: number): Promise<number>

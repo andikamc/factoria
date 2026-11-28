@@ -1,4 +1,4 @@
-# @factoria/http
+# @factoria-js/http
 
 ## 1.0.0
 

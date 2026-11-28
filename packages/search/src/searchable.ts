@@ -1,6 +1,6 @@
-import { FactoriaError } from '@factoria/core'
-import type { Database, DbValue } from '@factoria/database'
-import type { ModelCtor, ModelInstance } from '@factoria/orm'
+import { FactoriaError } from '@factoria-js/core'
+import type { Database, DbValue } from '@factoria-js/database'
+import type { ModelCtor, ModelInstance } from '@factoria-js/orm'
 import type { SearchBuilder, SearchDocument, SearchDriver, SearchIndexDefinition, SearchPage, Searchable, SearchableOptions } from './contracts.ts'
 
 const OUTBOX = 'factoria_search_outbox'

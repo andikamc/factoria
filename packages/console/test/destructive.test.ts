@@ -113,7 +113,7 @@ describe('destructive-command guard', () => {
   })
 
   it("the built-in db:wipe asks for the database name and keeps the tables on a mismatch", async () => {
-    const { database, defineDatabaseConfig, sqlite } = await import('@factoria/database')
+    const { database, defineDatabaseConfig, sqlite } = await import('@factoria-js/database')
     const config = defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } })
     const run = async (answer: string) => {
       const tty = terminal(answer)

@@ -1,6 +1,6 @@
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 
 /** One npm name segment: starts with a letter or digit; no `.`-only segments, so no `..` paths. */
@@ -82,17 +82,17 @@ export const makePluginCommand = defineCommand('make:plugin', {
           access: 'restricted',
         },
         peerDependencies: {
-          '@factoria/core': '^1.0.0',
+          '@factoria-js/core': '^1.0.0',
         },
         devDependencies: {
-          '@factoria/testing': '^1.0.0',
+          '@factoria-js/testing': '^1.0.0',
         },
       },
       null,
       2,
     ) + '\n'
 
-    const srcIndexContent = `import { definePlugin } from '@factoria/core'
+    const srcIndexContent = `import { definePlugin } from '@factoria-js/core'
 
 export const pluginState = {
   hookFired: false,
@@ -116,7 +116,7 @@ export default plugin
 
     const testFileContent = `import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
-import { createTestApp } from '@factoria/testing'
+import { createTestApp } from '@factoria-js/testing'
 import { plugin, pluginState } from '../src/index.ts'
 
 describe(${JSON.stringify(name)}, () => {
@@ -142,7 +142,7 @@ fct add ${name}
 ## Usage
 
 \`\`\`ts
-import { defineConfig } from '@factoria/core'
+import { defineConfig } from '@factoria-js/core'
 import plugin from '${name}'
 
 export default defineConfig({

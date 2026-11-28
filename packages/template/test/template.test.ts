@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import fc from 'fast-check'
-import { http } from '@factoria/http'
-import { security } from '@factoria/security'
-import { createTestApp } from '@factoria/testing'
-import { view } from '@factoria/view'
+import { http } from '@factoria-js/http'
+import { security } from '@factoria-js/security'
+import { createTestApp } from '@factoria-js/testing'
+import { view } from '@factoria-js/view'
 import { compileTemplate, createTemplateEngine, template } from '../src/index.ts'
 import type { TemplateEngine } from '../src/index.ts'
 
@@ -180,14 +180,14 @@ describe('directives', () => {
     assert.equal(await engine().render('noleak', { secret: 'x' }), '[]')
   })
 
-  it('@csrf fails clearly without @factoria/security', async () => {
+  it('@csrf fails clearly without @factoria-js/security', async () => {
     put('csrf-missing.tpl.html', '@csrf')
-    await assert.rejects(engine().render('csrf-missing', {}), /@csrf needs @factoria\/security/)
+    await assert.rejects(engine().render('csrf-missing', {}), /@csrf needs @factoria-js\/security/)
   })
 
-  it('@vite fails clearly without @factoria/vite', async () => {
+  it('@vite fails clearly without @factoria-js/vite', async () => {
     put('vite-missing.tpl.html', "@vite('resources/app.ts')")
-    await assert.rejects(engine().render('vite-missing', {}), /@vite needs @factoria\/vite/)
+    await assert.rejects(engine().render('vite-missing', {}), /@vite needs @factoria-js\/vite/)
   })
 
   it('comments and @@ escapes print nothing / a literal @', async () => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
 import { GraphQLID, GraphQLInt, GraphQLList, GraphQLNonNull, GraphQLObjectType, GraphQLSchema, GraphQLString } from 'graphql'
 import { createMemoryCounter, graphql } from '../src/index.ts'
 import type { GraphqlOptions } from '../src/index.ts'
@@ -70,7 +70,7 @@ interface Body {
   errors?: { message: string; extensions: { code: string } }[]
 }
 
-describe('@factoria/graphql', () => {
+describe('@factoria-js/graphql', () => {
   it('runs a query within the limits', async () => {
     await withApp('test', {}, async (client) => {
       const response = await client.post('/graphql', { json: { query: '{ hello }' } }).then((r) => r.assertStatus(200))

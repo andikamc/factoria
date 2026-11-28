@@ -10,7 +10,7 @@ test('a dependency declaring GPL or AGPL fails the licence check', () => {
     MIT: [{ name: 'fine', versions: ['1.0.0'] }],
     'AGPL-3.0': [{ name: 'evil', versions: ['2.0.0'] }],
     Unknown: [{ name: 'mystery', versions: ['0.1.0'] }],
-    'SEE LICENSE IN LICENSE': [{ name: '@factoria/core', versions: ['0.0.0'] }],
-  }, new Set(['@factoria/core']))
+    'SEE LICENSE IN LICENSE': [{ name: '@factoria-js/core', versions: ['0.0.0'] }],
+  }, new Set(['@factoria-js/core']))
   assert.deepEqual(problems, ['evil@2.0.0: copyleft licence AGPL-3.0', 'mystery@0.1.0: licence "Unknown" needs review'])
 })

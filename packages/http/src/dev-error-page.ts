@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { ERROR_CODES, isFactoriaError } from '@factoria/core'
-import type { ProblemDetails } from '@factoria/core'
+import { ERROR_CODES, isFactoriaError } from '@factoria-js/core'
+import type { ProblemDetails } from '@factoria-js/core'
 
 /** Lines of source shown above and below the failing line. */
 const CONTEXT_LINES = 8

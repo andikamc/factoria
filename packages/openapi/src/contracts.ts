@@ -1,6 +1,6 @@
-/** Public types of `@factoria/openapi`. Locked once written: change with an ADR. */
-import type { StandardSchemaV1 } from '@factoria/core'
-import type { RouteDescription } from '@factoria/http'
+/** Public types of `@factoria-js/openapi`. Locked once written: change with an ADR. */
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import type { RouteDescription } from '@factoria-js/http'
 
 /** An OpenAPI 3.1 server entry. */
 export interface OpenApiServer {

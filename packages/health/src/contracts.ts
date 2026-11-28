@@ -1,4 +1,4 @@
-import type { OutageGuard } from '@factoria/database'
+import type { OutageGuard } from '@factoria-js/database'
 
 /** Outcome of one readiness check. */
 export interface HealthCheckResult {
@@ -17,7 +17,7 @@ export interface HealthOptions {
   /** Per-check timeout in ms (default 5000). */
   readonly timeout?: number
   /**
-   * Outage guards (`createOutageGuard` from @factoria/database) by connection name. When the pool query of the
+   * Outage guards (`createOutageGuard` from @factoria-js/database) by connection name. When the pool query of the
    * built-in `database` check fails for such a connection, its guard's shared fresh-connection probe decides:
    * `degraded` (answers: still ready, 200) or `down` (503), consistent with what the error reporter alerts on.
    */

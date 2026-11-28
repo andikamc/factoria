@@ -1,11 +1,11 @@
-# @factoria/oracle
+# @factoria-js/oracle
 
-Oracle Database driver for `@factoria/database`. It uses `oracledb` in **thin mode** (pure JavaScript, no Instant Client), imported on first connect. The workspace sets `allowBuilds: oracledb: false`, because thin mode needs no install script.
+Oracle Database driver for `@factoria-js/database`. It uses `oracledb` in **thin mode** (pure JavaScript, no Instant Client), imported on first connect. The workspace sets `allowBuilds: oracledb: false`, because thin mode needs no install script.
 
 <!-- no-test -->
 ```ts
-import { createDatabaseManager, defineDatabaseConfig } from '@factoria/database'
-import { oracle } from '@factoria/oracle'
+import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
+import { oracle } from '@factoria-js/oracle'
 
 const db = createDatabaseManager(
   defineDatabaseConfig({

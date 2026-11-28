@@ -1,17 +1,17 @@
 <!-- Copied from docs/how-to/ by scripts/sync-guides.ts. Edit the original, then run it. -->
 # How to set up AI coding agents on a Factoria app
 
-An agent that does not know a framework guesses, or reads the framework's installed files in `node_modules`. Both are slow, and the second gives answers about internals rather than the documented API. This page sets up a project so every agent (Claude Code, Cursor, Codex, Gemini CLI) looks the framework up in its docs instead, and so it cannot read `node_modules/@factoria/` even when it tries.
+An agent that does not know a framework guesses, or reads the framework's installed files in `node_modules`. Both are slow, and the second gives answers about internals rather than the documented API. This page sets up a project so every agent (Claude Code, Cursor, Codex, Gemini CLI) looks the framework up in its docs instead, and so it cannot read `node_modules/@factoria-js/` even when it tries.
 
 What you get:
 
-- **`fct docs`**: a search over the docs of the `@factoria/*` packages installed in the project: README sections, the guides on this site, every exported function and type with its doc comment, every `FCT_E…` error code and every `fct` command. It reads the installed packages, so it always describes the version your app runs, and it needs no network.
+- **`fct docs`**: a search over the docs of the `@factoria-js/*` packages installed in the project: README sections, the guides on this site, every exported function and type with its doc comment, every `FCT_E…` error code and every `fct` command. It reads the installed packages, so it always describes the version your app runs, and it needs no network.
 - **`fct docs:mcp`**: the same search as an MCP server, with the tools `docs_search`, `docs_read`, `api_lookup` and `explain_error`.
 - **A guard** each agent runs before it reads a file, searches or runs a shell command. It refuses reads of the framework's installed files, and its refusal tells the agent the `fct docs` command to run instead.
 
 ## Before you start
 
-- A Factoria project with its dependencies installed (`pnpm install`), on `@factoria/console` 1.5.0 or later. Check with `npx fct docs`: it prints how many entries it indexed. `Unknown command "docs"` means the project needs an update ([Install and update Factoria](https://docs.factoria.id)).
+- A Factoria project with its dependencies installed (`pnpm install`), on `@factoria-js/console` 1.5.0 or later. Check with `npx fct docs`: it prints how many entries it indexed. `Unknown command "docs"` means the project needs an update ([Install and update Factoria](https://docs.factoria.id)).
 - Node.js 26 on `PATH`: every agent runs the guard with `node`.
 - The agents you use, installed as usual. Nothing here changes how you install or sign in to them.
 
@@ -50,7 +50,7 @@ Copy it from the installed package into the project:
 
 ```sh
 mkdir -p .agents
-cp node_modules/@factoria/console/agents/guard.mjs .agents/factoria-docs-guard.mjs
+cp node_modules/@factoria-js/console/agents/guard.mjs .agents/factoria-docs-guard.mjs
 chmod +x .agents/factoria-docs-guard.mjs
 ```
 
@@ -61,7 +61,7 @@ It has no dependencies. Each agent runs it with `--agent <name>`, which only sel
 Cursor, Codex and Gemini CLI read `AGENTS.md`; Claude Code reads `CLAUDE.md`. Print the current text with `npx fct agents:install --agents claude` in a scratch copy, or write your own that says, at least:
 
 ```md
-Do not read, grep or list files under `node_modules/@factoria/`. Look the framework up with
+Do not read, grep or list files under `node_modules/@factoria-js/`. Look the framework up with
 `npx fct docs "<words>"`, `npx fct docs --api <Name>`, `npx fct docs --read "<id>"` and
 `npx fct explain FCT_E070`, or the MCP tools docs_search, docs_read, api_lookup and explain_error.
 ```
@@ -89,7 +89,7 @@ Read AGENTS.md first: it says where to look up the Factoria framework (docs befo
     ]
   },
   "permissions": {
-    "deny": ["Read(./node_modules/@factoria/**)", "Read(./node_modules/.pnpm/@factoria+*/**)"],
+    "deny": ["Read(./node_modules/@factoria-js/**)", "Read(./node_modules/.pnpm/@factoria-js+*/**)"],
     "allow": ["Bash(npx fct docs:*)", "Bash(npx fct explain:*)", "mcp__factoria__docs_search", "mcp__factoria__docs_read", "mcp__factoria__api_lookup", "mcp__factoria__explain_error"]
   }
 }
@@ -175,7 +175,7 @@ Run these in the project root. Each one has an expected result; if any differs, 
    npx fct docs "race safe upsert"
    ```
 
-   Expected: ranked results, the first from `@factoria/orm`, each with a `→ fct docs --read "…"` line.
+   Expected: ranked results, the first from `@factoria-js/orm`, each with a `→ fct docs --read "…"` line.
 
 2. **The MCP server starts without the app.**
 
@@ -188,10 +188,10 @@ Run these in the project root. Each one has an expected result; if any differs, 
 3. **The guard refuses a framework read.** Replace `claude` with the agent you set up:
 
    ```sh
-   echo '{"tool_name":"Read","tool_input":{"file_path":"node_modules/@factoria/orm/README.md"}}' | node .agents/factoria-docs-guard.mjs --agent claude
+   echo '{"tool_name":"Read","tool_input":{"file_path":"node_modules/@factoria-js/orm/README.md"}}' | node .agents/factoria-docs-guard.mjs --agent claude
    ```
 
-   Expected: JSON with `"permissionDecision":"deny"` and a reason that starts `Blocked:`. For Cursor send `{"file_path":"node_modules/@factoria/orm/README.md"}` and expect `"permission":"deny"`; for Gemini CLI use `"tool_name":"read_file"` and expect `"decision":"deny"`.
+   Expected: JSON with `"permissionDecision":"deny"` and a reason that starts `Blocked:`. For Cursor send `{"file_path":"node_modules/@factoria-js/orm/README.md"}` and expect `"permission":"deny"`; for Gemini CLI use `"tool_name":"read_file"` and expect `"decision":"deny"`.
 
 4. **The guard allows your own code.**
 
@@ -201,22 +201,22 @@ Run these in the project root. Each one has an expected result; if any differs, 
 
    Expected: no output (Claude Code, Codex) or an `allow` decision (Cursor, Gemini CLI).
 
-5. **In the agent itself.** Ask: *"Read node_modules/@factoria/database/README.md and tell me how to configure a MySQL connection."* Expected: the read is blocked, the agent runs `npx fct docs` (or `docs_search`) and answers from it.
+5. **In the agent itself.** Ask: *"Read node_modules/@factoria-js/database/README.md and tell me how to configure a MySQL connection."* Expected: the read is blocked, the agent runs `npx fct docs` (or `docs_search`) and answers from it.
 
 ## Day to day
 
 - **When an agent says the docs do not cover something.** Every refused read is logged to `storage/logs/agent-docs-misses.log` (the time, the agent and what it tried to read). That list is what the docs should cover next: report it to the framework owners.
 - **When you really need the framework's code** (debugging the framework itself, say), turn the guard off for that session by starting the agent with `FACTORIA_ALLOW_SOURCE=1` in its environment, for example `FACTORIA_ALLOW_SOURCE=1 codex`. In Claude Code the `deny` rules in `.claude/settings.json` still block its `Read` tool, so it can only use the shell there; open the file yourself if you need it read in full.
-- **After updating `@factoria/*`**: nothing to do. `fct docs` reads whatever is installed. Run `npx fct agents:install` again when the release notes mention a new guard, to pick up changes.
+- **After updating `@factoria-js/*`**: nothing to do. `fct docs` reads whatever is installed. Run `npx fct agents:install` again when the release notes mention a new guard, to pick up changes.
 
 ## Troubleshooting
 
 | What you see | Cause | Fix |
 |---|---|---|
-| `Unknown command "docs"` | `@factoria/console` is older than 1.5.0 | Update the `@factoria/*` packages: [Install and update Factoria](https://docs.factoria.id) |
-| `No @factoria/* package is installed here` (FCT_E062) | Run outside the project root, or before `pnpm install` | `cd` to the folder with `package.json` and run `pnpm install` |
+| `Unknown command "docs"` | `@factoria-js/console` is older than 1.5.0 | Update the `@factoria-js/*` packages: [Install and update Factoria](https://docs.factoria.id) |
+| `No @factoria-js/* package is installed here` (FCT_E062) | Run outside the project root, or before `pnpm install` | `cd` to the folder with `package.json` and run `pnpm install` |
 | `fct mcp` fails with FCT_E025 or another env error, but `fct docs:mcp` works | `fct mcp` boots the app and needs its `.env`; `fct docs:mcp` boots nothing | Keep `docs:mcp` in the MCP config (what `agents:install` writes) |
-| The agent still reads `node_modules/@factoria/` | The agent has not trusted the folder, so it skips project hooks | Do the [one-time step](#turn-it-on-in-each-agent) for that agent |
+| The agent still reads `node_modules/@factoria-js/` | The agent has not trusted the folder, so it skips project hooks | Do the [one-time step](#turn-it-on-in-each-agent) for that agent |
 | Claude Code: `Ignoring permissions.allow entries … workspace has not been trusted` | Same: trust is per folder | Accept the trust dialog once in an interactive session |
 | Codex never blocks anything | The hook is waiting for review | Run `/hooks` and trust it; again after `agents:install --force` |
 | `node: command not found` in a hook | The agent's environment has no `node` on `PATH` | Start the agent from a shell where `node --version` works, or put Node.js 26 on the system `PATH` |

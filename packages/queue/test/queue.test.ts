@@ -4,10 +4,10 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
-import { createDatabaseManager, createMigrator, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager } from '@factoria/database'
-import { createRequestContext, currentActor, currentContext, defineProvider, inject, isFactoriaError, memo, runWithContext, setActor } from '@factoria/core'
-import { createTestApp } from '@factoria/testing'
+import { createDatabaseManager, createMigrator, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
+import { createRequestContext, currentActor, currentContext, defineProvider, inject, isFactoriaError, memo, runWithContext, setActor } from '@factoria-js/core'
+import { createTestApp } from '@factoria-js/testing'
 import { createQueue, createQueueTables, databaseQueueDriver, defineJob, fake, queue as queuePlugin, queueMigration } from '../src/index.ts'
 import type { Queue } from '../src/index.ts'
 import { forEachEngine } from './engines.ts'
@@ -94,7 +94,7 @@ describe('actor in jobs (sync driver)', () => {
 })
 
 describe('sync driver context (regression: request locals reach sync jobs)', () => {
-  // Stands in for @factoria/tenancy's tenant key (tenancy is not a queue dependency).
+  // Stands in for @factoria-js/tenancy's tenant key (tenancy is not a queue dependency).
   const TENANT = Symbol.for('factoria.tenancy.tenant')
 
   it('a sync job sees the dispatcher\'s request locals, but not its memo cache', async () => {

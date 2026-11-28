@@ -1,5 +1,5 @@
-import { FactoriaError, TRACING_CHANNELS, traceAsync } from '@factoria/core'
-import type { HttpContext } from '@factoria/core'
+import { FactoriaError, TRACING_CHANNELS, traceAsync } from '@factoria-js/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { ViewContext, ViewEngine, ViewHelpers, ViewRegistry } from './contracts.ts'
 
 /** Creates an engine registry. The first engine registered becomes the active one unless `use()` picks another. */
@@ -22,7 +22,7 @@ export function createViewRegistry(initial?: string): ViewRegistry {
     get(name) {
       const wanted = name ?? active
       if (wanted === undefined) {
-        throw new FactoriaError('FCT_E109', 'No view engine is registered. Install a plugin such as @factoria/template or @factoria/vue after view().')
+        throw new FactoriaError('FCT_E109', 'No view engine is registered. Install a plugin such as @factoria-js/template or @factoria-js/vue after view().')
       }
       const engine = engines.get(wanted)
       if (engine === undefined) throw notRegistered(wanted, engines)

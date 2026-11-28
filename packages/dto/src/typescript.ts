@@ -1,5 +1,5 @@
-import type { StandardSchemaV1 } from '@factoria/core'
-import { isOptional, toJsonSchema } from '@factoria/validator'
+import type { StandardSchemaV1 } from '@factoria-js/core'
+import { isOptional, toJsonSchema } from '@factoria-js/validator'
 import type { DataClass, DataShape } from './contracts.ts'
 import { isDataClass } from './data.ts'
 
@@ -71,7 +71,7 @@ function fieldType(schema: StandardSchemaV1): string {
  * nests. Types describe the JSON `toJSON()` sends, so hidden fields are left out.
  *
  * Limits: `refine()` and `transform()` cannot be expressed, Temporal and Date fields are typed by their schema, and a
- * non-`@factoria/validator` schema becomes `unknown`.
+ * non-`@factoria-js/validator` schema becomes `unknown`.
  */
 export function toTypeScript(...data: readonly DataClass<DataShape>[]): string {
   const done = new Set<string>()

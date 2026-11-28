@@ -1,11 +1,11 @@
-# @factoria/security
+# @factoria-js/security
 
 CSRF protection, CORS and rate limiting as HTTP middleware. No runtime dependencies.
 
 ```ts
-import { cache, defineCacheConfig, memoryStore } from '@factoria/cache'
-import { http } from '@factoria/http'
-import { security } from '@factoria/security'
+import { cache, defineCacheConfig, memoryStore } from '@factoria-js/cache'
+import { http } from '@factoria-js/http'
+import { security } from '@factoria-js/security'
 
 export const plugins = [
   http(),
@@ -21,13 +21,13 @@ export const plugins = [
 The plugin registers the named middleware `csrf`, `cors` and `rateLimit`. Use them on a route or a group:
 
 ```ts
-import { get, post } from '@factoria/http'
+import { get, post } from '@factoria-js/http'
 
 export const login = post('/login', { use: ['csrf', 'rateLimit'] }, () => ({ ok: true }))
 export const feed = get('/feed', { use: ['cors'] }, () => ({ items: [] }))
 ```
 
-`rateLimit` needs the `@factoria/cache` plugin; the app fails at boot with `FCT_E020` without it.
+`rateLimit` needs the `@factoria-js/cache` plugin; the app fails at boot with `FCT_E020` without it.
 The middleware functions `csrf()`, `cors()` and `rateLimit()` are also exported for direct use in `use: [...]`.
 
 ## CSRF
@@ -47,8 +47,8 @@ Behind a proxy that terminates TLS the server sees `http://…` while browsers s
 ### Form tokens
 
 ```ts
-import { csrfToken } from '@factoria/security'
-import { get } from '@factoria/http'
+import { csrfToken } from '@factoria-js/security'
+import { get } from '@factoria-js/http'
 
 export const form = get('/form', { use: ['csrf'] }, (ctx) => {
   const token = csrfToken(ctx)
@@ -94,7 +94,7 @@ A login handler refuses while the key is blocked, counts each wrong password, an
 
 <!-- no-test -->
 ```ts
-import { attemptLimiter } from '@factoria/security'
+import { attemptLimiter } from '@factoria-js/security'
 
 // `container`, `router`, `users` and `verifyPassword` are your app's own.
 const logins = attemptLimiter({ cache: () => container.make('cache').store(), name: 'login', limit: 5, windowMs: 15 * 60 * 1000 })
@@ -121,7 +121,7 @@ router.post('/login', async (ctx) => {
 
 <!-- no-test -->
 ```ts
-import { assertTypedConfirmation } from '@factoria/security'
+import { assertTypedConfirmation } from '@factoria-js/security'
 
 // `router` and `tenants` are your app's own.
 router.post('/tenants/:id/delete', (ctx) => {
@@ -140,7 +140,7 @@ router.post('/tenants/:id/delete', (ctx) => {
 
 <!-- no-test -->
 ```ts
-import { signToken, verifyToken } from '@factoria/security'
+import { signToken, verifyToken } from '@factoria-js/security'
 
 // APP_KEY-sized secret from config; never a literal in code.
 const secret = process.env.TOKEN_SECRET!

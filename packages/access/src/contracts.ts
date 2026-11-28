@@ -1,15 +1,15 @@
 /**
- * Public contracts of `@factoria/access`: roles and permissions stored in the database.
+ * Public contracts of `@factoria-js/access`: roles and permissions stored in the database.
  *
  * A *subject* (usually a user) holds *roles* and, directly, *permissions*. A role holds permissions too.
  * A subject has a permission when it was granted directly or through one of its roles. Everything is
  * scoped by a *guard* name (`web`, `api`), so the same user can be an admin on one and a guest on another.
  */
-import type { AuthUser } from '@factoria/auth'
+import type { AuthUser } from '@factoria-js/auth'
 
-declare module '@factoria/core' {
+declare module '@factoria-js/core' {
   interface ContainerBindings {
-    /** The roles and permissions service of `@factoria/access`. */
+    /** The roles and permissions service of `@factoria-js/access`. */
     access: AccessService
   }
 }

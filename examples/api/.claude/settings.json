@@ -15,8 +15,8 @@
   },
   "permissions": {
     "deny": [
-      "Read(./node_modules/@factoria/**)",
-      "Read(./node_modules/.pnpm/@factoria+*/**)"
+      "Read(./node_modules/@factoria-js/**)",
+      "Read(./node_modules/.pnpm/@factoria-js+*/**)"
     ],
     "allow": [
       "Bash(npx fct docs:*)",

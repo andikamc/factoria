@@ -1,4 +1,4 @@
-# @factoria/oracle
+# @factoria-js/oracle
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/oracle`
@@ -6,14 +6,14 @@
 
 ## README
 
-# @factoria/oracle
+# @factoria-js/oracle
 
-Oracle Database driver for `@factoria/database`. It uses `oracledb` in **thin mode** (pure JavaScript, no Instant Client), imported on first connect. The workspace sets `allowBuilds: oracledb: false`, because thin mode needs no install script.
+Oracle Database driver for `@factoria-js/database`. It uses `oracledb` in **thin mode** (pure JavaScript, no Instant Client), imported on first connect. The workspace sets `allowBuilds: oracledb: false`, because thin mode needs no install script.
 
 <!-- no-test -->
 ```ts
-import { createDatabaseManager, defineDatabaseConfig } from '@factoria/database'
-import { oracle } from '@factoria/oracle'
+import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
+import { oracle } from '@factoria-js/oracle'
 
 const db = createDatabaseManager(
   defineDatabaseConfig({
@@ -67,9 +67,9 @@ await db.close()
  *   out-of-band TCP data the server only sees the break once the call ends; the busy connection is kept out of the
  *   pool (and its transaction queue) until the call settles.
  */
-import { FactoriaError } from '@factoria/core'
-import { toInteger } from '@factoria/database'
-import type { ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { toInteger } from '@factoria-js/database'
+import type { ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type * as OracleDb from 'oracledb'
 import { DATE_PARTS, installDatePartsHook } from './date-parts.ts'
 import type { DateParts } from './date-parts.ts'

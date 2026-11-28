@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/webhooks`: signature-verified, replay-protected incoming
+ * Public API of `@factoria-js/webhooks`: signature-verified, replay-protected incoming
  * deliveries (Standard Webhooks, GitHub, Stripe, Midtrans) and signed outgoing events.
  */
 export type * from './contracts.ts'

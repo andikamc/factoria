@@ -1,4 +1,4 @@
-# @factoria/taggable
+# @factoria-js/taggable
 
 - **Version**: `1.0.0`
 - **Directory**: `packages/taggable`
@@ -6,18 +6,18 @@
 
 ## README
 
-# @factoria/taggable
+# @factoria-js/taggable
 
 Tags for anything: a post, a product, a user. A tag has a name, a slug made from it, an optional type (`topic`, `colour`) and optional names per locale. Subjects are plain `{ type, id }` pairs, so no model class is needed, and the tags live in two tables next to your own.
 
-No dependencies besides `@factoria/core` and `@factoria/database`.
+No dependencies besides `@factoria-js/core` and `@factoria-js/database`.
 
 ## Set up
 
 Create the tables with a migration, in `database/migrations/0003_tags.ts`:
 
 ```ts
-import { tagsMigration } from '@factoria/taggable'
+import { tagsMigration } from '@factoria-js/taggable'
 
 export default tagsMigration()
 ```
@@ -25,8 +25,8 @@ export default tagsMigration()
 Add the plugin after `database()`. It binds the service as `tags`:
 
 ```ts
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { taggable } from '@factoria/taggable'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { taggable } from '@factoria-js/taggable'
 
 export const plugins = [database(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: 'app.sqlite' }) } })), taggable()]
 ```
@@ -36,7 +36,7 @@ Without the plugin, build the service over any connection: `createTags(() => db)
 ## Use
 
 ```ts
-import type { TagService } from '@factoria/taggable'
+import type { TagService } from '@factoria-js/taggable'
 
 export async function demo(tags: TagService) {
   const post = { type: 'post', id: 7 }
@@ -75,13 +75,13 @@ The slug is the name lowercased, decomposed (NFKD), stripped of accents, with ev
 ### Names per locale
 
 ```ts
-import { nameOf } from '@factoria/taggable'
-import type { Tag } from '@factoria/taggable'
+import { nameOf } from '@factoria-js/taggable'
+import type { Tag } from '@factoria-js/taggable'
 
 export const label = (tag: Tag, locale: string): string => nameOf(tag, locale) // "Kucing" for id, "Cat" for fr
 ```
 
-Names are stored as JSON, `{ "id": "Kucing", "en": "Cat" }`. Locales are written as in `@factoria/i18n` (`en`, `id`, `pt-BR`). `nameOf(tag, 'pt-BR')` tries `pt-BR`, then `pt`, then falls back to `tag.name`. Give them when creating (`findOrCreate({ name: 'Cat', names: { id: 'Kucing' } })`) or with `translate`.
+Names are stored as JSON, `{ "id": "Kucing", "en": "Cat" }`. Locales are written as in `@factoria-js/i18n` (`en`, `id`, `pt-BR`). `nameOf(tag, 'pt-BR')` tries `pt-BR`, then `pt`, then falls back to `tag.name`. Give them when creating (`findOrCreate({ name: 'Cat', names: { id: 'Kucing' } })`) or with `translate`.
 
 ### Queries
 
@@ -134,7 +134,7 @@ Ids are returned in natural order (`2` before `10`).
 
 ## Credit
 
-The idea and the shape of this package are inspired by [spatie/laravel-tags](https://github.com/spatie/laravel-tags) by [Spatie](https://spatie.be), the tagging package for Laravel (MIT licence). `@factoria/taggable` is a separate implementation written for Factoria: no code was copied.
+The idea and the shape of this package are inspired by [spatie/laravel-tags](https://github.com/spatie/laravel-tags) by [Spatie](https://spatie.be), the tagging package for Laravel (MIT licence). `@factoria-js/taggable` is a separate implementation written for Factoria: no code was copied.
 
 ## Public entry point
 
@@ -142,13 +142,13 @@ The idea and the shape of this package are inspired by [spatie/laravel-tags](htt
 
 ```ts
 /**
- * Public API of `@factoria/taggable`: tags for any `{ type, id }` subject, stored in the database. Inspired by
+ * Public API of `@factoria-js/taggable`: tags for any `{ type, id }` subject, stored in the database. Inspired by
  * spatie/laravel-tags (https://github.com/spatie/laravel-tags).
  */
-// Type-only and erased on emit: the module augmentation of `@factoria/database` (the `'db'` container binding) must
-// be reachable when this package is built on its own (see @factoria/access's index).
+// Type-only and erased on emit: the module augmentation of `@factoria-js/database` (the `'db'` container binding) must
+// be reachable when this package is built on its own (see @factoria-js/access's index).
 // oxlint-disable unicorn/require-module-specifiers
-import type {} from '@factoria/database'
+import type {} from '@factoria-js/database'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { TAG_TABLES, tagsMigration } from './migration.ts'

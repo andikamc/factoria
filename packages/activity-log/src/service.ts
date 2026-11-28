@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
-import { FactoriaError, currentActor, redact, redactText } from '@factoria/core'
-import type { Database, DbValue, Row } from '@factoria/database/contracts'
+import { FactoriaError, currentActor, redact, redactText } from '@factoria-js/core'
+import type { Database, DbValue, Row } from '@factoria-js/database/contracts'
 import type {
   ActivityBuilder,
   ActivityCauser,

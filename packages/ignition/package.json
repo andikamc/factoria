@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/ignition",
+  "name": "@factoria-js/ignition",
   "version": "1.0.0",
   "description": "Factoria Ignition error page: spatie/ignition's UI for development errors",
   "license": "MIT",
@@ -32,13 +32,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/testing": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/testing": "workspace:*"
   },
   "repository": {
     "type": "git",

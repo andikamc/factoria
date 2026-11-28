@@ -1,5 +1,5 @@
-import { createRespClient } from '@factoria/cache'
-import type { RespClient, RespValue } from '@factoria/cache'
+import { createRespClient } from '@factoria-js/cache'
+import type { RespClient, RespValue } from '@factoria-js/cache'
 import type { BroadcastDriver, BroadcastMessage } from './broadcast.ts'
 
 export interface RedisBroadcastOptions {

@@ -1,5 +1,5 @@
 # Automated release on main: a `chore(release):` commit publishes every package whose version is not on the
-# Factoria registry yet, after the full CI (ADR 0015, ADR 0017). Runner setup matches ci.yml.
+# npm registry (npmjs, mirrored to GitHub Packages) yet, after the full CI (ADR 0015, ADR 0017). Runner setup matches ci.yml.
 name: Release
 
 on:
@@ -24,13 +24,16 @@ concurrency:
 
 permissions:
   contents: write
+  # GitHub Packages (the mirror) takes the built-in GITHUB_TOKEN; npmjs takes the NPM_TOKEN secret.
   packages: write
 
 env:
   FORCE_COLOR: '0'
   NO_COLOR: '1'
-  REGISTRY_HOST: registry.factoria.id
-  REGISTRY_PATH: /
+  # Primary registry (ADR 0015): where apps install from.
+  REGISTRY: https://registry.npmjs.org/
+  # Mirror: every package is also published to GitHub Packages under the same name.
+  MIRROR_REGISTRY: https://npm.pkg.github.com/
 
 jobs:
   plan:
@@ -54,9 +57,6 @@ jobs:
           cache: pnpm
       - name: Plan unpublished packages
         id: plan
-        env:
-          REGISTRY: https://${{ env.REGISTRY_HOST }}${{ env.REGISTRY_PATH }}
-          REGISTRY_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           args=()
           if [ "${{ github.event_name }}" = "push" ]; then args+=(--require-release-commit); fi
@@ -213,9 +213,16 @@ jobs:
         env:
           PNPM_CONFIG_IGNORE_WORKSPACE_CYCLES: 'true'
         run: pnpm build
-      - name: Publish, verify, and push package tags
+      - name: Publish to npmjs, verify, and push package tags
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
-          REGISTRY: https://${{ env.REGISTRY_HOST }}${{ env.REGISTRY_PATH }}
         run: node scripts/release-publish.ts
+      - name: Mirror to GitHub Packages
+        env:
+          REGISTRY: ${{ env.MIRROR_REGISTRY }}
+          # GH_PACKAGES_TOKEN (a classic token with write:packages) while the repository is outside the factoria-js
+          # organization; the built-in GITHUB_TOKEN once it is inside (ADR 0015).
+          REGISTRY_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          DRY_RUN: ${{ needs.plan.outputs.dry_run }}
+        run: node scripts/release-publish.ts --skip-tags

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import type { HttpContext } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
 import { ssePoll } from '../src/index.ts'
 
 /** A context with only the fields `sse()` and `ssePoll()` read: a request signal and headers. */

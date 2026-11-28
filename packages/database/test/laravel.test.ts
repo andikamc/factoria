@@ -8,7 +8,7 @@ import { createDatabaseManager, createMigrator, defineDatabaseConfig, importLara
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'laravel')
 
 it('acceptance: one Laravel migration set imports and runs', async () => {
-  // Inside the package, so the generated files resolve @factoria/database like an app's migrations do.
+  // Inside the package, so the generated files resolve @factoria-js/database like an app's migrations do.
   const dir = mkdtempSync(join(import.meta.dirname, '.laravel-'))
   const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: join(dir, 'app.db') }) } }))
   try {

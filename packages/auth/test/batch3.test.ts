@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { createApp } from '@factoria/core'
-import { database, defineDatabaseConfig, sqlite } from '@factoria/database'
-import { http } from '@factoria/http'
-import { session } from '@factoria/session'
-import { createTestApp } from '@factoria/testing'
+import { createApp } from '@factoria-js/core'
+import { database, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import { http } from '@factoria-js/http'
+import { session } from '@factoria-js/session'
+import { createTestApp } from '@factoria-js/testing'
 import {
   anyOf,
   auth,

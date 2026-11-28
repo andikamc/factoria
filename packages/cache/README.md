@@ -1,4 +1,4 @@
-# @factoria/cache
+# @factoria-js/cache
 
 Cache stores, cross-process locks and a concurrency funnel. No runtime dependencies.
 
@@ -13,8 +13,8 @@ TTLs are in milliseconds. A missing TTL means "never expires".
 ## Set up
 
 ```ts
-import { cache, databaseStore, defineCacheConfig, failoverStore, memoryStore } from '@factoria/cache'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
+import { cache, databaseStore, defineCacheConfig, failoverStore, memoryStore } from '@factoria-js/cache'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 
 const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
 
@@ -35,7 +35,7 @@ The plugin binds `'cache'` (a `CacheManager`). Stores open on first use and clos
 ## Read, write, remember
 
 ```ts
-import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria/cache'
+import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria-js/cache'
 
 const cache = createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } }))
 
@@ -83,7 +83,7 @@ Internal keys (locks, funnel slots, remember locks) live under the reserved pref
 an application key such as `lock:report` never blocks a lock or a `remember`.
 
 ```ts
-import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria/cache'
+import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria-js/cache'
 
 const cache = createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } }))
 
@@ -114,7 +114,7 @@ slowest build.
 for the handle that acquired the lock, so a slow job whose lock expired cannot free a newer owner's lock.
 
 ```ts
-import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria/cache'
+import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria-js/cache'
 
 const cache = createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } }))
 
@@ -142,7 +142,7 @@ violation and `acquire()` returns `false`. A lock whose TTL passed is taken over
 A funnel limits how many callers run at once, across every process on the same store.
 
 ```ts
-import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria/cache'
+import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria-js/cache'
 
 const cache = createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } }))
 const funnel = cache.funnel('thumbnails', { limit: 3, ttlMs: 60_000 })

@@ -17,14 +17,14 @@ export function setReplStreams(next: ReplStreams | undefined): ReplStreams | und
   return previous
 }
 
-/** `db` is bound by `@factoria/database`, which this package does not depend on: look it up by name. */
+/** `db` is bound by `@factoria-js/database`, which this package does not depend on: look it up by name. */
 interface LooseContainer {
   has(token: string): boolean
   make(token: string): unknown
 }
 
 export const replCommand = defineCommand('repl', {
-  description: 'Open a REPL with the booted app: app, container and db (when @factoria/database is installed)',
+  description: 'Open a REPL with the booted app: app, container and db (when @factoria-js/database is installed)',
   async run({ app, output }) {
     const booted = await app()
     const container = booted.container as unknown as LooseContainer

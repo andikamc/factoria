@@ -6,7 +6,7 @@
 import { strict as assert } from 'node:assert'
 import { describe, it } from 'node:test'
 import fc from 'fast-check'
-import { isFactoriaError } from '@factoria/core'
+import { isFactoriaError } from '@factoria-js/core'
 import { compilePattern, matchPattern, splitPath } from '../src/pattern.ts'
 
 /** Literal segments: anything but `/` and the characters patterns forbid. */

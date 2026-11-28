@@ -15,19 +15,19 @@
     "start": "fct start"
   },
   "dependencies": {
-    "@factoria/core": "^1.0.0",
-    "@factoria/database": "^1.0.0",
-    "@factoria/health": "^1.0.0",
-    "@factoria/http": "^1.0.0",
-    "@factoria/orm": "^1.0.0",
-    "@factoria/security": "^1.0.0",
-    "@factoria/template": "^1.0.0",
-    "@factoria/validator": "^1.0.0",
-    "@factoria/view": "^1.0.0"
+    "@factoria-js/core": "^1.0.0",
+    "@factoria-js/database": "^1.0.0",
+    "@factoria-js/health": "^1.0.0",
+    "@factoria-js/http": "^1.0.0",
+    "@factoria-js/orm": "^1.0.0",
+    "@factoria-js/security": "^1.0.0",
+    "@factoria-js/template": "^1.0.0",
+    "@factoria-js/validator": "^1.0.0",
+    "@factoria-js/view": "^1.0.0"
   },
   "devDependencies": {
-    "@factoria/console": "^1.0.0",
-    "@factoria/testing": "^1.0.0",
+    "@factoria-js/console": "^1.0.0",
+    "@factoria-js/testing": "^1.0.0",
     "@types/node": "^26.6.5",
     "typescript": "^7.0.2"
   }

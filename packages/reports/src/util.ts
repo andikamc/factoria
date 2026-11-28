@@ -1,8 +1,8 @@
 /** Shared helpers: identifiers from declarations only, value validation, model column mapping. */
-import { FactoriaError, isFactoriaError } from '@factoria/core'
-import type { StandardSchemaV1, ValidationIssue } from '@factoria/core'
-import type { ColumnType, DbValue, Dialect, QueryBuilder, Row } from '@factoria/database'
-import type { ModelCtor, ModelDefinition } from '@factoria/orm'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
+import type { StandardSchemaV1, ValidationIssue } from '@factoria-js/core'
+import type { ColumnType, DbValue, Dialect, QueryBuilder, Row } from '@factoria-js/database'
+import type { ModelCtor, ModelDefinition } from '@factoria-js/orm'
 
 /** `createdAt` → `created_at` (the ORM's rule for attribute → column). */
 export function snakeCase(name: string): string {

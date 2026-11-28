@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/testing",
+  "name": "@factoria-js/testing",
   "version": "1.0.0",
   "description": "Factoria testing: createTestApp, in-process HTTP test client, fake time, events fake, hook recording",
   "license": "MIT",
@@ -39,16 +39,16 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/validator": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/validator": "workspace:*"
   },
   "peerDependenciesMeta": {
-    "@factoria/http": {
+    "@factoria-js/http": {
       "optional": true
     }
   },

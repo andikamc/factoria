@@ -1,4 +1,4 @@
-import { ERROR_CODES, FactoriaError } from '@factoria/core'
+import { ERROR_CODES, FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import type { Command } from '../contracts.ts'
 import { buildDocsIndex } from '../docs/index.ts'
@@ -10,7 +10,7 @@ import type { DocEntry, DocKind } from '../docs/index.ts'
  * terminal or an agent. It reads the installed packages, so it never describes a different version.
  *
  *   fct docs "upsert on conflict"              ranked sections, exports and errors
- *   fct docs --read @factoria/orm#4-race-safe…  one section or export, whole
+ *   fct docs --read @factoria-js/orm#4-race-safe…  one section or export, whole
  *   fct docs --api createConnectionRegistry    one export's signature and doc comment
  */
 const KINDS: readonly DocKind[] = ['guide', 'api', 'error', 'command']
@@ -43,14 +43,14 @@ export const docsCommand = defineCommand('docs', {
   flags: {
     read: { type: 'string', description: 'Print one entry in full, by the id a search shows' },
     api: { type: 'string', description: 'Print the signature and doc comment of an exported symbol' },
-    package: { type: 'string', description: 'Only this package (e.g. orm or @factoria/orm)' },
+    package: { type: 'string', description: 'Only this package (e.g. orm or @factoria-js/orm)' },
     kind: { type: 'string', description: 'Only guide, api, error or command' },
     limit: { type: 'number', description: 'Most results (default 8)' },
   },
   run({ args, flags, output, cwd }) {
     const index = buildDocsIndex({ root: cwd, errors: ERROR_CODES, commands: commandSource().filter((command) => command.definition.hidden !== true).map((command) => ({ name: command.name, description: command.definition.description, ...(command.definition.flags === undefined ? {} : { flags: command.definition.flags }) })) })
     if (index.packages.length === 0) {
-      throw new FactoriaError('FCT_E062', 'No @factoria/* package is installed here: run it inside a Factoria project after installing dependencies.')
+      throw new FactoriaError('FCT_E062', 'No @factoria-js/* package is installed here: run it inside a Factoria project after installing dependencies.')
     }
 
     if (typeof flags.read === 'string') {

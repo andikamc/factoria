@@ -1,6 +1,6 @@
-import { FactoriaError } from '@factoria/core'
-import type { HttpContext, Logger } from '@factoria/core'
-import type { CacheStore } from '@factoria/cache'
+import { FactoriaError } from '@factoria-js/core'
+import type { HttpContext, Logger } from '@factoria-js/core'
+import type { CacheStore } from '@factoria-js/cache'
 import { fromStoredPage, isStoredPage, readBody, toStoredPage, waitFor } from './entry.ts'
 import type { StoredPage } from './entry.ts'
 import { ALL_GENERATION, bumpGeneration, entryKey, pathGeneration, readGeneration, tagGeneration } from './keys.ts'
@@ -22,7 +22,7 @@ interface Settings {
   readonly vary: readonly string[]
 }
 
-/** What the `auth` plugin puts on `ctx.auth`, as far as this package reads it (no dependency on `@factoria/auth`). */
+/** What the `auth` plugin puts on `ctx.auth`, as far as this package reads it (no dependency on `@factoria-js/auth`). */
 interface AuthLike {
   readonly user?: { readonly id?: unknown }
   readonly guard?: unknown
@@ -111,7 +111,7 @@ async function lookup(store: CacheStore, key: string): Promise<StoredPage | unde
 }
 
 function invalid(message: string): never {
-  throw new FactoriaError('FCT_E024', `[@factoria/page-cache] Invalid options: ${message}`)
+  throw new FactoriaError('FCT_E024', `[@factoria-js/page-cache] Invalid options: ${message}`)
 }
 
 function assertPositive(value: number | undefined, name: string): void {

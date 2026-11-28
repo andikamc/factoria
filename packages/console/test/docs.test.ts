@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, 
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, before as beforeAll, describe, it } from 'node:test'
-import { ERROR_CODES } from '@factoria/core'
+import { ERROR_CODES } from '@factoria-js/core'
 import { CLAUDE_SETTINGS, GUARD_SCRIPT, MCP_JSON, mergeSettings } from '../src/agents/kit.ts'
 import { buildDocsIndex, exportedSymbols, readmeSections } from '../src/docs/index.ts'
 import { docsTools } from '../src/docs/tools.ts'
@@ -13,18 +13,18 @@ import { createKernel } from '../src/kernel.ts'
 const packages = resolve(import.meta.dirname, '..', '..')
 let project: string
 
-/** A project whose node_modules/@factoria links to the workspace packages, like an installed app. */
+/** A project whose node_modules/@factoria-js links to the workspace packages, like an installed app. */
 beforeAll(() => {
   project = mkdtempSync(join(tmpdir(), 'fct-docs-'))
   writeFileSync(join(project, 'package.json'), '{"name":"docs-test","private":true,"type":"module"}\n')
-  mkdirSync(join(project, 'node_modules', '@factoria'), { recursive: true })
-  for (const name of ['console', 'core', 'database', 'orm', 'http', 'storage']) symlinkSync(join(packages, name), join(project, 'node_modules', '@factoria', name), 'dir')
+  mkdirSync(join(project, 'node_modules', '@factoria-js'), { recursive: true })
+  for (const name of ['console', 'core', 'database', 'orm', 'http', 'storage']) symlinkSync(join(packages, name), join(project, 'node_modules', '@factoria-js', name), 'dir')
 })
 after(() => rmSync(project, { recursive: true, force: true }))
 
 describe('docs index', () => {
   it('splits a README by heading, ignoring headings inside code blocks', () => {
-    const sections = readmeSections('# @factoria/x\n\nIntro.\n\n## Install\n\nRun it.\n\n```ts\n## not a heading\n```\n\n### Deeper\n\nMore.\n')
+    const sections = readmeSections('# @factoria-js/x\n\nIntro.\n\n## Install\n\nRun it.\n\n```ts\n## not a heading\n```\n\n### Deeper\n\nMore.\n')
     assert.deepEqual(
       sections.map((section) => section.title),
       ['Overview', 'Install', 'Install › Deeper'],
@@ -46,19 +46,19 @@ describe('docs index', () => {
 
   it('indexes the installed packages and finds guides, exports and error codes by meaning', () => {
     const index = buildDocsIndex({ root: project, errors: ERROR_CODES })
-    assert.deepEqual(index.packages.map((pkg) => pkg.name), ['@factoria/console', '@factoria/core', '@factoria/database', '@factoria/http', '@factoria/orm', '@factoria/storage'])
+    assert.deepEqual(index.packages.map((pkg) => pkg.name), ['@factoria-js/console', '@factoria-js/core', '@factoria-js/database', '@factoria-js/http', '@factoria-js/orm', '@factoria-js/storage'])
     const ids = (query: string, options?: Parameters<typeof index.search>[1]) => index.search(query, options).map((hit) => hit.entry.id)
-    assert.ok(ids('race safe upsert').some((id) => id.startsWith('@factoria/orm#')), 'the ORM guide section on upsert')
-    assert.equal(ids('parseMultipart', { kind: 'api' })[0], '@factoria/http:parseMultipart')
+    assert.ok(ids('race safe upsert').some((id) => id.startsWith('@factoria-js/orm#')), 'the ORM guide section on upsert')
+    assert.equal(ids('parseMultipart', { kind: 'api' })[0], '@factoria-js/http:parseMultipart')
     assert.equal(ids('FCT_E104')[0], 'FCT_E104')
     assert.equal(ids('deploy with docker', { kind: 'guide' })[0], 'how-to/deploy-docker#overview', 'the shipped how-to guides')
     assert.ok(ids('content disposition download name', { package: 'storage' }).length > 0)
     const [registry] = index.lookup('createConnectionRegistry')
-    assert.equal(registry?.package, '@factoria/database')
+    assert.equal(registry?.package, '@factoria-js/database')
     assert.match(registry!.text, /export function createConnectionRegistry\(options: ConnectionRegistryOptions = \{\}\): ConnectionRegistry/)
-    assert.equal(registry!.source, 'node_modules/@factoria/database/src/index.ts')
+    assert.equal(registry!.source, 'node_modules/@factoria-js/database/src/index.ts')
     // A method is found through the interface that declares it.
-    assert.ok(index.lookup('putFile').some((entry) => entry.id === '@factoria/storage:Disk'), 'putFile is a method of Disk')
+    assert.ok(index.lookup('putFile').some((entry) => entry.id === '@factoria-js/storage:Disk'), 'putFile is a method of Disk')
   })
 
   it('fct docs prints ranked results, one entry, and an export, with --json for agents', async () => {
@@ -86,11 +86,11 @@ describe('MCP docs tools', () => {
     const map = toolMap()
     assert.deepEqual([...map.keys()], ['docs_search', 'docs_read', 'api_lookup', 'explain_error'])
     const search = map.get('docs_search')!.run({ query: 'stream rows from a large query', package: 'database' }) as { results: { id: string; package: string }[] }
-    assert.ok(search.results.length > 0 && search.results.every((result) => result.package === '@factoria/database'))
+    assert.ok(search.results.length > 0 && search.results.every((result) => result.package === '@factoria-js/database'))
     const entry = map.get('docs_read')!.run({ id: search.results[0]!.id }) as { text: string }
     assert.ok(entry.text.length > 0)
     const api = map.get('api_lookup')!.run({ symbol: 'createConnectionRegistry' }) as { results: { package: string }[] }
-    assert.equal(api.results[0]!.package, '@factoria/database')
+    assert.equal(api.results[0]!.package, '@factoria-js/database')
     assert.throws(() => map.get('api_lookup')!.run({ symbol: 'createConnectionRegistr' }), /Closest: createConnectionRegistry/)
     assert.equal((map.get('explain_error')!.run({ code: 'fct_e104' }) as { code: string }).code, 'FCT_E104')
   })
@@ -102,7 +102,7 @@ describe('MCP docs tools', () => {
     assert.ok(['docs_search', 'docs_read', 'api_lookup', 'explain_error'].every((name) => listed.result.tools.some((tool) => tool.name === name)))
     const called = (await handle({ jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'docs_search', arguments: { query: 'parseMultipart' } } })) as { result: { isError: boolean; structuredContent: { results: { id: string }[] } } }
     assert.equal(called.result.isError, false)
-    assert.equal(called.result.structuredContent.results[0]!.id, '@factoria/http:parseMultipart')
+    assert.equal(called.result.structuredContent.results[0]!.id, '@factoria-js/http:parseMultipart')
   })
 })
 
@@ -127,18 +127,18 @@ describe('agent docs guard (Claude Code PreToolUse hook)', () => {
 
   it('denies every way of reading the installed framework', () => {
     for (const event of [
-      read('/app/node_modules/@factoria/http/src/multipart.ts'),
-      read('/app/node_modules/@factoria/http/dist/index.d.ts'),
-      read('/app/node_modules/.pnpm/@factoria+orm@1.4.0/node_modules/@factoria/orm/dist/index.js'),
-      read('C:\\app\\node_modules\\@factoria\\core\\dist\\index.js'),
-      { tool_name: 'Grep', tool_input: { pattern: 'upsert', path: '/app/node_modules/@factoria' } },
-      { tool_name: 'Glob', tool_input: { pattern: 'node_modules/@factoria/**/*.d.ts' } },
-      bash('cat node_modules/@factoria/orm/src/model.ts'),
-      bash('rg -n upsert node_modules/@factoria/'),
-      bash('find node_modules/@factoria -name "*.ts" | xargs grep -l Registry'),
-      bash('head -50 "node_modules/@factoria/http/README.md"'),
-      bash('ls node_modules/@factoria'),
-      bash(`node -e "console.log(require('fs').readFileSync('node_modules/@factoria/orm/src/model.ts','utf8'))"`),
+      read('/app/node_modules/@factoria-js/http/src/multipart.ts'),
+      read('/app/node_modules/@factoria-js/http/dist/index.d.ts'),
+      read('/app/node_modules/.pnpm/@factoria-js+orm@1.4.0/node_modules/@factoria-js/orm/dist/index.js'),
+      read('C:\\app\\node_modules\\@factoria-js\\core\\dist\\index.js'),
+      { tool_name: 'Grep', tool_input: { pattern: 'upsert', path: '/app/node_modules/@factoria-js' } },
+      { tool_name: 'Glob', tool_input: { pattern: 'node_modules/@factoria-js/**/*.d.ts' } },
+      bash('cat node_modules/@factoria-js/orm/src/model.ts'),
+      bash('rg -n upsert node_modules/@factoria-js/'),
+      bash('find node_modules/@factoria-js -name "*.ts" | xargs grep -l Registry'),
+      bash('head -50 "node_modules/@factoria-js/http/README.md"'),
+      bash('ls node_modules/@factoria-js'),
+      bash(`node -e "console.log(require('fs').readFileSync('node_modules/@factoria-js/orm/src/model.ts','utf8'))"`),
     ]) {
       assert.equal(decide(event), 'deny', JSON.stringify(event))
     }
@@ -148,13 +148,14 @@ describe('agent docs guard (Claude Code PreToolUse hook)', () => {
     for (const event of [
       read('/app/app/services/excel/ingest.ts'),
       read('/app/node_modules/fastify/README.md'),
-      read('/app/node_modules/@factoriax/foo/index.js'),
-      read('/app/my_node_modules/@factoria/x.ts'),
+      read('/app/node_modules/@factoria-jsx/foo/index.js'),
+      read('/app/node_modules/@factoria/foo/index.js'),
+      read('/app/my_node_modules/@factoria-js/x.ts'),
       bash('npx fct docs "upsert" --package orm'),
-      bash('pnpm add @factoria/spreadsheet'),
-      bash('rm -rf node_modules/@factoria/cache && pnpm install'),
+      bash('pnpm add @factoria-js/spreadsheet'),
+      bash('rm -rf node_modules/@factoria-js/cache && pnpm install'),
       bash('node --test tests/excel.test.ts'),
-      { tool_name: 'Grep', tool_input: { pattern: '@factoria/orm', path: '/app/app' } },
+      { tool_name: 'Grep', tool_input: { pattern: '@factoria-js/orm', path: '/app/app' } },
       'not json',
     ]) {
       assert.equal(decide(event), 'allow', JSON.stringify(event))
@@ -162,22 +163,22 @@ describe('agent docs guard (Claude Code PreToolUse hook)', () => {
   })
 
   it('speaks each agent\'s documented hook format: Codex, Cursor and Gemini CLI', () => {
-    const framework = '/app/node_modules/@factoria/orm/src/model.ts'
+    const framework = '/app/node_modules/@factoria-js/orm/src/model.ts'
     // Codex: Claude Code's shape; Bash commands and MCP tools.
-    assert.equal((answer(script, 'codex', { tool_name: 'Bash', tool_input: { command: 'cat node_modules/@factoria/orm/src/model.ts' } }) as { hookSpecificOutput: { permissionDecision: string } }).hookSpecificOutput.permissionDecision, 'deny')
+    assert.equal((answer(script, 'codex', { tool_name: 'Bash', tool_input: { command: 'cat node_modules/@factoria-js/orm/src/model.ts' } }) as { hookSpecificOutput: { permissionDecision: string } }).hookSpecificOutput.permissionDecision, 'deny')
     assert.equal((answer(script, 'codex', { tool_name: 'mcp__fs__read_file', tool_input: { path: framework } }) as { hookSpecificOutput: { permissionDecision: string } }).hookSpecificOutput.permissionDecision, 'deny')
     assert.deepEqual(answer(script, 'codex', { tool_name: 'Bash', tool_input: { command: 'pnpm test' } }), {})
     // Cursor: beforeReadFile / beforeShellExecution, and an explicit allow.
     assert.equal(answer(script, 'cursor', { file_path: framework, content: '' }).permission, 'deny')
-    assert.match(String(answer(script, 'cursor', { command: 'rg upsert node_modules/@factoria/', cwd: '/app' }).agent_message), /npx fct docs/)
+    assert.match(String(answer(script, 'cursor', { command: 'rg upsert node_modules/@factoria-js/', cwd: '/app' }).agent_message), /npx fct docs/)
     assert.deepEqual(answer(script, 'cursor', { file_path: '/app/app/routes.ts', content: '' }), { permission: 'allow' })
     // Gemini CLI: its own tool names and argument keys.
     for (const event of [
       { tool_name: 'read_file', tool_input: { file_path: framework } },
-      { tool_name: 'read_many_files', tool_input: { include: ['node_modules/@factoria/**/*.ts'] } },
-      { tool_name: 'list_directory', tool_input: { dir_path: '/app/node_modules/@factoria' } },
-      { tool_name: 'grep_search', tool_input: { pattern: 'x', dir_path: 'node_modules/@factoria/orm' } },
-      { tool_name: 'run_shell_command', tool_input: { command: 'head node_modules/@factoria/http/README.md' } },
+      { tool_name: 'read_many_files', tool_input: { include: ['node_modules/@factoria-js/**/*.ts'] } },
+      { tool_name: 'list_directory', tool_input: { dir_path: '/app/node_modules/@factoria-js' } },
+      { tool_name: 'grep_search', tool_input: { pattern: 'x', dir_path: 'node_modules/@factoria-js/orm' } },
+      { tool_name: 'run_shell_command', tool_input: { command: 'head node_modules/@factoria-js/http/README.md' } },
     ]) {
       assert.equal(answer(script, 'gemini', event).decision, 'deny', JSON.stringify(event))
     }
@@ -185,11 +186,11 @@ describe('agent docs guard (Claude Code PreToolUse hook)', () => {
   })
 
   it('names the docs command in the denial, logs the miss, and steps aside with FACTORIA_ALLOW_SOURCE=1', () => {
-    const result = spawnSync(process.execPath, [script, '--agent', 'claude'], { input: JSON.stringify(read('/app/node_modules/@factoria/orm/src/model.ts')), env: { ...process.env, CLAUDE_PROJECT_DIR: project, FACTORIA_ALLOW_SOURCE: '' }, encoding: 'utf8' })
+    const result = spawnSync(process.execPath, [script, '--agent', 'claude'], { input: JSON.stringify(read('/app/node_modules/@factoria-js/orm/src/model.ts')), env: { ...process.env, CLAUDE_PROJECT_DIR: project, FACTORIA_ALLOW_SOURCE: '' }, encoding: 'utf8' })
     const reason = (JSON.parse(result.stdout) as { hookSpecificOutput: { permissionDecisionReason: string } }).hookSpecificOutput.permissionDecisionReason
     assert.match(reason, /npx fct docs "<what you want to know>" --package orm/)
-    assert.match(readFileSync(join(project, 'storage', 'logs', 'agent-docs-misses.log'), 'utf8'), /@factoria\/orm\/src\/model\.ts/)
-    assert.equal(decide(read('/app/node_modules/@factoria/orm/src/model.ts'), { FACTORIA_ALLOW_SOURCE: '1' }), 'allow')
+    assert.match(readFileSync(join(project, 'storage', 'logs', 'agent-docs-misses.log'), 'utf8'), /@factoria-js\/orm\/src\/model\.ts/)
+    assert.equal(decide(read('/app/node_modules/@factoria-js/orm/src/model.ts'), { FACTORIA_ALLOW_SOURCE: '1' }), 'allow')
   })
 })
 
@@ -239,8 +240,8 @@ describe('fct agents:install', () => {
 
   it('mergeSettings unions rule lists, replaces values the kit owns, and keeps everything else', () => {
     assert.deepEqual(
-      mergeSettings({ model: 'opus', permissions: { deny: ['Read(./.env)'] }, nested: { keep: true } }, { permissions: { deny: ['Read(./node_modules/@factoria/**)'] }, nested: { add: 1 } }),
-      { model: 'opus', permissions: { deny: ['Read(./.env)', 'Read(./node_modules/@factoria/**)'] }, nested: { keep: true, add: 1 } },
+      mergeSettings({ model: 'opus', permissions: { deny: ['Read(./.env)'] }, nested: { keep: true } }, { permissions: { deny: ['Read(./node_modules/@factoria-js/**)'] }, nested: { add: 1 } }),
+      { model: 'opus', permissions: { deny: ['Read(./.env)', 'Read(./node_modules/@factoria-js/**)'] }, nested: { keep: true, add: 1 } },
     )
     // A command's args are one value: an older ["fct","mcp"] is replaced, never united into ["fct","mcp","docs:mcp"].
     assert.deepEqual(mergeSettings({ mcpServers: { factoria: { command: 'npx', args: ['fct', 'mcp'] }, other: { command: 'x' } } }, MCP_JSON), {

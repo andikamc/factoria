@@ -4,10 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
 import fc from 'fast-check'
-import { http } from '@factoria/http'
-import { createTestApp } from '@factoria/testing'
-import { view } from '@factoria/view'
-import { vite } from '@factoria/vite'
+import { http } from '@factoria-js/http'
+import { createTestApp } from '@factoria-js/testing'
+import { view } from '@factoria-js/view'
+import { vite } from '@factoria-js/vite'
 import { defineComponent, h, ref } from 'vue'
 import { STATE_ELEMENT_ID, createVueEngine, parseState, serializeState, vue } from '../src/index.ts'
 import type { VuePageState } from '../src/index.ts'
@@ -76,7 +76,7 @@ describe('vue engine', () => {
     // The rendered markup (escaped by Vue).
     assert.match(html, /<div id="app"><main class="page"><h1>Hello Ann &lt;\/script&gt;<\/h1><ul><li>a<\/li><li>b&lt;<\/li><\/ul><p>count=2<\/p><\/main><\/div>/)
     assert.match(html, /<title>A &lt;title&gt;<\/title>/)
-    // The client entry from @factoria/vite.
+    // The client entry from @factoria-js/vite.
     assert.match(html, /<script type="module" src="\/build\/assets\/app-abc123\.js"><\/script>/)
     assert.match(html, /<link rel="stylesheet" href="\/build\/assets\/app-def456\.css">/)
     // The state round-trips exactly and the page has exactly one closing script per script.
@@ -106,8 +106,8 @@ describe('vue engine', () => {
     assert.doesNotMatch(html, /<script type="module"/)
   })
 
-  it('"entry" without @factoria/vite fails clearly, and a bad root id is rejected', async () => {
-    await assert.rejects(createVueEngine({ components: { Plain }, entry: 'resources/app.ts' }).render('Plain', { msg: 'x' }), /@factoria\/vite/)
+  it('"entry" without @factoria-js/vite fails clearly, and a bad root id is rejected', async () => {
+    await assert.rejects(createVueEngine({ components: { Plain }, entry: 'resources/app.ts' }).render('Plain', { msg: 'x' }), /@factoria-js\/vite/)
     assert.throws(() => createVueEngine({ components: {}, id: '"><script>' }), { code: 'FCT_E109' })
   })
 

@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/form-trap",
+  "name": "@factoria-js/form-trap",
   "version": "1.0.0",
   "description": "Factoria form trap: honeypot field and minimum fill time against form spam bots (inspired by spatie/laravel-honeypot)",
   "license": "MIT",
@@ -39,15 +39,15 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/http": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/template": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/view": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/template": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/view": "workspace:*"
   },
   "repository": {
     "type": "git",

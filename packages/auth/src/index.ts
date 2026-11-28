@@ -1,4 +1,4 @@
-/** Public API of `@factoria/auth`. */
+/** Public API of `@factoria-js/auth`. */
 export type * from './contracts.ts'
 export { authOf } from './errors.ts'
 export { authenticate, requireAbility, requireAnyAbility } from './middleware.ts'

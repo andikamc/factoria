@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ColumnDefinition, ColumnType, DbValue, Dialect } from '../contracts.ts'
 
 /** `[A-Za-z_][A-Za-z0-9_$]*`: a plain SQL name. Anything else is never a column or table (FCT_E075). */

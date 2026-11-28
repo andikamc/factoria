@@ -21,7 +21,7 @@ Each section lives in its own file, so read only the sections you need.
 - Dependency injection through `inject()`; singletons by default; per-request data lives in `AsyncLocalStorage`, not in request-scoped services ([§6](06-core.md), [ADR 0003](../adr/0003-no-request-scope.md)).
 - Every subsystem (HTTP server, database, view, cache, queue, mail, storage, search) sits behind a driver contract, verified by a conformance suite ([§2](02-principles.md)).
 - Official features are plugins built on the same public plugin API as third-party plugins ([§13](13-plugin-system.md)).
-- Plain package names (`@factoria/orm`, `@factoria/template`); the CLI command is `fct` ([§3](03-component-names.md), [ADR 0004](../adr/0004-plain-names-and-fct-cli.md)).
+- Plain package names (`@factoria-js/orm`, `@factoria-js/template`); the CLI command is `fct` ([§3](03-component-names.md), [ADR 0004](../adr/0004-plain-names-and-fct-cli.md)).
 - MIT license; one lockstep version for every package ([§15](15-releases-and-compatibility.md), [ADR 0005](../adr/0005-mit-license.md), [ADR 0017](../adr/0017-lockstep-package-versions.md)).
 
 ## Sections

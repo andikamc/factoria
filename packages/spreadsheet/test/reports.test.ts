@@ -4,14 +4,14 @@ import { stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'
-import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria/database'
-import type { DatabaseManager, Row } from '@factoria/database'
-import { useDatabase } from '@factoria/orm'
-import { createQueue } from '@factoria/queue'
-import { createExports, createImports, defineExport, defineImport } from '@factoria/reports'
-import { local } from '@factoria/storage'
-import type { LocalDisk } from '@factoria/storage'
-import { schema } from '@factoria/validator'
+import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager, Row } from '@factoria-js/database'
+import { useDatabase } from '@factoria-js/orm'
+import { createQueue } from '@factoria-js/queue'
+import { createExports, createImports, defineExport, defineImport } from '@factoria-js/reports'
+import { local } from '@factoria-js/storage'
+import type { LocalDisk } from '@factoria-js/storage'
+import { schema } from '@factoria-js/validator'
 import { createPictureLoader, createWorkbook, readWorkbook, ZipArchive } from '../src/index.ts'
 import { xlsxRows, xlsxWriter } from '../src/reports.ts'
 import { Product, resetSchema, seed } from '../../reports/test/fixtures.ts'
@@ -24,7 +24,7 @@ const photoFetch = async (url: string): Promise<Response> => {
   return new Response('nope', { status: 404 })
 }
 
-describe('@factoria/spreadsheet with @factoria/reports', () => {
+describe('@factoria-js/spreadsheet with @factoria-js/reports', () => {
   let db: DatabaseManager
   let root: string
   let disk: LocalDisk
@@ -111,7 +111,7 @@ describe('@factoria/spreadsheet with @factoria/reports', () => {
     const { runInNewContext } = await import('node:vm')
     setFlagsFromString('--expose-gc')
     const gc = runInNewContext('gc') as () => void
-    const { EventEmitter } = await import('@factoria/core')
+    const { EventEmitter } = await import('@factoria-js/core')
     const events = new EventEmitter()
     let peak = 0
     events.on('reports.export.progress', () => {

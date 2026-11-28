@@ -1,4 +1,4 @@
-# @factoria/openapi
+# @factoria-js/openapi
 
 ## 1.0.0
 

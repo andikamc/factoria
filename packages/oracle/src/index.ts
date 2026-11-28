@@ -15,9 +15,9 @@
  *   out-of-band TCP data the server only sees the break once the call ends; the busy connection is kept out of the
  *   pool (and its transaction queue) until the call settles.
  */
-import { FactoriaError } from '@factoria/core'
-import { toInteger } from '@factoria/database'
-import type { ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria/database'
+import { FactoriaError } from '@factoria-js/core'
+import { toInteger } from '@factoria-js/database'
+import type { ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type * as OracleDb from 'oracledb'
 import { DATE_PARTS, installDatePartsHook } from './date-parts.ts'
 import type { DateParts } from './date-parts.ts'

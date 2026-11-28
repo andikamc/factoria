@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { defineCommand, isFactoriaError } from '../src/index.ts'
 
-describe('defineCommand (in @factoria/core)', () => {
+describe('defineCommand (in @factoria-js/core)', () => {
   it('defines a command with typed flags and validates name and variadic args', () => {
     const cmd = defineCommand('report:daily', {
       description: 'Generate daily report',

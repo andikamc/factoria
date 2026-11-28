@@ -14,7 +14,7 @@
  * - Savepoints use unique `fct_sp_<n>` names; a finished transaction throws FCT_E076.
  */
 import type { Readable } from 'node:stream'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type * as Mysql from 'mysql2/promise'
 import type { ColumnType, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Queryable, Row } from '../contracts.ts'
 import { invalidIdentifier, parseJsonColumn } from '../dialects/base.ts'

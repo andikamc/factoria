@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { isFactoriaError } from '@factoria/core'
-import type { Command, CommandContext } from '@factoria/console'
+import { isFactoriaError } from '@factoria-js/core'
+import type { Command, CommandContext } from '@factoria-js/console'
 import { decryptEnv, encryptEnv, generateEnvKey } from './crypt.ts'
 
 export const ENV_KEY_NAME = 'FACTORIA_ENV_KEY'

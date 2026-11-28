@@ -1,5 +1,5 @@
-import { createApp, createLogger } from '@factoria/core'
-import type { Application, CreateAppOptions, HookRegistry, Logger, PluginEntry, StandardSchemaV1 } from '@factoria/core'
+import { createApp, createLogger } from '@factoria-js/core'
+import type { Application, CreateAppOptions, HookRegistry, Logger, PluginEntry, StandardSchemaV1 } from '@factoria-js/core'
 import { createHttpKernel, createRouter } from '../src/index.ts'
 import type { HttpKernel, Router, ServerConfig } from '../src/index.ts'
 
@@ -23,7 +23,7 @@ export function captureLogs(level: 'debug' | 'error' = 'debug'): CapturedLogs {
 /** `response.json()` typed loosely: tests assert on the shape themselves. */
 export const readJson = (response: Response): Promise<any> => response.json() as Promise<any>
 
-/** A hand-written foreign Standard Schema (not from @factoria/validator) built from a validate function. */
+/** A hand-written foreign Standard Schema (not from @factoria-js/validator) built from a validate function. */
 export function foreignSchema<Output = unknown>(
   validate: (value: unknown) => StandardSchemaV1.Result<Output> | Promise<StandardSchemaV1.Result<Output>>,
 ): StandardSchemaV1<unknown, Output> {

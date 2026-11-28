@@ -1,11 +1,11 @@
 /**
- * Public contracts of `@factoria/reports`. Types only, so other packages can depend on the shapes.
+ * Public contracts of `@factoria-js/reports`. Types only, so other packages can depend on the shapes.
  * Error codes: FCT_E126 export already running (409), FCT_E127 import failed (422),
  * FCT_E128 unknown report field (400), FCT_E129 rollback refused (409).
  */
-import type { Actor, StandardSchemaV1 } from '@factoria/core'
-import type { Database, DbValue, QueryBuilder, Row } from '@factoria/database'
-import type { ModelCtor, ModelQuery } from '@factoria/orm'
+import type { Actor, StandardSchemaV1 } from '@factoria-js/core'
+import type { Database, DbValue, QueryBuilder, Row } from '@factoria-js/database'
+import type { ModelCtor, ModelQuery } from '@factoria-js/orm'
 
 /** Where report queries run: the default database, another connection, or a transaction. */
 export type ReportClient = Pick<Database, 'from' | 'dialect' | 'query' | 'stream'>

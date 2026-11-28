@@ -4,7 +4,7 @@
  * not a million. Fonts, fills, borders and custom number formats are interned the same way.
  */
 
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 /** Font styling options for a cell. */
 export interface FontSpec {

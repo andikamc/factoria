@@ -1,4 +1,4 @@
-import type { Application } from '@factoria/core'
+import type { Application } from '@factoria-js/core'
 
 /** Options of `runWorker(app, options)`. */
 export interface RunWorkerOptions {

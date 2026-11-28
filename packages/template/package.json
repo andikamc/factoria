@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/template",
+  "name": "@factoria-js/template",
   "version": "1.0.0",
   "description": "Factoria template engine: .tpl.html compiled to ES modules, no eval",
   "license": "MIT",
@@ -39,21 +39,21 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/view": "workspace:^",
-    "@factoria/security": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/view": "workspace:^",
+    "@factoria-js/security": "workspace:^"
   },
   "peerDependenciesMeta": {
-    "@factoria/security": {
+    "@factoria-js/security": {
       "optional": true
     }
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/http": "workspace:*",
-    "@factoria/security": "workspace:*",
-    "@factoria/testing": "workspace:*",
-    "@factoria/view": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*",
+    "@factoria-js/security": "workspace:*",
+    "@factoria-js/testing": "workspace:*",
+    "@factoria-js/view": "workspace:*",
     "fast-check": "4.11.0"
   },
   "repository": {

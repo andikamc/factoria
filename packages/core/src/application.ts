@@ -198,7 +198,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
       id: 'core.plugin_types',
       title: 'Plugins ship type declarations',
       // Detecting missing declarations needs the installed packages on disk; `fct check` in the console package does that.
-      run: (): CheckResult => ({ status: 'pass', message: 'Type declarations are verified by `fct check` in @factoria/console.' }),
+      run: (): CheckResult => ({ status: 'pass', message: 'Type declarations are verified by `fct check` in @factoria-js/console.' }),
     },
   ]
 

@@ -1,4 +1,4 @@
-import type { StandardSchemaV1 } from '@factoria/core'
+import type { StandardSchemaV1 } from '@factoria-js/core'
 import type { ToJsonSchemaOptions } from './contracts.ts'
 import type { SchemaConfig } from './schema.ts'
 
@@ -31,7 +31,7 @@ export function isOptional(schema: StandardSchemaV1): boolean {
 }
 
 /**
- * JSON Schema (draft 2020-12, as used by OpenAPI 3.1) for a `@factoria/validator` schema, describing
+ * JSON Schema (draft 2020-12, as used by OpenAPI 3.1) for a `@factoria-js/validator` schema, describing
  * its INPUT. Custom `refine()` checks and `transform()`s cannot be expressed and are left out;
  * schemas registered in `options.definitions` emit `$ref` instead of inlining; unknown Standard Schema
  * vendors become `{}` (any value).

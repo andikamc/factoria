@@ -1,5 +1,5 @@
-import { HasherToken } from '@factoria/core'
-import type { AppContext } from '@factoria/core'
+import { HasherToken } from '@factoria-js/core'
+import type { AppContext } from '@factoria-js/core'
 
 /** The stream shapes the password readers need; `process.stdin` satisfies them. */
 export interface PasswordInput {

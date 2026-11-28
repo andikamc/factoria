@@ -1,5 +1,5 @@
 /**
- * Public API of `@factoria/template`: `.tpl.html` templates compiled to ES modules.
+ * Public API of `@factoria-js/template`: `.tpl.html` templates compiled to ES modules.
  */
 export { compileTemplate } from './codegen.ts'
 export { createTemplateEngine, TEMPLATE_EXTENSION } from './engine.ts'

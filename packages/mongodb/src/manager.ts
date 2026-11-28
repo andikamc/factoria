@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 import type { ClientSession, Collection, Db, Filter, MongoClient, ObjectId } from 'mongodb'
 import type {
   CreateInput,

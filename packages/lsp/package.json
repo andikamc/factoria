@@ -1,5 +1,5 @@
 {
-  "name": "@factoria/lsp",
+  "name": "@factoria-js/lsp",
   "version": "1.0.0",
   "description": "Factoria template language server: completion, hover, diagnostics and go-to-file for .tpl.html",
   "license": "MIT",
@@ -34,12 +34,12 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria/core": "workspace:^",
-    "@factoria/template": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/template": "workspace:^"
   },
   "devDependencies": {
-    "@factoria/core": "workspace:*",
-    "@factoria/template": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/template": "workspace:*"
   },
   "bin": {
     "factoria-lsp": "./src/bin.ts"

@@ -1,4 +1,4 @@
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 /** `BlogPost` → `blog-post`; `post` → `post`. */
 export function kebab(name: string): string {

@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises'
 import { extname, resolve, sep } from 'node:path'
-import { FactoriaError } from '@factoria/core'
+import { FactoriaError } from '@factoria-js/core'
 
 const TYPES: Readonly<Record<string, string>> = {
   '.html': 'text/html; charset=utf-8',
@@ -45,7 +45,7 @@ export interface StaticFileOptions {
  * The check is lexical: a symlink inside `root` is followed, as `readFile` does, so it can point outside.
  * Keep links out of `root` if that matters.
  *
- * The file is read whole into memory, like `@factoria/vite`'s `serveAsset`. `content-type` comes from the
+ * The file is read whole into memory, like `@factoria-js/vite`'s `serveAsset`. `content-type` comes from the
  * extension (unknown → `application/octet-stream`) unless `contentType` is given. `cacheControl` defaults to
  * `no-cache`. Any `cacheControl`, `contentType` or `headers` entry with CR, LF or NUL throws `FCT_E045`
  * instead of being sent, and `headers` cannot override `content-type` or `content-length`.

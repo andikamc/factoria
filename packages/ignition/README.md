@@ -1,6 +1,6 @@
-# @factoria/ignition
+# @factoria-js/ignition
 
-The [Ignition](https://flareapp.io/ignition) error page for Factoria. In development it replaces the built-in debug page of `@factoria/http` with spatie/ignition's UI:
+The [Ignition](https://flareapp.io/ignition) error page for Factoria. In development it replaces the built-in debug page of `@factoria-js/http` with spatie/ignition's UI:
 
 - a stack trace explorer that shows source code for each frame, with vendor frames you can collapse
 - the `FCT_E*` explanation and fix, shown as a solution card
@@ -13,16 +13,16 @@ It is for development only. When `app.debug` is false the plugin registers nothi
 ## 1. Install
 
 ```bash
-pnpm add @factoria/ignition
+pnpm add @factoria-js/ignition
 ```
 
 Installing it does not turn it on. Register the plugin next to `http()`:
 
 ```ts
 // factoria.config.ts
-import { defineConfig } from '@factoria/core'
-import { http } from '@factoria/http'
-import { ignition } from '@factoria/ignition'
+import { defineConfig } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { ignition } from '@factoria-js/ignition'
 
 export default defineConfig({
   plugins: [http(), ignition()],
@@ -32,16 +32,16 @@ export default defineConfig({
 To load it only in some environments, use a plugin entry with `env`:
 
 ```ts
-import { defineConfig } from '@factoria/core'
-import { http } from '@factoria/http'
-import { ignition } from '@factoria/ignition'
+import { defineConfig } from '@factoria-js/core'
+import { http } from '@factoria-js/http'
+import { ignition } from '@factoria-js/ignition'
 
 export default defineConfig({
   plugins: [http(), { plugin: ignition({ editor: 'cursor', theme: 'dark' }), env: ['local'] }],
 })
 ```
 
-`http()` must be registered too. Without it the app fails to start with `FCT_E020` (`[@factoria/ignition] requires plugin "@factoria/http"`).
+`http()` must be registered too. Without it the app fails to start with `FCT_E020` (`[@factoria-js/ignition] requires plugin "@factoria-js/http"`).
 
 ## 2. When the page is shown
 
@@ -62,10 +62,10 @@ The test below runs in CI:
 ```ts
 import { strict as assert } from 'node:assert'
 import { test } from 'node:test'
-import { http } from '@factoria/http'
-import type { Router } from '@factoria/http'
-import { ignition } from '@factoria/ignition'
-import { createTestApp } from '@factoria/testing'
+import { http } from '@factoria-js/http'
+import type { Router } from '@factoria-js/http'
+import { ignition } from '@factoria-js/ignition'
+import { createTestApp } from '@factoria-js/testing'
 
 const routes = (router: Router) => {
   router.get('/boom', () => {
@@ -135,7 +135,7 @@ Built-in editor keys (`DEFAULT_EDITORS`):
 To add an editor:
 
 ```ts
-import { ignition } from '@factoria/ignition'
+import { ignition } from '@factoria-js/ignition'
 
 ignition({
   editor: 'fleet',
@@ -174,7 +174,7 @@ You can switch the editor and theme from the page's settings menu, but only for 
 
 ## 7. API reference
 
-Value exports from `@factoria/ignition`:
+Value exports from `@factoria-js/ignition`:
 
 | Export | Signature | Purpose |
 |---|---|---|
@@ -190,7 +190,7 @@ Type exports: `IgnitionOptions`, `EditorOption`, `ReportEnvironment`.
 
 ### `ignition(options?)`
 
-Returns the `@factoria/ignition` plugin. It requires `@factoria/http`. At `boot`, if `app.debug` is true, it registers:
+Returns the `@factoria-js/ignition` plugin. It requires `@factoria-js/http`. At `boot`, if `app.debug` is true, it registers:
 
 - `http:error` (listener): remembers the error for the request.
 - `http:response` (filter): replaces the response with the Ignition page when the conditions in [When the page is shown](#2-when-the-page-is-shown) hold. Otherwise it returns the response unchanged.
@@ -232,7 +232,7 @@ Send it with `ignitionCsp(nonce)` and the same nonce, or the browser blocks its 
 
 ```ts
 import { randomBytes } from 'node:crypto'
-import { ignitionCsp, renderIgnitionPage } from '@factoria/ignition'
+import { ignitionCsp, renderIgnitionPage } from '@factoria-js/ignition'
 
 export function page(data: Record<string, unknown>): Response {
   const nonce = randomBytes(16).toString('base64')
@@ -251,7 +251,7 @@ Like `JSON.stringify`, but `<`, `>`, `&`, U+2028, and U+2029 are written as `\uX
 
 Case-insensitive. True for `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, and for names that contain `token`, `secret`, or `api-key`.
 
-### Exports added to `@factoria/http` for error-page plugins
+### Exports added to `@factoria-js/http` for error-page plugins
 
 | Export | Signature | Purpose |
 |---|---|---|

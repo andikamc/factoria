@@ -1,4 +1,4 @@
-# @factoria/access
+# @factoria-js/access
 
 ## 1.0.0
 

@@ -1,4 +1,4 @@
-import type { HttpContext } from '@factoria/core'
+import type { HttpContext } from '@factoria-js/core'
 import type { Policy, PolicyRule } from './contracts.ts'
 import { authOf, forbidden } from './errors.ts'
 
