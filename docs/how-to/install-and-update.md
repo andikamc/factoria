@@ -1,6 +1,6 @@
 # How to install and update Factoria in an app
 
-`@factoria-js/*` comes from npmjs (`registry.npmjs.org`), mirrored to GitHub Packages. It is public: no account or token is needed to install.
+`@factoria-js/*` comes from GitHub Packages (`npm.pkg.github.com`). GitHub Packages asks for a token even for a public package, so an install needs a GitHub token with `read:packages` in `~/.npmrc`: `fct new` writes the registry line, and the token never goes in the project `.npmrc`.
 
 ## A new app
 
@@ -54,7 +54,7 @@ That is `@factoria-js/console@1.0.0`, whose `fct` entry was never built. It has 
 
 ```yaml
 '@factoria-js/core@1.0.3':
-  resolution: {integrity: sha512-…, tarball: https://registry.npmjs.org/…}
+  resolution: {integrity: sha512-…, tarball: https://npm.pkg.github.com/…}
 ```
 
 The path in an error such as `node_modules/.pnpm/@factoria-js+console@…/node_modules/@factoria-js/console` is the copy pnpm downloaded into the app's own `node_modules`, not a link to a local checkout of the framework. To start clean: delete `node_modules` and `pnpm-lock.yaml`, then `pnpm install`.

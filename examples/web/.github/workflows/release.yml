@@ -3,7 +3,7 @@
 #   variable IMAGE              the image name with its registry host and no tag, e.g. registry.example.com/team/blog
 #   secret   REGISTRY_USER      the account that may push to that registry
 #   secret   REGISTRY_TOKEN     that account's token with write access to the package (never write it in this file)
-#   secret   FACTORIA_NPM_TOKEN  only if .npmrc points at a registry that needs a token (see ci.yml)
+#   secret   FACTORIA_NPM_TOKEN  a GitHub token with read:packages (@factoria-js/* comes from GitHub Packages)
 # Only plain docker commands run here: no action beyond the ones ci.yml already uses.
 
 name: Release
@@ -34,13 +34,18 @@ jobs:
           cache: pnpm
       - name: Install
         run: |
-          if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
+          if [ -z "$FACTORIA_NPM_TOKEN" ]; then
+            echo "FACTORIA_NPM_TOKEN is required: @factoria-js/* installs from GitHub Packages, which needs a token with read:packages." >&2
+            exit 1
           fi
+          export pnpm_config__auth="{\"https://npm.pkg.github.com/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
           pnpm install --frozen-lockfile
       - run: pnpm test
       - name: Check the Docker build
-        run: pnpm fct build --docker --check
+        run: |
+          printf '%s' "$FACTORIA_NPM_TOKEN" > "$RUNNER_TEMP/factoria-npm-token"
+          DOCKER_BUILDKIT=1 docker build --secret id=FACTORIA_NPM_TOKEN,src="$RUNNER_TEMP/factoria-npm-token" --tag factoria-build-check .
+          rm -f "$RUNNER_TEMP/factoria-npm-token"
       - name: Build and push the image
         env:
           IMAGE: ${{ vars.IMAGE }}
@@ -57,5 +62,9 @@ jobs:
             exit 1
           fi
           printf '%s' "$REGISTRY_TOKEN" | docker login "${IMAGE%%/*}" --username "$REGISTRY_USER" --password-stdin
-          docker build --tag "$IMAGE:$GITHUB_REF_NAME" .
+          # GitHub Packages needs the token during the install step of the image build; a BuildKit secret keeps it
+          # out of every layer and out of the final image.
+          printf '%s' "$FACTORIA_NPM_TOKEN" > "$RUNNER_TEMP/factoria-npm-token"
+          DOCKER_BUILDKIT=1 docker build --secret id=FACTORIA_NPM_TOKEN,src="$RUNNER_TEMP/factoria-npm-token" --tag "$IMAGE:$GITHUB_REF_NAME" .
+          rm -f "$RUNNER_TEMP/factoria-npm-token"
           docker push "$IMAGE:$GITHUB_REF_NAME"

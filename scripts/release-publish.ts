@@ -4,8 +4,8 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { channelOf, workspacePackages, type Channel } from './release-channel.ts'
 
-/** The primary registry: public installs come from npmjs (ADR 0015). GitHub Packages is a mirror, published by a second run. */
-const DEFAULT_REGISTRY = 'https://registry.npmjs.org/'
+/** The primary registry: packages live on GitHub Packages under the `factoria-js` organization (ADR 0026). */
+const DEFAULT_REGISTRY = 'https://npm.pkg.github.com/'
 const ROOT = resolve(import.meta.dirname, '..')
 
 type Package = ReturnType<typeof workspacePackages>[number]
@@ -33,7 +33,7 @@ export interface RunReleaseOptions extends RegistryOptions {
   readonly summaryFile?: string
   readonly runCommand?: CommandRunner
   readonly execGit?: GitRunner
-  /** Publish and verify only: the mirror run (GitHub Packages) after the primary run has already tagged. */
+  /** Publish and verify only, without tagging: a re-run that fills in a package the registry rejected earlier. */
   readonly skipTags?: boolean
 }
 
@@ -63,10 +63,6 @@ function writeSummary(summaryFile: string | undefined, packages: readonly Releas
   const rows = packages.map((pkg) => `| ${pkg.name} | ${pkg.version} | ${pkg.channel} | ${dryRun ? 'Dry run' : 'Published'} |`).join('\n')
   const summary = safeMessage(`## Release ${dryRun ? 'rehearsal' : 'results'}\n\n| Package | Version | Channel | Status |\n|---|---|---|---|\n${rows || '| — | — | — | No unpublished packages |'}\n\n`, token)
   appendFileSync(summaryFile, summary)
-}
-
-export function isReleaseCommitSubject(subject: string): boolean {
-  return subject.trim().startsWith('chore(release):')
 }
 
 export async function findUnpublished(packages: readonly Package[], options: RegistryOptions): Promise<ReleasePackage[]> {
@@ -237,18 +233,10 @@ function appendGithubOutput(path: string | undefined, shouldRun: boolean, count:
 async function cli(args: readonly string[]): Promise<void> {
   const registry = process.env.REGISTRY ?? DEFAULT_REGISTRY
   // An unset GitHub secret arrives as an empty string; treat it as absent so no empty token reaches the npmrc.
-  const token = [process.env.REGISTRY_TOKEN, process.env.NPM_TOKEN].find((value) => value !== undefined && value !== '')
+  const token = [process.env.REGISTRY_TOKEN, process.env.GH_PACKAGES_TOKEN].find((value) => value !== undefined && value !== '')
   if (args.includes('--plan')) {
     const outputIndex = args.indexOf('--github-output')
     const outputPath = outputIndex >= 0 ? args[outputIndex + 1] : undefined
-    if (args.includes('--require-release-commit')) {
-      const subject = defaultGit(['log', '-1', '--pretty=%s'], ROOT).trim()
-      if (!isReleaseCommitSubject(subject)) {
-        process.stdout.write(`${safeMessage(`Skipping release: latest commit subject is not chore(release): (${subject}).`, token)}\n`)
-        appendGithubOutput(outputPath, false, 0)
-        return
-      }
-    }
     const unpublished = await findUnpublished(workspacePackages(), { registry, token })
     for (const pkg of unpublished) process.stdout.write(`${pkg.name}@${pkg.version} (${pkg.channel})\n`)
     appendGithubOutput(outputPath, unpublished.length > 0, unpublished.length)
@@ -256,7 +244,7 @@ async function cli(args: readonly string[]): Promise<void> {
   }
 
   const dryRun = process.env.DRY_RUN === 'true'
-  if (token === undefined && !dryRun) throw new Error('NPM_TOKEN or REGISTRY_TOKEN is required unless DRY_RUN=true.')
+  if (token === undefined && !dryRun) throw new Error('GH_PACKAGES_TOKEN or REGISTRY_TOKEN is required unless DRY_RUN=true.')
   await runRelease({ registry, token, dryRun, summaryFile: process.env.GITHUB_STEP_SUMMARY, skipTags: args.includes('--skip-tags') })
 }
 

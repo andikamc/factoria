@@ -55,14 +55,14 @@ describe('fct new --kit=api', () => {
     )
     // pnpm 12 ignores ${VAR} and credentials in a project .npmrc: the registry is literal and no token is there.
     const npmrc = readFileSync(resolve(dir, '.npmrc'), 'utf8')
-    assert.match(npmrc, /^@factoria-js:registry=https:\/\/registry\.npmjs\.org\/$/m)
+    assert.match(npmrc, /^@factoria-js:registry=https:\/\/npm\.pkg\.github\.com\/$/m)
     assert.doesNotMatch(npmrc.replace(/^#.*$/gm, ''), /\$\{|_authToken|_auth=/, 'no variable and no credential in the project .npmrc')
     const ci = readFileSync(resolve(dir, '.github/workflows/ci.yml'), 'utf8')
-    // The registry is public. An empty token makes it answer 401, so the auth setting is only set when a
-    // token is given: in CI inside the install step, in the Dockerfile from an optional build secret.
+    // GitHub Packages always asks for a token, even for a public package, so CI and the Docker build both require one.
     assert.match(ci, /FACTORIA_NPM_TOKEN: \$\{\{ secrets\.FACTORIA_NPM_TOKEN \}\}/)
     assert.doesNotMatch(ci, /^ {2}pnpm_config__auth:/m, 'no unconditional auth in the workflow env')
-    assert.match(ci, /if \[ -n "\$FACTORIA_NPM_TOKEN" \]; then\n\s+export pnpm_config__auth=/)
+    assert.match(ci, /if \[ -z "\$FACTORIA_NPM_TOKEN" \]; then\n\s+echo "FACTORIA_NPM_TOKEN is required/)
+    assert.match(ci, /export pnpm_config__auth=/)
     assert.match(ci, /^\s+- run: pnpm typecheck$/m)
     assert.match(ci, /^\s+- run: pnpm fct check$/m)
     assert.match(ci, /^\s+- run: pnpm fct env:example --check$/m)
@@ -71,8 +71,9 @@ describe('fct new --kit=api', () => {
     // Every starter registers health(): the image checks /health/live on the app's PORT, before CMD.
     assert.match(docker, /^HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \\\n {2}CMD node -e ".*\/health\/live'.*"$/m)
     assert.ok(docker.indexOf('HEALTHCHECK') < docker.indexOf('CMD ["node"'), 'HEALTHCHECK comes before the start command')
-    assert.match(docker, /--mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN,required=false/)
-    assert.match(docker, /if \[ -n "\$\{FACTORIA_NPM_TOKEN:-\}" \]; then/)
+    assert.match(docker, /--mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN \\\n/)
+    assert.match(docker, /if \[ -z "\$\{FACTORIA_NPM_TOKEN:-\}" \]; then/)
+    assert.match(docker, /a GitHub token with read:packages/, 'the build fails with a message that says how to pass the token')
     // A fresh @factoria-js release is younger than pnpm's one-day minimumReleaseAge; without this exclusion pnpm
     // pins the oldest matching version instead (a 1.0.0 whose fct bin was broken was installed that way).
     const workspace = readFileSync(resolve(dir, 'pnpm-workspace.yaml'), 'utf8')
@@ -112,7 +113,12 @@ describe('fct new --kit=api', () => {
     assert.match(release, /--password-stdin/)
     assert.match(release, /REGISTRY_TOKEN: \$\{\{ secrets\.REGISTRY_TOKEN \}\}/)
     assert.match(release, /IMAGE: \$\{\{ vars\.IMAGE \}\}/)
-    assert.match(release, /pnpm fct build --docker --check/)
+    // The image installs @factoria-js/* from GitHub Packages, so the docker build passes the token as a BuildKit
+    // secret: it is in no layer, and it is written to a runner temp file that is removed straight after.
+    assert.match(release, /--secret id=FACTORIA_NPM_TOKEN,src="\$RUNNER_TEMP\/factoria-npm-token"/)
+    assert.match(release, /rm -f "\$RUNNER_TEMP\/factoria-npm-token"/)
+    assert.match(release, /FACTORIA_NPM_TOKEN: \$\{\{ secrets\.FACTORIA_NPM_TOKEN \}\}/)
+    assert.doesNotMatch(release, /\$\{\{ secrets\.FACTORIA_NPM_TOKEN \}\}.*--secret/, 'the token never appears inline in the build command')
     const runScripts = [...release.matchAll(/^ {8}run: \|?\n((?: {10}.*\n?)*)/gm)].map((match) => match[1]!).join('\n')
     assert.doesNotMatch(runScripts, /\$\{\{/, 'no expression inside a run script')
     assert.doesNotMatch(release, /uses: (?!actions\/checkout|pnpm\/action-setup|actions\/setup-node)/, 'no action beyond the ones ci.yml uses')

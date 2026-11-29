@@ -85,7 +85,7 @@ test('the publish token is read from the npmrc entry of that registry, with or w
   assert.equal(tokenFor('http://other.svc/', npmrc), undefined)
 })
 
-test('publish.yml republishes the one package a release tag names, with its dist-tag, to npmjs and GitHub Packages', () => {
+test('publish.yml republishes the one package a release tag names, with its dist-tag, to GitHub Packages', () => {
   const workflow = readFileSync(resolve(root, '.github/workflows/publish.yml'), 'utf8')
   // Manual only: release.yml pushes one tag per package, so a tag trigger would start a run for every package.
   assert.ok(!/^\s+push:/m.test(workflow), 'no tag trigger')
@@ -95,15 +95,18 @@ test('publish.yml republishes the one package a release tag names, with its dist
   assert.match(workflow, /\(cd "\$dir" && NPM_CONFIG_USERCONFIG="\$rc" pnpm publish \$flags\)/)
   assert.ok(!/pnpm publish -r/.test(workflow), 'never publishes every package')
   assert.match(workflow, /if \[ "\$tag" = "latest" \] && \[ "\$DRY_RUN" != "true" \]; then\n\s+NPM_CONFIG_USERCONFIG="\$rc" REGISTRY="[^"]+" node scripts\/release-channel\.ts --catch-up "\$name"/, 'a stable publish moves that package\'s stale prerelease tags')
-  assert.match(workflow, /^\s+publish registry\.npmjs\.org "\$NPM_TOKEN"$/m)
   assert.match(workflow, /^\s+publish npm\.pkg\.github\.com "\$GH_PACKAGES_TOKEN"$/m)
+  assert.ok(!/registry\.npmjs\.org/.test(workflow), 'npmjs is not a target any more (ADR 0026)')
 })
 
-test('release.yml publishes to npmjs and tags, then mirrors to GitHub Packages without tagging again', () => {
+test('release.yml publishes to GitHub Packages on a change under packages/ and tags', () => {
   const workflow = readFileSync(resolve(root, '.github/workflows/release.yml'), 'utf8')
-  assert.match(workflow, /^\s+REGISTRY: https:\/\/registry\.npmjs\.org\/$/m)
-  assert.match(workflow, /^\s+MIRROR_REGISTRY: https:\/\/npm\.pkg\.github\.com\/$/m)
-  const primary = workflow.indexOf('run: node scripts/release-publish.ts\n')
-  const mirror = workflow.indexOf('run: node scripts/release-publish.ts --skip-tags')
-  assert.ok(primary !== -1 && mirror > primary, 'npmjs first (it pushes the tags), the mirror after it')
+  assert.match(workflow, /^\s+paths:\n\s+- 'packages\/\*\*'$/m, 'a change under packages/ starts a release')
+  assert.match(workflow, /^\s+REGISTRY: https:\/\/npm\.pkg\.github\.com\/$/m)
+  assert.ok(!/MIRROR_REGISTRY/.test(workflow), 'one registry, not a primary and a mirror')
+  assert.ok(!/registry\.npmjs\.org/.test(workflow), 'npmjs is not a target any more (ADR 0026)')
+  assert.ok(!/NPM_TOKEN/.test(workflow), 'no npmjs token in the release workflow')
+  assert.match(workflow, /^\s+REGISTRY_TOKEN: \$\{\{ secrets\.GH_PACKAGES_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}$/m)
+  assert.ok(!/--require-release-commit/.test(workflow), 'a version bump publishes by itself, with no commit-subject gate')
+  assert.equal(workflow.match(/^\s+run: node scripts\/release-publish\.ts$/gm)?.length, 1, 'one publish run, not a publish and a mirror')
 })

@@ -11,7 +11,7 @@ From the monorepo root, create a local tutorial directory. Keep it inside this r
 mkdir -p playground/getting-started
 ```
 
-The workspace already defines Node.js ≥ 26.13.0, ESM, and direct execution of `.ts` files. This guide assumes the monorepo dependencies are installed and its package links are available. Outside the monorepo, install `@factoria-js/*` from npmjs (no token needed; `fct new` sets it up).
+The workspace already defines Node.js ≥ 26.13.0, ESM, and direct execution of `.ts` files. This guide assumes the monorepo dependencies are installed and its package links are available. Outside the monorepo, install `@factoria-js/*` from GitHub Packages (`fct new` sets up the registry line; the token goes in your `~/.npmrc`).
 
 ## 2. Define the application and route
 

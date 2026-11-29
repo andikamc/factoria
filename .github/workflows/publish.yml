@@ -1,10 +1,11 @@
-# Republish one @factoria-js/* package by hand (ADR 0015, ADR 0017): the fallback for release.yml, which publishes
-# every package. It publishes to npmjs (secret NPM_TOKEN, an npm automation token) and to the GitHub Packages
-# mirror (secret GH_PACKAGES_TOKEN, else the built-in GITHUB_TOKEN), on the dist-tag the version implies. Manual only: release.yml pushes one
-# tag per package, and a tag trigger here would start a publish run for each of them.
+# Republish one @factoria-js/* package by hand, to GitHub Packages (ADR 0026): the fallback for release.yml, which
+# publishes every package. It uses the secret GH_PACKAGES_TOKEN (a classic token with write:packages, for the
+# factoria-js organization) or, once the repository lives inside that organization, the built-in GITHUB_TOKEN, and
+# publishes on the dist-tag the version implies. Manual only: release.yml pushes one tag per package, and a tag
+# trigger here would start a publish run for each of them.
 #
 # Actions → Publish → Run workflow, with the release tag (e.g. @factoria-js/http@1.0.0) and dry_run=true to rehearse.
-# `pnpm publish` fails on a version that already exists, so each registry is checked first and skipped when it
+# `pnpm publish` fails on a version that already exists, so the registry is checked first and skipped when it
 # already has the version: a re-run is safe.
 name: Publish
 
@@ -47,15 +48,14 @@ jobs:
         env:
           PNPM_CONFIG_IGNORE_WORKSPACE_CYCLES: 'true'
         run: pnpm build
-      - name: Publish to npmjs and GitHub Packages
+      - name: Publish to GitHub Packages
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
           GH_PACKAGES_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: |
-          if [ -z "$NPM_TOKEN" ] && [ "$DRY_RUN" != "true" ]; then
-            echo "::error::The repository secret NPM_TOKEN is not set (an npm automation token for the factoria-js organization)."
+          if [ -z "$GH_PACKAGES_TOKEN" ] && [ "$DRY_RUN" != "true" ]; then
+            echo "::error::No package token: set the repository secret GH_PACKAGES_TOKEN (a classic token with write:packages for the factoria-js organization), or move the repository into that organization so the built-in GITHUB_TOKEN applies."
             exit 1
           fi
           # The tag names the package and its version; the version decides the dist-tag (1.0.0 → latest, 1.1.0-beta.0 → beta).
@@ -83,5 +83,4 @@ jobs:
             rm -f "$rc"
           }
           echo "package: $name, version: $version, dist-tag: $tag, dry run: $DRY_RUN"
-          publish registry.npmjs.org "$NPM_TOKEN"
           publish npm.pkg.github.com "$GH_PACKAGES_TOKEN"

@@ -103,6 +103,10 @@
       "path": "docs/adr/0025-app-requests-and-remaining-group-c.md"
     },
     {
+      "title": "0026. GitHub Packages is the only registry; a change under packages/ publishes automatically",
+      "path": "docs/adr/0026-github-packages-as-the-only-registry.md"
+    },
+    {
       "title": "Architecture decision records",
       "path": "docs/adr/README.md"
     },

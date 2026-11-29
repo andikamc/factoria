@@ -4,7 +4,7 @@ This tutorial takes you from an empty folder to a running container. It takes ab
 
 ## 1. Create the project
 
-`@factoria-js/*` comes from npmjs (`registry.npmjs.org`), which anyone can read: no account or token is needed. The project `.npmrc` that `fct new` writes already points there.
+`@factoria-js/*` comes from GitHub Packages (`npm.pkg.github.com`), which asks for a token even for a public package. The project `.npmrc` that `fct new` writes already points there; the token goes in your own `~/.npmrc` as a GitHub token with `read:packages`.
 
 ```sh
 fct new notes --api     # JSON only; without --api you get the web kit with pages

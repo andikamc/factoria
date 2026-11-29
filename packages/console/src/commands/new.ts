@@ -71,8 +71,9 @@ function factoriaRange(name: string): string {
 }
 
 /**
- * The GitHub Packages mirror of every `@factoria-js/*` release. npmjs needs no token; the mirror always does, and
- * the token goes in `~/.npmrc` (pnpm 12 never reads credentials or `${VAR}` from a project `.npmrc`), or in CI in
+ * The registry every `@factoria-js/*` release lives on (ADR 0026): GitHub Packages, under the `factoria-js`
+ * organization. npmjs is not used. GitHub Packages always needs a token, even for a public package, and the token
+ * goes in `~/.npmrc` (pnpm 12 never reads credentials or `${VAR}` from a project `.npmrc`), or in CI in
  * `pnpm_config__auth`.
  */
 const MIRROR_REGISTRY = 'https://npm.pkg.github.com/'
@@ -134,12 +135,13 @@ DB_PASSWORD=
 # FACTORIA_ENV_KEY=
 
 # ── Installing @factoria-js/* ────────────────────────────────────────────────────
-# .npmrc points @factoria-js/* at npmjs, which anyone can read: no token is needed.
-# To install from the GitHub Packages mirror instead, set @factoria-js:registry=${MIRROR_REGISTRY} in .npmrc,
-# create a GitHub token with read:packages, export it as FACTORIA_NPM_TOKEN and add to your own ~/.npmrc
-# (pnpm ignores tokens in a project .npmrc):
+# .npmrc points @factoria-js/* at GitHub Packages, which always asks for a token, even for a public package.
+# Create a GitHub token with read:packages, export it as FACTORIA_NPM_TOKEN, and add it to your own ~/.npmrc
+# (pnpm ignores credentials in a project .npmrc):
 #   ${MIRROR_AUTH_KEY}:_authToken=\${FACTORIA_NPM_TOKEN}
-# FACTORIA_NPM_TOKEN=
+# Set the same value as the repository secret FACTORIA_NPM_TOKEN for CI, and pass it to "docker build"
+# as --secret id=FACTORIA_NPM_TOKEN=… .
+FACTORIA_NPM_TOKEN=
 `
 
 /** The public Factoria docs site; the same guides and package pages as the READMEs, for the released version. */
@@ -226,7 +228,9 @@ function projectFiles(name: string, kit: Kit, queue: boolean): Record<string, st
     'package.json': `${JSON.stringify(packageJson, null, 2)}\n`,
     'tsconfig.json': `${JSON.stringify(tsconfig, null, 2)}\n`,
     // Where @factoria-js/* comes from. No token here: pnpm ignores credentials in a project .npmrc.
-    '.npmrc': `# @factoria-js/* comes from npmjs (public, no token needed). Never put a token here (see .env.example).\n@factoria-js:registry=${FACTORIA_REGISTRY}\n`,
+    '.npmrc': `# @factoria-js/* comes from GitHub Packages, which needs a token even for a public package: put it in your
+# own ~/.npmrc as ${MIRROR_AUTH_KEY}:_authToken=<github-token-with-read:packages>. Never put a token here.
+@factoria-js:registry=${FACTORIA_REGISTRY}\n`,
     // pnpm 12 holds back any version younger than one day and, when every version is that young, pins the
     // OLDEST it finds and lists it here. A fresh @factoria-js release would then install an older, possibly
     // broken version. The framework's own releases are trusted; everything else keeps the one-day delay.
@@ -331,9 +335,9 @@ permissions:
   contents: read
 
 env:
-  # @factoria-js/* is public on npmjs, so install needs no token. When .npmrc points at a registry that needs one,
-  # set the repository secret FACTORIA_NPM_TOKEN. The install step passes it in pnpm_config__auth only when it
-  # is set: an empty token makes a registry answer 401 even for a public package.
+  # @factoria-js/* comes from GitHub Packages, which needs a token even for a public package. Set the repository
+  # secret FACTORIA_NPM_TOKEN (a GitHub token with read:packages). The install step passes it in pnpm_config__auth
+  # only when it is set, so a missing secret fails clearly instead of sending an empty token.
   FACTORIA_NPM_TOKEN: \${{ secrets.FACTORIA_NPM_TOKEN }}
 
 jobs:
@@ -352,9 +356,11 @@ jobs:
           cache: pnpm
       - name: Install
         run: |
-          if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
+          if [ -z "$FACTORIA_NPM_TOKEN" ]; then
+            echo "FACTORIA_NPM_TOKEN is required: @factoria-js/* installs from GitHub Packages, which needs a token with read:packages. Set the repository secret FACTORIA_NPM_TOKEN." >&2
+            exit 1
           fi
+          export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
           pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm fct check
@@ -375,9 +381,11 @@ jobs:
           cache: pnpm
       - name: Install
         run: |
-          if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
+          if [ -z "$FACTORIA_NPM_TOKEN" ]; then
+            echo "FACTORIA_NPM_TOKEN is required: @factoria-js/* installs from GitHub Packages, which needs a token with read:packages. Set the repository secret FACTORIA_NPM_TOKEN." >&2
+            exit 1
           fi
+          export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
           pnpm install --frozen-lockfile
       - run: pnpm test
 `,
@@ -387,7 +395,7 @@ jobs:
 #   variable IMAGE              the image name with its registry host and no tag, e.g. registry.example.com/team/blog
 #   secret   REGISTRY_USER      the account that may push to that registry
 #   secret   REGISTRY_TOKEN     that account's token with write access to the package (never write it in this file)
-#   secret   FACTORIA_NPM_TOKEN  only if .npmrc points at a registry that needs a token (see ci.yml)
+#   secret   FACTORIA_NPM_TOKEN  a GitHub token with read:packages (@factoria-js/* comes from GitHub Packages)
 # Only plain docker commands run here: no action beyond the ones ci.yml already uses.
 
 name: Release
@@ -418,13 +426,18 @@ jobs:
           cache: pnpm
       - name: Install
         run: |
-          if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
+          if [ -z "$FACTORIA_NPM_TOKEN" ]; then
+            echo "FACTORIA_NPM_TOKEN is required: @factoria-js/* installs from GitHub Packages, which needs a token with read:packages." >&2
+            exit 1
           fi
+          export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"
           pnpm install --frozen-lockfile
       - run: pnpm test
       - name: Check the Docker build
-        run: pnpm fct build --docker --check
+        run: |
+          printf '%s' "$FACTORIA_NPM_TOKEN" > "$RUNNER_TEMP/factoria-npm-token"
+          DOCKER_BUILDKIT=1 docker build --secret id=FACTORIA_NPM_TOKEN,src="$RUNNER_TEMP/factoria-npm-token" --tag factoria-build-check .
+          rm -f "$RUNNER_TEMP/factoria-npm-token"
       - name: Build and push the image
         env:
           IMAGE: \${{ vars.IMAGE }}
@@ -441,11 +454,16 @@ jobs:
             exit 1
           fi
           printf '%s' "$REGISTRY_TOKEN" | docker login "\${IMAGE%%/*}" --username "$REGISTRY_USER" --password-stdin
-          docker build --tag "$IMAGE:$GITHUB_REF_NAME" .
+          # GitHub Packages needs the token during the install step of the image build; a BuildKit secret keeps it
+          # out of every layer and out of the final image.
+          printf '%s' "$FACTORIA_NPM_TOKEN" > "$RUNNER_TEMP/factoria-npm-token"
+          DOCKER_BUILDKIT=1 docker build --secret id=FACTORIA_NPM_TOKEN,src="$RUNNER_TEMP/factoria-npm-token" --tag "$IMAGE:$GITHUB_REF_NAME" .
+          rm -f "$RUNNER_TEMP/factoria-npm-token"
           docker push "$IMAGE:$GITHUB_REF_NAME"
 `,
-    // Every starter registers health(), so the image checks /health/live.
-    Dockerfile: dockerfile('dist', { healthcheck: true }),
+    // Every starter registers health(), so the image checks /health/live, and every starter installs @factoria-js/*,
+    // which comes from GitHub Packages and needs a token during the build.
+    Dockerfile: dockerfile('dist', { healthcheck: true, needsRegistryToken: true }),
     '.dockerignore': dockerignore(),
     '.gitignore': `node_modules
 dist

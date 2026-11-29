@@ -9,9 +9,9 @@ permissions:
   contents: read
 
 env:
-  # @factoria-js/* is public on npmjs, so install needs no token. When .npmrc points at a registry that needs one,
-  # set the repository secret FACTORIA_NPM_TOKEN. The install step passes it in pnpm_config__auth only when it
-  # is set: an empty token makes a registry answer 401 even for a public package.
+  # @factoria-js/* comes from GitHub Packages, which needs a token even for a public package. Set the repository
+  # secret FACTORIA_NPM_TOKEN (a GitHub token with read:packages). The install step passes it in pnpm_config__auth
+  # only when it is set, so a missing secret fails clearly instead of sending an empty token.
   FACTORIA_NPM_TOKEN: ${{ secrets.FACTORIA_NPM_TOKEN }}
 
 jobs:
@@ -30,9 +30,11 @@ jobs:
           cache: pnpm
       - name: Install
         run: |
-          if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
+          if [ -z "$FACTORIA_NPM_TOKEN" ]; then
+            echo "FACTORIA_NPM_TOKEN is required: @factoria-js/* installs from GitHub Packages, which needs a token with read:packages. Set the repository secret FACTORIA_NPM_TOKEN." >&2
+            exit 1
           fi
+          export pnpm_config__auth="{\"https://npm.pkg.github.com/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
           pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm fct check
@@ -53,8 +55,10 @@ jobs:
           cache: pnpm
       - name: Install
         run: |
-          if [ -n "$FACTORIA_NPM_TOKEN" ]; then
-            export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
+          if [ -z "$FACTORIA_NPM_TOKEN" ]; then
+            echo "FACTORIA_NPM_TOKEN is required: @factoria-js/* installs from GitHub Packages, which needs a token with read:packages. Set the repository secret FACTORIA_NPM_TOKEN." >&2
+            exit 1
           fi
+          export pnpm_config__auth="{\"https://npm.pkg.github.com/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"
           pnpm install --frozen-lockfile
       - run: pnpm test

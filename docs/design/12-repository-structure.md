@@ -29,4 +29,4 @@ There is no `factoria` meta-package and no `create-factoria` yet; `fct new` crea
 | Test | `node --test` for framework packages; real engines started with the docker CLI ([ADR 0009](../adr/0009-database-engines-through-docker-cli.md)) | No test-runner dependency; conformance suites run against real engines, not mocks |
 | Monorepo | pnpm 12 workspaces | Supply-chain settings in [§15](15-releases-and-compatibility.md) |
 | CI | GitHub Actions, `.github/workflows/ci.yml`, on GitHub-hosted `ubuntu-24.04` runners | [ADR 0015](../adr/0015-github-hosting-and-package-registry.md) |
-| Release | Changesets, one fixed version for every package ([ADR 0017](../adr/0017-lockstep-package-versions.md)); each package is tagged `@factoria-js/<name>@<version>` and published to npmjs, then mirrored to GitHub Packages | See [§15](15-releases-and-compatibility.md) |
+| Release | Changesets, one fixed version for every package ([ADR 0017](../adr/0017-lockstep-package-versions.md)); each package is tagged `@factoria-js/<name>@<version>` and published to GitHub Packages | See [§15](15-releases-and-compatibility.md) |

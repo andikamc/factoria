@@ -1,10 +1,11 @@
 import { FactoriaError } from '@factoria-js/core'
 
 /**
- * The npm registry apps install `@factoria-js/*` from (ADR 0015): the public npm registry, so no token is needed.
- * Every release is mirrored to GitHub Packages (`https://npm.pkg.github.com/`) under the same name.
+ * The registry apps install `@factoria-js/*` from (ADR 0026): GitHub Packages, under the `factoria-js` organization.
+ * npmjs is not used. GitHub Packages always asks for a token, even for a public package, so every install path
+ * (developer, CI, Docker build) needs a GitHub token with `read:packages`.
  */
-export const FACTORIA_REGISTRY = 'https://registry.npmjs.org/'
+export const FACTORIA_REGISTRY = 'https://npm.pkg.github.com/'
 
 /** pnpm version installed in the image and written to a new app's `packageManager`; matches the framework's own. */
 export const DOCKER_PNPM_VERSION = '12.16.1'
@@ -16,9 +17,8 @@ export const DOCKER_PNPM_VERSION = '12.16.1'
  * it runs as the non-root `node` user and never receives `.env*`
  * (the `.dockerignore` excludes them; configuration comes from the environment at run time).
  *
- * `@factoria-js/*` installs from npmjs with no token, so `docker build .` needs nothing else. An app that points
- * `.npmrc` at the GitHub Packages mirror instead passes a read token as a BuildKit secret
- * (`--secret id=FACTORIA_NPM_TOKEN`): it reaches only the install step through `pnpm_config__auth` and is never
+ * GitHub Packages always needs a token, even for a public package, so `docker build .` needs
+ * `--secret id=FACTORIA_NPM_TOKEN`: it reaches only the install step through `pnpm_config__auth` and is never
  * written to a layer or kept in the image.
  */
 export function dockerfile(out = 'dist', options: DockerfileOptions = {}): string {
@@ -37,20 +37,27 @@ export function dockerfile(out = 'dist', options: DockerfileOptions = {}): strin
   const copyLines = copy.map((dir) => `COPY --from=build /app/${dir} ./${dir}\n`).join('')
   // One RUN before USER node: the folders are created and owned by root until chown, so this must come first.
   const writableLines = writable.length === 0 ? '' : `RUN mkdir -p ${writable.join(' ')} && chown node:node ${writable.join(' ')}\n`
+  // GitHub Packages always asks for a token, even for a public package, so an app that installs `@factoria-js/*`
+  // fails its build without the secret, with a message that says how to pass it. An app with no framework package
+  // builds from npm alone and needs nothing.
+  const installStep = options.needsRegistryToken === true
+    ? `# @factoria-js/* comes from GitHub Packages, which needs a token even for a public package. The token exists
+# only while this step runs: it is not in any layer and not in the final image.
+RUN --mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN \\
+    if [ -z "\${FACTORIA_NPM_TOKEN:-}" ]; then \\
+      echo "FACTORIA_NPM_TOKEN is required: build with --secret id=FACTORIA_NPM_TOKEN (a GitHub token with read:packages)" >&2; \\
+      exit 1; \\
+    fi; \\
+    export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"; \\
+    if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi`
+    : 'RUN if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi'
   return `# syntax=docker/dockerfile:1
-# Build: docker build -t my-app .   (from the GitHub Packages mirror: add --secret id=FACTORIA_NPM_TOKEN)
+# Build: docker build --secret id=FACTORIA_NPM_TOKEN -t my-app .   (the token is required: see the install step)
 FROM ${nodeImage} AS build
 WORKDIR /app
 RUN npm install --global pnpm@${DOCKER_PNPM_VERSION}
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
-${patches}# The optional registry token exists only while this step runs; it is not in any layer or in the final image.
-# An empty or wrong token makes a registry answer 401 even for a public package, so the auth setting is
-# only passed when a token was given.
-RUN --mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN,required=false \\
-    if [ -n "\${FACTORIA_NPM_TOKEN:-}" ]; then \\
-      export pnpm_config__auth="{\\"${FACTORIA_REGISTRY}\\":{\\"@factoria-js\\":{\\"authToken\\":\\"\${FACTORIA_NPM_TOKEN}\\"}}}"; \\
-    fi; \\
-    if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
+${patches}${installStep}
 COPY . .
 RUN pnpm run build
 RUN pnpm prune --prod
@@ -70,6 +77,11 @@ ${healthcheck}CMD ["node", "${out}/bin/server.js"]
 export interface DockerfileOptions {
   /** Add the HEALTHCHECK on /health/live; only for an app with @factoria-js/health. */
   readonly healthcheck?: boolean
+  /**
+   * Fail the install step when no `FACTORIA_NPM_TOKEN` build secret is given. Set for an app that installs
+   * `@factoria-js/*`, which lives on GitHub Packages and always answers 401 without a token (ADR 0026).
+   */
+  readonly needsRegistryToken?: boolean
   /** Folders of the project copied into the runtime stage (`resources`, `public`, `lang`), relative to the project root. */
   readonly copy?: readonly string[]
   /** Folders created and owned by `node` in the runtime stage, for what the app writes at run time (`storage`). */

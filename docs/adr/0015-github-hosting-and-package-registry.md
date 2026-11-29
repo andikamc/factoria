@@ -1,7 +1,9 @@
 # 0015. GitHub for code and CI; packages as `@factoria-js/*` on npmjs, mirrored to GitHub Packages
 
-- **Status:** Accepted. Confirms the CI part of [ADR 0010](0010-mariadb-default-and-github-actions.md).
+- **Status:** Accepted, except the two-registry part, which [ADR 0026](0026-github-packages-as-the-only-registry.md) supersedes: GitHub Packages is now the only registry. Confirms the CI part of [ADR 0010](0010-mariadb-default-and-github-actions.md).
 - **Date:** 2026-11-28
+
+> **Superseded in part by [ADR 0026](0026-github-packages-as-the-only-registry.md).** The scope, the GitHub hosting and CI decisions below still hold. The "npmjs is the primary registry" and "GitHub Packages is a mirror" decisions do not: npmjs was dropped when it rate-limited new packages, and GitHub Packages became the only registry.
 
 ## Context
 

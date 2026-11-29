@@ -1,16 +1,17 @@
 # syntax=docker/dockerfile:1
-# Build: docker build -t my-app .   (from the GitHub Packages mirror: add --secret id=FACTORIA_NPM_TOKEN)
+# Build: docker build --secret id=FACTORIA_NPM_TOKEN -t my-app .   (the token is required: see the install step)
 FROM node:26-alpine AS build
 WORKDIR /app
 RUN npm install --global pnpm@12.16.1
 COPY package.json pnpm-lock.yaml* pnpm-workspace.yaml* .npmrc* ./
-# The optional registry token exists only while this step runs; it is not in any layer or in the final image.
-# An empty or wrong token makes a registry answer 401 even for a public package, so the auth setting is
-# only passed when a token was given.
-RUN --mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN,required=false \
-    if [ -n "${FACTORIA_NPM_TOKEN:-}" ]; then \
-      export pnpm_config__auth="{\"https://registry.npmjs.org/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"; \
+# @factoria-js/* comes from GitHub Packages, which needs a token even for a public package. The token exists
+# only while this step runs: it is not in any layer and not in the final image.
+RUN --mount=type=secret,id=FACTORIA_NPM_TOKEN,env=FACTORIA_NPM_TOKEN \
+    if [ -z "${FACTORIA_NPM_TOKEN:-}" ]; then \
+      echo "FACTORIA_NPM_TOKEN is required: build with --secret id=FACTORIA_NPM_TOKEN (a GitHub token with read:packages)" >&2; \
+      exit 1; \
     fi; \
+    export pnpm_config__auth="{\"https://npm.pkg.github.com/\":{\"@factoria-js\":{\"authToken\":\"${FACTORIA_NPM_TOKEN}\"}}}"; \
     if [ -f pnpm-lock.yaml ]; then pnpm install --frozen-lockfile; else pnpm install; fi
 COPY . .
 RUN pnpm run build

@@ -30,7 +30,7 @@ Format: Michael Nygard, [Documenting Architecture Decisions](https://cognitect.c
 | [0012](0012-one-name-for-mysql-and-mariadb.md) | One engine name, `mysql`, for MySQL and MariaDB | Accepted |
 | [0013](0013-solo-maintainer-with-ai-review.md) | One maintainer, with AI agents as the second reviewer | Accepted |
 | [0014](0014-dialect-hooks-for-more-engines.md) | Optional dialect hooks for more SQL engines | Accepted |
-| [0015](0015-github-hosting-and-package-registry.md) | GitHub for code and CI; `@factoria-js/*` on npmjs, mirrored to GitHub Packages | Accepted |
+| [0015](0015-github-hosting-and-package-registry.md) | GitHub for code and CI; `@factoria-js/*` on npmjs, mirrored to GitHub Packages | Superseded in part by 0026 |
 | [0016](0016-spreadsheet-package.md) | A streaming spreadsheet package, and an asynchronous export writer in reports | Accepted |
 | [0017](0017-lockstep-package-versions.md) | One lockstep version for every package | Accepted |
 | [0018](0018-generic-app-features-and-storage-api.md) | Generic app features in the framework, and a Laravel-level storage API | Accepted |
@@ -41,3 +41,4 @@ Format: Michael Nygard, [Documenting Architecture Decisions](https://cognitect.c
 | [0023](0023-wave-1-contract-additions.md) | Contract additions of the first app-needs wave (recorded after release) | Accepted |
 | [0024](0024-auth-user-sql-datatable-spreadsheet-errors.md) | First user from the CLI, datatables over client SQL, and translatable spreadsheet errors | Accepted |
 | [0025](0025-app-requests-and-remaining-group-c.md) | App requests and the remaining group C items | Accepted |
+| [0026](0026-github-packages-as-the-only-registry.md) | GitHub Packages as the only registry, published automatically on a change under `packages/` | Accepted |

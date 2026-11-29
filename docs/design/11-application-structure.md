@@ -17,7 +17,7 @@ storage/             # SQLite file, compiled views, uploads (git-ignored)
 tests/
 factoria.config.ts    # name, plugins, entry
 .env.example         # every variable the framework reads, placeholders only
-.npmrc               # @factoria-js/* comes from npmjs; never a token
+.npmrc               # @factoria-js/* comes from GitHub Packages; never a token
 pnpm-workspace.yaml  # supply-chain policy; @factoria-js/* is excluded from the one-day release delay
 AGENTS.md            # for AI coding agents: docs before framework code (CLAUDE.md, GEMINI.md point here)
 ```

@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { findUnpublished, isReleaseCommitSubject, runRelease, verifyPublished } from './release-publish.ts'
+import { findUnpublished, runRelease, verifyPublished } from './release-publish.ts'
 
 interface PackageDocument {
   versions: Record<string, unknown>
@@ -66,14 +66,6 @@ function createRepos(): { directory: string; cwd: string; remote: string; cleanu
   git(['remote', 'add', 'origin', remote], cwd)
   return { directory, cwd, remote, cleanup: () => rmSync(directory, { recursive: true, force: true }) }
 }
-
-test('release commit subject matching accepts only the release prefix', () => {
-  assert.equal(isReleaseCommitSubject('chore(release): publish packages'), true)
-  assert.equal(isReleaseCommitSubject('  chore(release): stable  '), true)
-  for (const subject of ['feat: add endpoint', 'fix: repair endpoint', 'chore: update deps']) {
-    assert.equal(isReleaseCommitSubject(subject), false)
-  }
-})
 
 test('findUnpublished includes 404s and missing versions, and skips existing versions in name order', async () => {
   const registry = await fakeRegistry({

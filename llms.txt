@@ -30,6 +30,7 @@
 - [0023. Contract additions of the first app-needs wave (recorded after release)](docs/adr/0023-wave-1-contract-additions.md)
 - [0024. First user from the CLI, datatables over client SQL, and translatable spreadsheet errors](docs/adr/0024-auth-user-sql-datatable-spreadsheet-errors.md)
 - [0025. App requests and the remaining group C items](docs/adr/0025-app-requests-and-remaining-group-c.md)
+- [0026. GitHub Packages is the only registry; a change under packages/ publishes automatically](docs/adr/0026-github-packages-as-the-only-registry.md)
 - [Architecture decision records](docs/adr/README.md)
 - [NNNN. Short noun phrase](docs/adr/template.md)
 - [1. Vision](docs/design/01-vision.md)

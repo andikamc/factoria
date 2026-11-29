@@ -35,12 +35,15 @@ Releases use [Changesets](../../.changeset/README.md). Every `@factoria-js/*` pa
 
    Codes are never reused. List each one in the release notes.
 3. The release manager runs `pnpm changeset version`. Every package moves to the new version, and each package's `CHANGELOG.md` gets an entry. For a prerelease, enter pre mode first (see [Channels](#channels-alpha-beta-stable)). Then run `pnpm install --lockfile-only`.
-4. Push the release commit to `main` with a subject starting `chore(release):`, for example `chore(release): v1.1.0`. `.github/workflows/release.yml` checks which package versions are not yet on the registry, runs the full static checks, script and unit tests, Docker engine suites and coverage, then publishes and pushes one `@factoria-js/<name>@<version>` tag per package. If every version is already published, the workflow exits without a release.
+4. Push the release commit to `main`. When the push changes anything under `packages/`, `.github/workflows/release.yml` starts by itself: it checks which package versions are not yet on GitHub Packages, runs the full static checks, script and unit tests, Docker engine suites and coverage, then publishes and pushes one `@factoria-js/<name>@<version>` tag per package. If every version is already published, the workflow exits without a release. There is no commit-subject rule: the version bump is what triggers a publish, so a change that forgets `pnpm changeset version` publishes nothing new.
 
-   To rehearse or start a release manually, use Actions → Release → Run workflow. `dry_run` defaults to `true`, which rehearses publication without uploading or tagging. Set it to `false` for a real release. `skip_ci` defaults to `false`; use `true` only when full CI has already passed on that exact commit. Publishing needs the repository secret `NPM_TOKEN`, an npm automation token of the `factoria-js` npm organization. The GitHub Packages step uses `GH_PACKAGES_TOKEN` (a classic token with `write:packages`) when it is set, else the built-in `GITHUB_TOKEN` ([ADR 0015](../adr/0015-github-hosting-and-package-registry.md)).
+   To rehearse or start a release manually, use Actions → Release → Run workflow. `dry_run` defaults to `true`, which rehearses publication without uploading or tagging. Set it to `false` for a real release. `skip_ci` defaults to `false`; use `true` only when full CI has already passed on that exact commit. Publishing needs the repository secret `GH_PACKAGES_TOKEN`, a classic token with `write:packages` for the `factoria-js` organization; once the repository itself lives in that organization, the built-in `GITHUB_TOKEN` publishes without a secret ([ADR 0026](../adr/0026-github-packages-as-the-only-registry.md)).
 
    `.github/workflows/publish.yml` remains available as a single-package fallback: run it with one release tag and `dry_run=true` to rehearse, or `false` to publish. The tag must match the current package version.
-5. Apps install from npmjs: `fct new` writes `@factoria-js:registry=https://registry.npmjs.org/` in the project `.npmrc`, and no token is needed ([ADR 0015](../adr/0015-github-hosting-and-package-registry.md)). To install from the GitHub Packages mirror instead, point that line at `https://npm.pkg.github.com/`; a GitHub token with `read:packages` is then needed: never in the project `.npmrc` (pnpm ignores credentials there), but in `~/.npmrc` as `//npm.pkg.github.com/:_authToken=${FACTORIA_NPM_TOKEN}`, in the generated CI through the `FACTORIA_NPM_TOKEN` secret, and in Docker as a build secret.
+5. Apps install from GitHub Packages, and GitHub Packages asks for a token even for a public package, so every install path needs one ([ADR 0026](../adr/0026-github-packages-as-the-only-registry.md)). `fct new` writes `@factoria-js:registry=https://npm.pkg.github.com/`, and the app needs a GitHub token with `read:packages`:
+   - locally, in `~/.npmrc` as `//npm.pkg.github.com/:_authToken=${FACTORIA_NPM_TOKEN}` (never in the project `.npmrc`: pnpm 12 ignores credentials there);
+   - in the app's CI, as the repository secret `FACTORIA_NPM_TOKEN`, which the generated workflow requires;
+   - in Docker, as a build secret: `docker build --secret id=FACTORIA_NPM_TOKEN,src=token.txt .`.
 6. Before releasing, `scripts/publish-paths.test.ts` checks that every published `exports` and `bin` path is built and shipped; to see what a package really contains, `pnpm build` then `pnpm pack` in its folder.
 
 ## Channels: alpha, beta, stable
@@ -67,7 +70,7 @@ git commit -am "chore(release): v1.1.0-beta.0"
 git push origin main
 ```
 
-**Fix during the beta**: add a changeset as usual, then `pnpm changeset version` gives `1.1.0-beta.1`. Commit with a subject starting `chore(release):` and push to `main`.
+**Fix during the beta**: add a changeset as usual, then `pnpm changeset version` gives `1.1.0-beta.1`. Commit and push to `main`; the push under `packages/` publishes it.
 
 **Make it stable** once the pilot runs on it:
 

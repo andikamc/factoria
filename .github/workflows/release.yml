@@ -1,10 +1,14 @@
-# Automated release on main: a `chore(release):` commit publishes every package whose version is not on the
-# npm registry (npmjs, mirrored to GitHub Packages) yet, after the full CI (ADR 0015, ADR 0017). Runner setup matches ci.yml.
+# Automated release (ADR 0026): a push to main that changes anything under `packages/` publishes every package whose
+# version is not on GitHub Packages yet, on the dist-tag the version implies, after the full CI. Publishing needs a
+# version bump first (`pnpm changeset` then `pnpm changeset version`), because a registry rejects a version it already
+# has. Runner setup matches ci.yml.
 name: Release
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'packages/**'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -24,16 +28,13 @@ concurrency:
 
 permissions:
   contents: write
-  # GitHub Packages (the mirror) takes the built-in GITHUB_TOKEN; npmjs takes the NPM_TOKEN secret.
   packages: write
 
 env:
   FORCE_COLOR: '0'
   NO_COLOR: '1'
-  # Primary registry (ADR 0015): where apps install from.
-  REGISTRY: https://registry.npmjs.org/
-  # Mirror: every package is also published to GitHub Packages under the same name.
-  MIRROR_REGISTRY: https://npm.pkg.github.com/
+  # The only registry (ADR 0026): every `@factoria-js/*` package is published to and installed from GitHub Packages.
+  REGISTRY: https://npm.pkg.github.com/
 
 jobs:
   plan:
@@ -57,10 +58,7 @@ jobs:
           cache: pnpm
       - name: Plan unpublished packages
         id: plan
-        run: |
-          args=()
-          if [ "${{ github.event_name }}" = "push" ]; then args+=(--require-release-commit); fi
-          node scripts/release-publish.ts --plan "${args[@]}" --github-output "$GITHUB_OUTPUT"
+        run: node scripts/release-publish.ts --plan --github-output "$GITHUB_OUTPUT"
       - name: Set release options
         id: options
         env:
@@ -213,16 +211,8 @@ jobs:
         env:
           PNPM_CONFIG_IGNORE_WORKSPACE_CYCLES: 'true'
         run: pnpm build
-      - name: Publish to npmjs, verify, and push package tags
+      - name: Publish to GitHub Packages, verify, and push package tags
         env:
-          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-          DRY_RUN: ${{ needs.plan.outputs.dry_run }}
-        run: node scripts/release-publish.ts
-      - name: Mirror to GitHub Packages
-        env:
-          REGISTRY: ${{ env.MIRROR_REGISTRY }}
-          # GH_PACKAGES_TOKEN (a classic token with write:packages) while the repository is outside the factoria-js
-          # organization; the built-in GITHUB_TOKEN once it is inside (ADR 0015).
           REGISTRY_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           DRY_RUN: ${{ needs.plan.outputs.dry_run }}
-        run: node scripts/release-publish.ts --skip-tags
+        run: node scripts/release-publish.ts

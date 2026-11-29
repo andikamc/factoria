@@ -14,6 +14,18 @@ function usesHealth(root: string): boolean {
     return false
   }
 }
+/**
+ * Whether the app installs any `@factoria-js/*` package. Every one of them lives on GitHub Packages, which asks for
+ * a token even for a public package, so only such an app needs the build secret (ADR 0026).
+ */
+function usesFrameworkPackages(root: string): boolean {
+  try {
+    const manifest = JSON.parse(readFileSync(resolve(root, 'package.json'), 'utf8')) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string> }
+    return [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.devDependencies ?? {})].some((name) => name.startsWith('@factoria-js/'))
+  } catch {
+    return false
+  }
+}
 import { findConfigFile } from '../project.ts'
 import { buildSea } from '../sea.ts'
 
@@ -107,6 +119,7 @@ export const buildCommand = defineCommand('build', {
       const copy = ['resources', 'public', 'lang'].filter((dir) => existsSync(resolve(root, dir)))
       const options = {
         healthcheck: usesHealth(root),
+        needsRegistryToken: usesFrameworkPackages(root),
         copy,
         writable: ['storage'],
         patches: existsSync(resolve(root, 'patches')),

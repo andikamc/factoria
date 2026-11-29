@@ -33,6 +33,8 @@ It runs TypeScript directly on Node in development: `fct serve --watch` has no b
 
 ```bash
 npm i -g pnpm@12                        # Node 26 no longer bundles Corepack
+# GitHub Packages needs a token even for a public package: add it once to your own ~/.npmrc
+echo "//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}" >> ~/.npmrc   # a GitHub token with read:packages
 npx @factoria-js/console new my-app     # web starter: pages + a reference feature; add --api for JSON only
 cd my-app && cp .env.example .env
 pnpm install && pnpm fct migrate && pnpm test && pnpm dev
@@ -84,7 +86,7 @@ A route schema is not a decoration: the validator checks the request before the 
 
 ## Packages
 
-All 60 packages are published under the `@factoria-js` scope on npmjs — installing needs no token — and mirrored to GitHub Packages. Every package shares one version, currently `1.0.0`. Each name below links to that package's reference.
+All 60 packages are published under the `@factoria-js` scope on GitHub Packages. GitHub Packages asks for a token even for a public package, so an install needs a GitHub token with `read:packages` ([ADR 0026](docs/adr/0026-github-packages-as-the-only-registry.md)). Every package shares one version, currently `1.0.0`. Each name below links to that package's reference.
 
 ### Core
 
