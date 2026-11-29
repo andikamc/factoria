@@ -40,6 +40,17 @@ Releases use [Changesets](../../.changeset/README.md). Every `@factoria-js/*` pa
    To rehearse or start a release manually, use Actions → Release → Run workflow. `dry_run` defaults to `true`, which rehearses publication without uploading or tagging. Set it to `false` for a real release. `skip_ci` defaults to `false`; use `true` only when full CI has already passed on that exact commit. Publishing needs the repository secret `GH_PACKAGES_TOKEN`, a classic token with `write:packages` for the `factoria-js` organization; once the repository itself lives in that organization, the built-in `GITHUB_TOKEN` publishes without a secret ([ADR 0026](../adr/0026-github-packages-as-the-only-registry.md)).
 
    `.github/workflows/publish.yml` remains available as a single-package fallback: run it with one release tag and `dry_run=true` to rehearse, or `false` to publish. The tag must match the current package version.
+
+   **Visibility.** A package published to GitHub Packages starts private, and the API cannot change that: the package endpoints are only `GET`, `DELETE` and `POST /restore`, with no visibility field on the GraphQL type. It is a web setting, under *Package settings → Danger Zone → Change visibility*, which needs the package name typed into a confirmation field before the button works. `scripts/make-packages-public.ts` does it for every package through a real Chrome, with a profile you sign in to once:
+
+   ```sh
+   node scripts/make-packages-public.ts --list                 # every package
+   node scripts/make-packages-public.ts --only core,http        # a few
+   node scripts/make-packages-public.ts --dry-run               # read the state, change nothing
+   ```
+
+   It reads the result back from the page after each change and reports what it saw, so a package it could not change is listed as failed rather than counted as done. Public is one-way: GitHub does not let a package become private again. Note that public still needs a token to install, as above; it controls who can *see* the package, not who can download it.
+
 5. Apps install from GitHub Packages, and GitHub Packages asks for a token even for a public package, so every install path needs one ([ADR 0026](../adr/0026-github-packages-as-the-only-registry.md)). `fct new` writes `@factoria-js:registry=https://npm.pkg.github.com/`, and the app needs a GitHub token with `read:packages`:
    - locally, in `~/.npmrc` as `//npm.pkg.github.com/:_authToken=${FACTORIA_NPM_TOKEN}` (never in the project `.npmrc`: pnpm 12 ignores credentials there);
    - in the app's CI, as the repository secret `FACTORIA_NPM_TOKEN`, which the generated workflow requires;
