@@ -107,6 +107,7 @@ test('release.yml publishes to GitHub Packages on a change under packages/ and t
   assert.ok(!/registry\.npmjs\.org/.test(workflow), 'npmjs is not a target any more (ADR 0026)')
   assert.ok(!/NPM_TOKEN/.test(workflow), 'no npmjs token in the release workflow')
   assert.match(workflow, /^\s+REGISTRY_TOKEN: \$\{\{ secrets\.GH_PACKAGES_TOKEN \|\| secrets\.GITHUB_TOKEN \}\}$/m)
+  assert.equal(workflow.match(/REGISTRY_TOKEN: \$\{\{ secrets\.GH_PACKAGES_TOKEN/g)?.length, 2, 'the plan step reads the registry too, and it needs the token')
   assert.ok(!/--require-release-commit/.test(workflow), 'a version bump publishes by itself, with no commit-subject gate')
   assert.equal(workflow.match(/^\s+run: node scripts\/release-publish\.ts$/gm)?.length, 1, 'one publish run, not a publish and a mirror')
 })

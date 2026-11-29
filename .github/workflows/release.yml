@@ -58,6 +58,9 @@ jobs:
           cache: pnpm
       - name: Plan unpublished packages
         id: plan
+        env:
+          # GitHub Packages answers 401 without a token, even for a public package: the plan step reads the registry.
+          REGISTRY_TOKEN: ${{ secrets.GH_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: node scripts/release-publish.ts --plan --github-output "$GITHUB_OUTPUT"
       - name: Set release options
         id: options
