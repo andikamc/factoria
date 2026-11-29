@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/page-cache",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria page cache: full-response caching for GET and HEAD routes, per user, with tag invalidation (inspired by spatie/laravel-responsecache)",
   "license": "MIT",
   "type": "module",

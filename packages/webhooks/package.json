@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/webhooks",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria webhooks: verified incoming deliveries and signed outgoing events",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 # @factoria-js/spreadsheet
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/spreadsheet`
 - **Description**: Factoria spreadsheet: streaming XLSX writer and reader with flat memory and no runtime dependency
 

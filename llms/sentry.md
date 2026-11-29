@@ -1,6 +1,6 @@
 # @factoria-js/sentry
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/sentry`
 - **Description**: Factoria Sentry: reports server faults (5xx and unexpected throws) with route, request id and path, never query strings, headers or bodies
 

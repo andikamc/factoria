@@ -1,6 +1,6 @@
 # @factoria-js/cache
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/cache`
 - **Description**: Factoria cache: memory, database and failover stores, cross-process locks, funnel
 

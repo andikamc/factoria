@@ -1,6 +1,6 @@
 # @factoria-js/session
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/session`
 - **Description**: Factoria sessions: server-side session store (database or memory), secure cookies, id regeneration, flash data
 

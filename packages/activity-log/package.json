@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/activity-log",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria activity log: an explicit, human-readable log of business events with causer, subject and properties (inspired by spatie/laravel-activitylog)",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 # @factoria-js/taggable
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/taggable`
 - **Description**: Factoria taggable: polymorphic, typed, slugged tags with optional translated names over the query builder (inspired by spatie/laravel-tags)
 

@@ -1,6 +1,6 @@
 # @factoria-js/notifications
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/notifications`
 - **Description**: Factoria notifications: mail and database channels, optional queueing, channel registry
 

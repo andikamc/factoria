@@ -86,7 +86,7 @@ A route schema is not a decoration: the validator checks the request before the 
 
 ## Packages
 
-All 60 packages are published under the `@factoria-js` scope on GitHub Packages. GitHub Packages asks for a token even for a public package, so an install needs a GitHub token with `read:packages` ([ADR 0026](docs/adr/0026-github-packages-as-the-only-registry.md)). Every package shares one version, currently `1.0.1`. Each name below links to that package's reference.
+All 60 packages are published under the `@factoria-js` scope on GitHub Packages. GitHub Packages asks for a token even for a public package, so an install needs a GitHub token with `read:packages` ([ADR 0026](docs/adr/0026-github-packages-as-the-only-registry.md)). Every package shares one version, currently `1.0.2`. Each name below links to that package's reference.
 
 ### Core
 

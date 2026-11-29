@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/flags",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria feature flags: OpenFeature-compatible evaluation with a database provider",
   "license": "MIT",
   "type": "module",

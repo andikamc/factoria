@@ -1,6 +1,6 @@
 # @factoria-js/mssql
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/mssql`
 - **Description**: Factoria database driver for Microsoft SQL Server (tedious via mssql)
 

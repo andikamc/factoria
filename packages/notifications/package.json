@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/notifications",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria notifications: mail and database channels, optional queueing, channel registry",
   "license": "MIT",
   "type": "module",

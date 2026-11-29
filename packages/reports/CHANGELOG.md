@@ -1,5 +1,17 @@
 # @factoria-js/reports
 
+## 1.0.2
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/http@1.0.2
+  - @factoria-js/storage@1.0.2
+  - @factoria-js/core@1.0.2
+  - @factoria-js/database@1.0.2
+  - @factoria-js/orm@1.0.2
+  - @factoria-js/queue@1.0.2
+
 ## 1.0.1
 
 ### Patch Changes

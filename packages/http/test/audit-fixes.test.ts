@@ -22,7 +22,7 @@ function chunkedBody(total: number): ReadableStream<Uint8Array> {
   })
 }
 
-const post = (path: string, body: ReadableStream<Uint8Array>, type = 'application/octet-stream'): Request =>
+const post = (path: string, body: ReadableStream<Uint8Array> | string, type = 'application/octet-stream'): Request =>
   new Request(`http://localhost${path}`, { method: 'POST', headers: { 'content-type': type }, body, duplex: 'half' } as RequestInit)
 
 async function startNode(register: (router: Router) => void) {
@@ -60,6 +60,20 @@ describe('F1 body limit on chunked bodies', () => {
     assert.equal(handlerReached, true)
     assert.equal(response.status, 413)
     assert.equal((await readJson(response)).code, 'FCT_E043')
+  })
+
+  it('answers 415, not 500, when formData() reads a body that is not form-encoded', async () => {
+    const server = await createTestServer({ register: (router) => router.post('/form', async (ctx) => ({ keys: [...(await ctx.request.formData()).keys()] })) })
+    const response = await server.kernel.fetch(post('/form', '{"title":"x"}', 'application/json'))
+    assert.equal(response.status, 415)
+    assert.equal((await readJson(response)).code, 'FCT_E048')
+  })
+
+  it('still parses a real form body through formData()', async () => {
+    const server = await createTestServer({ register: (router) => router.post('/form', async (ctx) => ({ keys: [...(await ctx.request.formData()).keys()] })) })
+    const response = await server.kernel.fetch(post('/form', new URLSearchParams({ item: 'pen' }).toString(), 'application/x-www-form-urlencoded'))
+    assert.equal(response.status, 200)
+    assert.deepEqual(await response.json(), { keys: ['item'] })
   })
 
   it('also caps formData() reads and the config-level limit', async () => {

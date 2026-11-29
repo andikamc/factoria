@@ -1,6 +1,6 @@
 # @factoria-js/template
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/template`
 - **Description**: Factoria template engine: .tpl.html compiled to ES modules, no eval
 

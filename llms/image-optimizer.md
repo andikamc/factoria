@@ -1,6 +1,6 @@
 # @factoria-js/image-optimizer
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/image-optimizer`
 - **Description**: Factoria image optimizer: shrinks JPEG, PNG, GIF, WebP and SVG files with the external optimizer binaries installed on the machine, without a shell (inspired by spatie/image-optimizer)
 

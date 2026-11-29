@@ -1,6 +1,6 @@
 # @factoria-js/orm
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/orm`
 - **Description**: Factoria ORM: schema-first models, relations, eager loading, mass-assignment and lazy-loading guards, factories, schema diff
 

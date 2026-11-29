@@ -1,6 +1,6 @@
 # @factoria-js/view
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/view`
 - **Description**: Factoria view layer: the ViewEngine contract, engine registry and ctx.view
 

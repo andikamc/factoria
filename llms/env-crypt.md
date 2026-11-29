@@ -1,6 +1,6 @@
 # @factoria-js/env-crypt
 
-- **Version**: `1.0.1`
+- **Version**: `1.0.2`
 - **Directory**: `packages/env-crypt`
 - **Description**: Factoria env-crypt: fct env:encrypt and env:decrypt
 

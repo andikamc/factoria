@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/view",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria view layer: the ViewEngine contract, engine registry and ctx.view",
   "license": "MIT",
   "type": "module",

@@ -56,7 +56,7 @@ export function checkContentLength(request: Request, limit: number): void {
  * A request without a body is returned as is.
  */
 export function capRequestBody(request: Request, limit: number): Request {
-  if (request.body === null) return request
+  if (request.body === null) return guardFormData(request)
   let total = 0
   const cap = new TransformStream<Uint8Array, Uint8Array>({
     transform(chunk, controller) {
@@ -65,7 +65,28 @@ export function capRequestBody(request: Request, limit: number): Request {
       controller.enqueue(chunk)
     },
   })
-  return new Request(request, { body: request.body.pipeThrough(cap), duplex: 'half' } as RequestInit)
+  return guardFormData(new Request(request, { body: request.body.pipeThrough(cap), duplex: 'half' } as RequestInit))
+}
+
+/**
+ * `Request.formData()` throws a bare TypeError when the body is not form-encoded, which the kernel can only report
+ * as an unknown 500 (FCT_E049). Answer 415 FCT_E048, the same code `parseBody` uses for an unsupported type, so a
+ * handler that reads a form from a JSON request gets a client error instead of a server error.
+ */
+function guardFormData(request: Request): Request {
+  const original = request.formData.bind(request)
+  Object.defineProperty(request, 'formData', {
+    configurable: true,
+    value: async (): Promise<FormData> => {
+      const type = mediaType(request)
+      if (type !== 'application/x-www-form-urlencoded' && type !== 'multipart/form-data') {
+        void request.body?.cancel().catch(() => {})
+        throw new FactoriaError('FCT_E048', `Content-Type "${type === '' ? '(none)' : type}" is not a form type; formData() needs application/x-www-form-urlencoded or multipart/form-data.`)
+      }
+      return original()
+    },
+  })
+  return request
 }
 
 /** Reads the body through a stream reader and aborts (413) as soon as `limit` bytes are exceeded. */

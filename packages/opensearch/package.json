@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/opensearch",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria OpenSearch search driver (REST over fetch, no runtime dependencies)",
   "license": "MIT",
   "type": "module",

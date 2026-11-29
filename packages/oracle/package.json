@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/oracle",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria database driver for Oracle Database (node-oracledb thin mode)",
   "license": "MIT",
   "type": "module",

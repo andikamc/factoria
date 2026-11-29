@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/validator",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Factoria validator: typed schemas implementing Standard Schema v1",
   "license": "MIT",
   "type": "module",

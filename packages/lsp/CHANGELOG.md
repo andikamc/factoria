@@ -1,5 +1,12 @@
 # @factoria-js/lsp
 
+## 1.0.2
+
+### Patch Changes
+
+- @factoria-js/template@1.0.2
+  - @factoria-js/core@1.0.2
+
 ## 1.0.1
 
 ### Patch Changes
