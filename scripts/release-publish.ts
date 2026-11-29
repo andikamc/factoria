@@ -125,10 +125,41 @@ export async function verifyPublished(targets: readonly ReleaseTarget[], options
 
 function defaultGit(args: readonly string[], cwd: string): string {
   try {
-    return execFileSync('git', [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
-  } catch {
-    throw new Error(`Git command failed: git ${args[0] ?? ''}.`)
+    return execFileSync('git', [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  } catch (error) {
+    // Keep git's own message: "could not push some refs" from a rate limit or a permission problem is the part
+    // that says what to fix, and dropping stderr leaves only "git push failed".
+    const stderr = (error as { stderr?: Buffer | string }).stderr
+    const detail = typeof stderr === 'string' ? stderr : stderr?.toString('utf8') ?? ''
+    const first = detail.split('\n').map((line) => line.trim()).filter((line) => line !== '').slice(-2).join(' ')
+    throw new Error(`git ${args.join(' ')} failed${first === '' ? '' : `: ${first}`}`, { cause: error })
   }
+}
+
+function sleep(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+}
+
+/**
+ * Pushes one tag, retrying a rejected push. Pushing every tag in a burst makes GitHub reject one with
+ * "could not push some refs" (a per-minute rate limit), and a single rejection used to abort the release after the
+ * packages were already published. A ref that already points at this commit counts as done.
+ */
+function pushTag(execGit: GitRunner, cwd: string, remote: string, tag: string, sha: string): void {
+  const attempts = 5
+  let lastError: unknown
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    try {
+      execGit(['push', remote, `refs/tags/${tag}`], cwd)
+      return
+    } catch (error) {
+      lastError = error
+      const remoteSha = execGit(['ls-remote', '--tags', remote, `refs/tags/${tag}`], cwd).trim().split(/\s+/)[0] ?? ''
+      if (remoteSha.startsWith(sha)) return
+      if (attempt + 1 < attempts) sleep(2_000 * 2 ** attempt)
+    }
+  }
+  throw new Error(`Could not push release tag ${tag}: ${lastError instanceof Error ? lastError.message : String(lastError)}`)
 }
 
 export function tagAndPush(targets: readonly ReleaseTarget[], options: { readonly cwd: string; readonly remote?: string; readonly ref?: string; readonly execGit?: GitRunner }): void {
@@ -155,11 +186,7 @@ export function tagAndPush(targets: readonly ReleaseTarget[], options: { readonl
         throw new Error(`Could not create release tag ${tag}.`)
       }
     }
-    try {
-      execGit(['push', remote, `refs/tags/${tag}`], options.cwd)
-    } catch {
-      throw new Error(`Could not push release tag ${tag}.`)
-    }
+    pushTag(execGit, options.cwd, remote, tag, sha)
   }
 }
 

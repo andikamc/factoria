@@ -6,7 +6,7 @@ import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { test } from 'node:test'
-import { findUnpublished, runRelease, verifyPublished } from './release-publish.ts'
+import { findUnpublished, runRelease, tagAndPush, verifyPublished } from './release-publish.ts'
 
 interface PackageDocument {
   versions: Record<string, unknown>
@@ -282,6 +282,51 @@ test('runRelease refuses to move a pre-existing tag that points at another commi
     })
   } finally {
     await registry.close()
+    repos.cleanup()
+  }
+})
+
+test('a rejected tag push is retried, and the release does not abort on the first rate limit', () => {
+  const repos = createRepos()
+  try {
+    let pushes = 0
+    const execGit = (args: readonly string[]): string => {
+      if (args[0] === 'rev-parse' && args.includes('HEAD')) return 'abc123\n'
+      if (args[0] === 'rev-parse') throw new Error('no such tag')
+      if (args[0] === 'tag') return ''
+      if (args[0] === 'ls-remote') return ''
+      if (args[0] === 'push') {
+        pushes += 1
+        // GitHub rejects a burst of ref pushes; the third attempt succeeds.
+        if (pushes < 3) throw new Error('git push origin refs/tags/x failed: could not push some refs')
+        return ''
+      }
+      return ''
+    }
+    tagAndPush([{ name: '@factoria-js/core', version: '1.0.2', channel: 'latest', dir: '', document: {} } as never], { cwd: repos.cwd, execGit })
+    assert.equal(pushes, 3)
+  } finally {
+    repos.cleanup()
+  }
+})
+
+test('a tag that already exists on the remote counts as pushed', () => {
+  const repos = createRepos()
+  try {
+    let pushes = 0
+    const execGit = (args: readonly string[]): string => {
+      if (args[0] === 'rev-parse' && args.includes('HEAD')) return 'abc123\n'
+      if (args[0] === 'rev-parse') return 'abc123\n'
+      if (args[0] === 'ls-remote') return 'abc123\trefs/tags/@factoria-js/core@1.0.2\n'
+      if (args[0] === 'push') {
+        pushes += 1
+        throw new Error('could not push some refs')
+      }
+      return ''
+    }
+    tagAndPush([{ name: '@factoria-js/core', version: '1.0.2', channel: 'latest', dir: '', document: {} } as never], { cwd: repos.cwd, execGit })
+    assert.equal(pushes, 1)
+  } finally {
     repos.cleanup()
   }
 })
