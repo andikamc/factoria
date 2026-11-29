@@ -73,7 +73,15 @@ For an app created without the agent setup, run `npx fct agents:install`, which 
 
 ## In Docker and CI
 
-Nothing to configure for the public registry: the generated `Dockerfile` copies `.npmrc` and `pnpm-workspace.yaml` and runs `pnpm install`. If the registry is ever made private, pass a registry token with read access as `FACTORIA_NPM_TOKEN` (a CI secret, or `docker build --secret id=FACTORIA_NPM_TOKEN`); an empty or wrong token makes the registry answer 401 even when it is public, so set it only when it is needed.
+A token is always needed, because GitHub Packages answers 401 without one even for a public package. The generated `Dockerfile` copies `.npmrc` and `pnpm-workspace.yaml` and runs `pnpm install` with a build secret:
+
+```sh
+printf '%s' "$FACTORIA_NPM_TOKEN" > token.txt
+DOCKER_BUILDKIT=1 docker build --secret id=FACTORIA_NPM_TOKEN,src=token.txt .
+rm token.txt
+```
+
+The secret reaches only the install step: it is in no layer and not in the final image, and the build stops with an explanatory message when it is missing. In CI, the generated workflows read the same value from the repository secret `FACTORIA_NPM_TOKEN` and fail early when it is unset.
 
 The starter's `.github/workflows/ci.yml` runs `pnpm typecheck`, `pnpm fct check`, `pnpm fct env:example --check` and `pnpm test`.
 

@@ -12,7 +12,7 @@
 
 ## 1. Install
 
-Install from GitHub Packages: an app from `fct new` already has `@factoria-js:registry=https://npm.pkg.github.com/` in its `.npmrc`, and needs a GitHub token with `read:packages` in `~/.npmrc`. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is the internal-use license in [`LICENSE`](https://github.com/andikamc/factoria/blob/main/LICENSE).
+Install from GitHub Packages: an app from `fct new` already has `@factoria-js:registry=https://npm.pkg.github.com/` in its `.npmrc`, and needs a GitHub token with `read:packages` in `~/.npmrc`. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is MIT ([`LICENSE`](https://github.com/andikamc/factoria/blob/main/LICENSE)).
 
 ## 2. Container and `inject()`
 

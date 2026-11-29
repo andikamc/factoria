@@ -4,7 +4,7 @@
 
 ## 1. Install
 
-Install from GitHub Packages: an app from `fct new` already has `@factoria-js:registry=https://npm.pkg.github.com/` in its `.npmrc`, and needs a GitHub token with `read:packages` in `~/.npmrc`. In this monorepo, `@factoria-js/validator` is a workspace package. The license is the internal-use license in [`LICENSE`](../../LICENSE).
+Install from GitHub Packages: an app from `fct new` already has `@factoria-js:registry=https://npm.pkg.github.com/` in its `.npmrc`, and needs a GitHub token with `read:packages` in `~/.npmrc`. In this monorepo, `@factoria-js/validator` is a workspace package. The license is MIT ([`LICENSE`](../../LICENSE)).
 
 ## 2. Builders
 
