@@ -1,6 +1,6 @@
 # @factoria-js/search
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/search`
 - **Description**: Factoria search: searchable ORM models with a built-in database driver (SQLite FTS5, PostgreSQL tsvector, MySQL FULLTEXT), an outbox for index updates, and a conformance suite
 

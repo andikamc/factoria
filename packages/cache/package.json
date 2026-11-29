@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/cache",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria cache: memory, database and failover stores, cross-process locks, funnel",
   "license": "MIT",
   "type": "module",

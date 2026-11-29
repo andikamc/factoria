@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/libsql",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria database driver for libSQL / Turso (sqld over HTTP, SQLite dialect)",
   "license": "MIT",
   "type": "module",

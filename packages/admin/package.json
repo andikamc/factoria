@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/admin",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria admin panel: server-rendered list, show, create, edit and delete screens for ORM models, policy-checked and audited",
   "license": "MIT",
   "type": "module",

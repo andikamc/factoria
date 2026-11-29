@@ -1,5 +1,12 @@
 # @factoria-js/vue
 
+## 1.0.1
+
+### Patch Changes
+
+- @factoria-js/core@1.0.1
+  - @factoria-js/view@1.0.1
+
 ## 1.0.0
 
 ### Major Changes

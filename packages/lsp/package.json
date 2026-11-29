@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/lsp",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria template language server: completion, hover, diagnostics and go-to-file for .tpl.html",
   "license": "MIT",
   "type": "module",

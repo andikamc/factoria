@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/database",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria database: connection manager, query builder, schema builder, migrations, seeders; PostgreSQL, MySQL (and MariaDB) and SQLite drivers",
   "license": "MIT",
   "type": "module",

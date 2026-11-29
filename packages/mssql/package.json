@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/mssql",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria database driver for Microsoft SQL Server (tedious via mssql)",
   "license": "MIT",
   "type": "module",

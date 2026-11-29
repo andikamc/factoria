@@ -1,5 +1,13 @@
 # @factoria-js/session
 
+## 1.0.1
+
+### Patch Changes
+
+- @factoria-js/database@1.0.1
+  - @factoria-js/core@1.0.1
+  - @factoria-js/http@1.0.1
+
 ## 1.0.0
 
 ### Major Changes

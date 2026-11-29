@@ -1,6 +1,6 @@
 # @factoria-js/libsql
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/libsql`
 - **Description**: Factoria database driver for libSQL / Turso (sqld over HTTP, SQLite dialect)
 

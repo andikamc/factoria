@@ -1,6 +1,6 @@
 # @factoria-js/typesense
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/typesense`
 - **Description**: Factoria Typesense search driver (REST over fetch, no runtime dependencies)
 

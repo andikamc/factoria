@@ -1,6 +1,6 @@
 # @factoria-js/page-cache
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/page-cache`
 - **Description**: Factoria page cache: full-response caching for GET and HEAD routes, per user, with tag invalidation (inspired by spatie/laravel-responsecache)
 

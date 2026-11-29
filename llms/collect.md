@@ -1,6 +1,6 @@
 # @factoria-js/collect
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/collect`
 - **Description**: Factoria collect: pure array and iterable helpers (chunkBy, eachCons, keyBy, paginate, sectionBy, …) inspired by spatie/laravel-collection-macros
 

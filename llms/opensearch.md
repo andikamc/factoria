@@ -1,6 +1,6 @@
 # @factoria-js/opensearch
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/opensearch`
 - **Description**: Factoria OpenSearch search driver (REST over fetch, no runtime dependencies)
 

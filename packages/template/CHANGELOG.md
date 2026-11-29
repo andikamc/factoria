@@ -1,5 +1,13 @@
 # @factoria-js/template
 
+## 1.0.1
+
+### Patch Changes
+
+- @factoria-js/core@1.0.1
+  - @factoria-js/security@1.0.1
+  - @factoria-js/view@1.0.1
+
 ## 1.0.0
 
 ### Major Changes

@@ -1,5 +1,13 @@
 # @factoria-js/console
 
+## 1.0.1
+
+### Patch Changes
+
+- Republish so the shipped artifacts match the repository. The 1.0.0 tarballs were built before the registry moved: `fct new` wrote `@factoria-js:registry=https://registry.npmjs.org/`, where 7 of the 11 packages a generated app depends on were never published, and four package READMEs plus the bundled offline guides still claimed the internal-use licence and a token-free npmjs install. The source was corrected in place, so the assets changed while the version did not and the release workflow, which publishes only versions a registry does not have yet, had nothing to publish. This patch moves every package to 1.0.1 and publishes it.
+- @factoria-js/core@1.0.1
+  - @factoria-js/http@1.0.1
+
 ## 1.0.0
 
 ### Major Changes

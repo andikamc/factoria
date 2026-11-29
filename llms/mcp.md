@@ -1,6 +1,6 @@
 # @factoria-js/mcp
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/mcp`
 - **Description**: Factoria AI-agent server: an MCP server (stdio) exposing app info, routes, schema, config and the last error
 

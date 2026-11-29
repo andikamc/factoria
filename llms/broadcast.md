@@ -1,6 +1,6 @@
 # @factoria-js/broadcast
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/broadcast`
 - **Description**: Factoria broadcast: relays SSE and WebSocket messages between instances through a database driver
 

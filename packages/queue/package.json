@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/queue",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria queue: jobs, retries, database driver with SKIP LOCKED, transactional outbox, workers",
   "license": "MIT",
   "type": "module",

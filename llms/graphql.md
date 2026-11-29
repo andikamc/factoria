@@ -1,6 +1,6 @@
 # @factoria-js/graphql
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/graphql`
 - **Description**: Factoria GraphQL: depth, count and cost limits, per-object rate limits, batching control, introspection off outside local
 

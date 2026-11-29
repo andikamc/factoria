@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/payment",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria-js/webhooks and @factoria-js/http-client",
   "license": "MIT",
   "type": "module",

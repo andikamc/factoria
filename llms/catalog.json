@@ -231,420 +231,420 @@
     {
       "dir": "access",
       "name": "@factoria-js/access",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria access: database-backed roles and permissions with guards, route middleware and ctx.auth.can (inspired by spatie/laravel-permission)",
       "doc": "llms/access.md"
     },
     {
       "dir": "activity-log",
       "name": "@factoria-js/activity-log",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria activity log: an explicit, human-readable log of business events with causer, subject and properties (inspired by spatie/laravel-activitylog)",
       "doc": "llms/activity-log.md"
     },
     {
       "dir": "admin",
       "name": "@factoria-js/admin",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria admin panel: server-rendered list, show, create, edit and delete screens for ORM models, policy-checked and audited",
       "doc": "llms/admin.md"
     },
     {
       "dir": "auth",
       "name": "@factoria-js/auth",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria auth: session and API-token guards, OIDC sign-in (authorization code + PKCE), policies",
       "doc": "llms/auth.md"
     },
     {
       "dir": "broadcast",
       "name": "@factoria-js/broadcast",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria broadcast: relays SSE and WebSocket messages between instances through a database driver",
       "doc": "llms/broadcast.md"
     },
     {
       "dir": "cache",
       "name": "@factoria-js/cache",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria cache: memory, database and failover stores, cross-process locks, funnel",
       "doc": "llms/cache.md"
     },
     {
       "dir": "collect",
       "name": "@factoria-js/collect",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria collect: pure array and iterable helpers (chunkBy, eachCons, keyBy, paginate, sectionBy, …) inspired by spatie/laravel-collection-macros",
       "doc": "llms/collect.md"
     },
     {
       "dir": "console",
       "name": "@factoria-js/console",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria console: the fct CLI, defineCommand, inspection commands, fct check",
       "doc": "llms/console.md"
     },
     {
       "dir": "core",
       "name": "@factoria-js/core",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria core: container, inject(), providers, plugins, hooks, lifecycle, config, env, logger, errors, hashing and encryption",
       "doc": "llms/core.md"
     },
     {
       "dir": "database",
       "name": "@factoria-js/database",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria database: connection manager, query builder, schema builder, migrations, seeders; PostgreSQL, MySQL (and MariaDB) and SQLite drivers",
       "doc": "llms/database.md"
     },
     {
       "dir": "dto",
       "name": "@factoria-js/dto",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria typed data objects: validated, mapped, hidden-field-aware DTOs that are route schemas (inspired by spatie/laravel-data)",
       "doc": "llms/dto.md"
     },
     {
       "dir": "env-crypt",
       "name": "@factoria-js/env-crypt",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria env-crypt: fct env:encrypt and env:decrypt",
       "doc": "llms/env-crypt.md"
     },
     {
       "dir": "fastify",
       "name": "@factoria-js/fastify",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria HTTP driver on Fastify: Fastify owns the server lifecycle, the Factoria kernel owns every request",
       "doc": "llms/fastify.md"
     },
     {
       "dir": "flags",
       "name": "@factoria-js/flags",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria feature flags: OpenFeature-compatible evaluation with a database provider",
       "doc": "llms/flags.md"
     },
     {
       "dir": "form-trap",
       "name": "@factoria-js/form-trap",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria form trap: honeypot field and minimum fill time against form spam bots (inspired by spatie/laravel-honeypot)",
       "doc": "llms/form-trap.md"
     },
     {
       "dir": "graphql",
       "name": "@factoria-js/graphql",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria GraphQL: depth, count and cost limits, per-object rate limits, batching control, introspection off outside local",
       "doc": "llms/graphql.md"
     },
     {
       "dir": "grpc",
       "name": "@factoria-js/grpc",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria gRPC on Connect: gRPC, gRPC-Web and the Connect protocol from one service definition",
       "doc": "llms/grpc.md"
     },
     {
       "dir": "health",
       "name": "@factoria-js/health",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria health: liveness and readiness endpoints with pluggable checks and shutdown-aware readiness",
       "doc": "llms/health.md"
     },
     {
       "dir": "hono",
       "name": "@factoria-js/hono",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria HTTP driver on Hono (via @hono/node-server): Hono carries the transport, the Factoria kernel owns every request",
       "doc": "llms/hono.md"
     },
     {
       "dir": "http",
       "name": "@factoria-js/http",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria HTTP: kernel, router, controllers, middleware, Problem Details, security headers, node driver",
       "doc": "llms/http.md"
     },
     {
       "dir": "http-client",
       "name": "@factoria-js/http-client",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria HTTP client: retries, timeouts, concurrency pool, fakes and SSRF protection",
       "doc": "llms/http-client.md"
     },
     {
       "dir": "i18n",
       "name": "@factoria-js/i18n",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria i18n: Intl formatting, locale negotiation and MessageFormat 2 translations",
       "doc": "llms/i18n.md"
     },
     {
       "dir": "ignition",
       "name": "@factoria-js/ignition",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Ignition error page: spatie/ignition's UI for development errors",
       "doc": "llms/ignition.md"
     },
     {
       "dir": "image-optimizer",
       "name": "@factoria-js/image-optimizer",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria image optimizer: shrinks JPEG, PNG, GIF, WebP and SVG files with the external optimizer binaries installed on the machine, without a shell (inspired by spatie/image-optimizer)",
       "doc": "llms/image-optimizer.md"
     },
     {
       "dir": "inertia",
       "name": "@factoria-js/inertia",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Inertia adapter (protocol v2): ctx.inertia, partial reloads, shared props, SSR hook",
       "doc": "llms/inertia.md"
     },
     {
       "dir": "inspector",
       "name": "@factoria-js/inspector",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria inspector: records requests, queries, jobs, mail and exceptions in development, behind a gate elsewhere",
       "doc": "llms/inspector.md"
     },
     {
       "dir": "libsql",
       "name": "@factoria-js/libsql",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria database driver for libSQL / Turso (sqld over HTTP, SQLite dialect)",
       "doc": "llms/libsql.md"
     },
     {
       "dir": "lsp",
       "name": "@factoria-js/lsp",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria template language server: completion, hover, diagnostics and go-to-file for .tpl.html",
       "doc": "llms/lsp.md"
     },
     {
       "dir": "mail",
       "name": "@factoria-js/mail",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria mail: mailables, SMTP (node:net/tls), log and fake transports",
       "doc": "llms/mail.md"
     },
     {
       "dir": "mcp",
       "name": "@factoria-js/mcp",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria AI-agent server: an MCP server (stdio) exposing app info, routes, schema, config and the last error",
       "doc": "llms/mcp.md"
     },
     {
       "dir": "meilisearch",
       "name": "@factoria-js/meilisearch",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Meilisearch search driver (REST over fetch, no runtime dependencies)",
       "doc": "llms/meilisearch.md"
     },
     {
       "dir": "mongodb",
       "name": "@factoria-js/mongodb",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria MongoDB: a typed document ODM with injection-safe queries and transactions",
       "doc": "llms/mongodb.md"
     },
     {
       "dir": "mssql",
       "name": "@factoria-js/mssql",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria database driver for Microsoft SQL Server (tedious via mssql)",
       "doc": "llms/mssql.md"
     },
     {
       "dir": "notifications",
       "name": "@factoria-js/notifications",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria notifications: mail and database channels, optional queueing, channel registry",
       "doc": "llms/notifications.md"
     },
     {
       "dir": "openapi",
       "name": "@factoria-js/openapi",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria OpenAPI: a 3.1 document from route schemas, dev-only /docs, a typed client generator and a breaking-change check",
       "doc": "llms/openapi.md"
     },
     {
       "dir": "opensearch",
       "name": "@factoria-js/opensearch",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria OpenSearch search driver (REST over fetch, no runtime dependencies)",
       "doc": "llms/opensearch.md"
     },
     {
       "dir": "oracle",
       "name": "@factoria-js/oracle",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria database driver for Oracle Database (node-oracledb thin mode)",
       "doc": "llms/oracle.md"
     },
     {
       "dir": "orm",
       "name": "@factoria-js/orm",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria ORM: schema-first models, relations, eager loading, mass-assignment and lazy-loading guards, factories, schema diff",
       "doc": "llms/orm.md"
     },
     {
       "dir": "page-cache",
       "name": "@factoria-js/page-cache",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria page cache: full-response caching for GET and HEAD routes, per user, with tag invalidation (inspired by spatie/laravel-responsecache)",
       "doc": "llms/page-cache.md"
     },
     {
       "dir": "payment",
       "name": "@factoria-js/payment",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria-js/webhooks and @factoria-js/http-client",
       "doc": "llms/payment.md"
     },
     {
       "dir": "queue",
       "name": "@factoria-js/queue",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria queue: jobs, retries, database driver with SKIP LOCKED, transactional outbox, workers",
       "doc": "llms/queue.md"
     },
     {
       "dir": "reports",
       "name": "@factoria-js/reports",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria reports: tracked exports, staged imports with resume and rollback, filter DSL, datatable protocol, datasets and widgets",
       "doc": "llms/reports.md"
     },
     {
       "dir": "scheduler",
       "name": "@factoria-js/scheduler",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria scheduler: cron tasks, overlap and one-server locks, schedule:run",
       "doc": "llms/scheduler.md"
     },
     {
       "dir": "search",
       "name": "@factoria-js/search",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria search: searchable ORM models with a built-in database driver (SQLite FTS5, PostgreSQL tsvector, MySQL FULLTEXT), an outbox for index updates, and a conformance suite",
       "doc": "llms/search.md"
     },
     {
       "dir": "security",
       "name": "@factoria-js/security",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria security: CSRF guard (Fetch Metadata + tokens), CORS, rate limiting",
       "doc": "llms/security.md"
     },
     {
       "dir": "sentry",
       "name": "@factoria-js/sentry",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Sentry: reports server faults (5xx and unexpected throws) with route, request id and path, never query strings, headers or bodies",
       "doc": "llms/sentry.md"
     },
     {
       "dir": "session",
       "name": "@factoria-js/session",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria sessions: server-side session store (database or memory), secure cookies, id regeneration, flash data",
       "doc": "llms/session.md"
     },
     {
       "dir": "sitemap",
       "name": "@factoria-js/sitemap",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria sitemap: sitemap XML from your data, sitemap index and splitting, routes and robots.txt helpers (inspired by spatie/laravel-sitemap)",
       "doc": "llms/sitemap.md"
     },
     {
       "dir": "spreadsheet",
       "name": "@factoria-js/spreadsheet",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria spreadsheet: streaming XLSX writer and reader with flat memory and no runtime dependency",
       "doc": "llms/spreadsheet.md"
     },
     {
       "dir": "storage",
       "name": "@factoria-js/storage",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria storage: local and S3 (SigV4) disks and safe uploads",
       "doc": "llms/storage.md"
     },
     {
       "dir": "taggable",
       "name": "@factoria-js/taggable",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria taggable: polymorphic, typed, slugged tags with optional translated names over the query builder (inspired by spatie/laravel-tags)",
       "doc": "llms/taggable.md"
     },
     {
       "dir": "template",
       "name": "@factoria-js/template",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria template engine: .tpl.html compiled to ES modules, no eval",
       "doc": "llms/template.md"
     },
     {
       "dir": "tenancy",
       "name": "@factoria-js/tenancy",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria multi-tenancy: tenant resolution, tenant-scoped ORM queries, prefixed cache keys, per-tenant databases, worker context and PostgreSQL row level security",
       "doc": "llms/tenancy.md"
     },
     {
       "dir": "testing",
       "name": "@factoria-js/testing",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria testing: createTestApp, in-process HTTP test client, fake time, events fake, hook recording",
       "doc": "llms/testing.md"
     },
     {
       "dir": "typesense",
       "name": "@factoria-js/typesense",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Typesense search driver (REST over fetch, no runtime dependencies)",
       "doc": "llms/typesense.md"
     },
     {
       "dir": "validator",
       "name": "@factoria-js/validator",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria validator: typed schemas implementing Standard Schema v1",
       "doc": "llms/validator.md"
     },
     {
       "dir": "view",
       "name": "@factoria-js/view",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria view layer: the ViewEngine contract, engine registry and ctx.view",
       "doc": "llms/view.md"
     },
     {
       "dir": "vite",
       "name": "@factoria-js/vite",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Vite integration: @vite tags, manifest reader and hashed asset serving",
       "doc": "llms/vite.md"
     },
     {
       "dir": "vue",
       "name": "@factoria-js/vue",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria Vue engine: server-side rendering of Vue components with state for hydration",
       "doc": "llms/vue.md"
     },
     {
       "dir": "webhooks",
       "name": "@factoria-js/webhooks",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "description": "Factoria webhooks: verified incoming deliveries and signed outgoing events",
       "doc": "llms/webhooks.md"
     }

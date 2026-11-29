@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/health",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria health: liveness and readiness endpoints with pluggable checks and shutdown-aware readiness",
   "license": "MIT",
   "type": "module",

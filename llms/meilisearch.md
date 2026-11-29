@@ -1,6 +1,6 @@
 # @factoria-js/meilisearch
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/meilisearch`
 - **Description**: Factoria Meilisearch search driver (REST over fetch, no runtime dependencies)
 

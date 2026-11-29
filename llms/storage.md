@@ -1,6 +1,6 @@
 # @factoria-js/storage
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/storage`
 - **Description**: Factoria storage: local and S3 (SigV4) disks and safe uploads
 

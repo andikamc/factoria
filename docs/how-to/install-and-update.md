@@ -22,7 +22,7 @@ Add `--queue` for background jobs: the app gets `@factoria-js/queue`, its tables
 pnpm update "@factoria-js/*" --latest
 ```
 
-Each `@factoria-js/*` package has its own version. `pnpm update "@factoria-js/*"` updates them within their ranges, and `fct doctor` warns when an installed package's `@factoria-js/*` peer is out of the range it needs.
+Every `@factoria-js/*` package shares one version, so `pnpm update "@factoria-js/*" --latest` moves them all together and no package is left behind ([ADR 0017](../adr/0017-lockstep-package-versions.md)). `fct doctor` warns when an installed package's `@factoria-js/*` peer is out of the range it needs.
 
 ## "Already up to date" but an old version stays installed
 
@@ -46,14 +46,14 @@ then run `pnpm update "@factoria-js/*" --latest` again.
 
 ## `fct` fails with `Cannot find module …/dist/bin/fct.js`
 
-That is `@factoria-js/console@1.0.0`, whose `fct` entry was never built. It has been removed from the registry; follow the section above to move to the latest release.
+That message means the installed `@factoria-js/console` has no `dist/bin/fct.js`, which happens when the package directory is incomplete: a store left behind by an interrupted `pnpm install`, or a `node_modules` copied between machines. `1.0.0` and `1.0.1` both ship that file and both declare it as the `fct` binary, so the package itself is not the cause. Remove `node_modules` and reinstall, then run `pnpm update "@factoria-js/*" --latest`.
 
 ## Is it really from the registry?
 
 `pnpm-lock.yaml` records where each package came from, with its `sha512` integrity:
 
 ```yaml
-'@factoria-js/core@1.0.3':
+'@factoria-js/core@1.0.1':
   resolution: {integrity: sha512-…, tarball: https://npm.pkg.github.com/…}
 ```
 
@@ -65,7 +65,7 @@ The path in an error such as `node_modules/.pnpm/@factoria-js+console@…/node_m
 
 1. the package README in `node_modules/@factoria-js/<package>/README.md` (offline, the installed version);
 2. the docs site, `https://docs.factoria.id` (guides, how-tos, package pages, `/api/<package>`);
-3. the app itself: `npx fct explain <code>`, `fct route:list`, `fct config:show`, and `fct mcp` for an MCP client;
+3. the app itself: `npx fct explain <code>`, `fct route:list`, `fct config:show`, and `fct docs:mcp` for an MCP client;
 4. only then the framework's code, type declarations (`dist/*.d.ts`) before the compiled `.js`.
 
 For an app created without the agent setup, run `npx fct agents:install`, which writes `AGENTS.md` and the agent setup (see the AI agents guide).

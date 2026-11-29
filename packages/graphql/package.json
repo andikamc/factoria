@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/graphql",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria GraphQL: depth, count and cost limits, per-object rate limits, batching control, introspection off outside local",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/typesense",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria Typesense search driver (REST over fetch, no runtime dependencies)",
   "license": "MIT",
   "type": "module",

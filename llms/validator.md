@@ -1,6 +1,6 @@
 # @factoria-js/validator
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/validator`
 - **Description**: Factoria validator: typed schemas implementing Standard Schema v1
 

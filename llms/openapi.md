@@ -1,6 +1,6 @@
 # @factoria-js/openapi
 
-- **Version**: `1.0.0`
+- **Version**: `1.0.1`
 - **Directory**: `packages/openapi`
 - **Description**: Factoria OpenAPI: a 3.1 document from route schemas, dev-only /docs, a typed client generator and a breaking-change check
 

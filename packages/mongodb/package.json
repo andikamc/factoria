@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/mongodb",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Factoria MongoDB: a typed document ODM with injection-safe queries and transactions",
   "license": "MIT",
   "type": "module",
