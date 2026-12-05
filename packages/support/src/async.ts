@@ -34,7 +34,9 @@ export function createLimiter(concurrency: number): Limiter {
   let cleared = false
 
   function next(): void {
-    while (!cleared && active < concurrency && queue.length > 0) {
+    // `cleared` is set by clear() between calls; the loop re-reads it on every pass, which is the intent.
+    for (;;) {
+      if (cleared || active >= concurrency || queue.length === 0) return
       const entry = queue.shift()!
       active++
       Promise.resolve()

@@ -28,7 +28,9 @@ test('escapeXml uses &apos; where escapeHtml uses &#39;', () => {
 })
 
 test('isRecord accepts class instances and Dates; isPlainObject does not', () => {
-  class Thing {}
+  class Thing {
+    readonly kind = 'thing'
+  }
   assert.equal(isRecord(new Thing()), true)
   assert.equal(isRecord(new Date()), true)
   assert.equal(isRecord([]), false)

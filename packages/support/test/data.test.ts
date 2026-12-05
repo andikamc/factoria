@@ -101,7 +101,7 @@ test('crypto hashes, signs, compares in constant time and makes a monotonic uuid
   assert.equal(randomString(8, '01').length, 8)
   assert.throws(() => randomToken(0), RangeError)
   const ids = Array.from({ length: 50 }, () => uuidv7())
-  assert.deepEqual([...ids].sort(), ids, 'uuidv7 is monotonic within the process')
+  assert.deepEqual(ids.toSorted(), ids, 'uuidv7 is monotonic within the process')
   assert.match(ids[0]!, /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
 })
 

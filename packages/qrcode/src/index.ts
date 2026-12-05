@@ -536,6 +536,11 @@ function penaltyBlocks(modules: Grid): number {
 }
 
 /** N3: the 1:1:3:1:1 finder-like run preceded or followed by four light modules, 40 points each. */
+/** Whether an 11-module line carries the finder-like pattern, one module per entry. */
+function matchesPattern(line: readonly boolean[], pattern: readonly boolean[]): boolean {
+  return line.every((module, index) => module === pattern[index])
+}
+
 function penaltyFinderLike(modules: Grid): number {
   const size = modules.length
   const light = [false, false, false, false]
@@ -544,14 +549,13 @@ function penaltyFinderLike(modules: Grid): number {
     [...light, true, false, true, true, true, false, true],
   ]
   let score = 0
-  const matches = (line: readonly boolean[], pattern: readonly boolean[]): boolean => line.every((module, index) => module === pattern[index])
   for (let line = 0; line < size; line++) {
     const row = modules[line]!
     const column = modules.map((modulesRow) => modulesRow[line]!)
     for (let start = 0; start + 11 <= size; start++) {
       for (const pattern of patterns) {
-        if (matches(row.slice(start, start + 11), pattern!)) score += 40
-        if (matches(column.slice(start, start + 11), pattern!)) score += 40
+        if (matchesPattern(row.slice(start, start + 11), pattern!)) score += 40
+        if (matchesPattern(column.slice(start, start + 11), pattern!)) score += 40
       }
     }
   }

@@ -95,8 +95,7 @@ function alignmentPositions(version: number): number[] {
   const step = Math.ceil((version * 4 + 4) / (count * 2 - 2)) * 2
   const positions: number[] = [6]
   for (let index = count - 1, value = size - 7; index >= 1; index--, value -= step) positions.splice(1, 0, value)
-  positions.sort((a, b) => a - b)
-  return positions
+  return positions.toSorted((a, b) => a - b)
 }
 
 /** Reads the data codeword bits in the standard zig-zag order. */
@@ -170,6 +169,16 @@ function decodeFirstSegment(bytes: readonly number[]): string {
     return text
   }
   throw new Error(`unsupported mode ${mode}`)
+}
+
+/** The FCT_E code a call throws, or `'no throw'` when it does not throw at all. */
+function codeOf(run: () => unknown): string {
+  try {
+    run()
+  } catch (error) {
+    return (error as { code?: string }).code ?? 'no code'
+  }
+  return 'no throw'
 }
 
 test('a byte-mode symbol decodes back to its input', () => {
@@ -262,14 +271,6 @@ test('code128Svg encodes set B and starts with the START B pattern', () => {
 })
 
 test('invalid input is refused with FCT_E149', () => {
-  const codeOf = (run: () => unknown): string => {
-    try {
-      run()
-    } catch (error) {
-      return (error as { code?: string }).code ?? 'no code'
-    }
-    return 'no throw'
-  }
   assert.equal(codeOf(() => qrMatrix('', 'M')), 'FCT_E149')
   assert.equal(codeOf(() => qrMatrix('x'.repeat(8000), 'H')), 'FCT_E149')
   assert.equal(codeOf(() => qrMatrix('ok', 'M', { mask: 9 })), 'FCT_E149')

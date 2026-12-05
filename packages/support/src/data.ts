@@ -321,7 +321,7 @@ export function stableStringify(value: unknown): string {
     if (Array.isArray(node)) return `[${node.map((item) => write(item)).join(',')}]`
     if (typeof node === 'object') {
       const record = node as Record<string, unknown>
-      const keys = Object.keys(record).sort()
+      const keys = Object.keys(record).toSorted()
       return `{${keys.map((key) => `${JSON.stringify(key)}:${write(record[key])}`).join(',')}}`
     }
     // A function or a symbol has no JSON form; `JSON.stringify` drops it, and so does this.

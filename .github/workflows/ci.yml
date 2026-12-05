@@ -114,6 +114,9 @@ jobs:
       - name: testing
         if: always()
         run: node --no-warnings --test --test-timeout=300000 "packages/testing/test/**/*.test.ts"
+      - name: support
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/support/test/**/*.test.ts"
       - name: console
         if: always()
         run: node --no-warnings --test --test-timeout=300000 "packages/console/test/**/*.test.ts"
@@ -146,6 +149,9 @@ jobs:
       - name: http-client
         if: always()
         run: node --no-warnings --test --test-timeout=300000 "packages/http-client/test/**/*.test.ts"
+      - name: telemetry
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/telemetry/test/**/*.test.ts"
       - name: fastify
         if: always()
         run: node --no-warnings --test --test-timeout=300000 "packages/fastify/test/**/*.test.ts"
@@ -285,6 +291,24 @@ jobs:
       - name: storage
         if: always()
         run: node --no-warnings --test --test-timeout=300000 "packages/storage/test/**/*.test.ts"
+      - name: geoip
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/geoip/test/**/*.test.ts"
+      - name: media
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/media/test/**/*.test.ts"
+      - name: ai
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/ai/test/**/*.test.ts"
+      - name: pdf
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/pdf/test/**/*.test.ts"
+      - name: qrcode
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/qrcode/test/**/*.test.ts"
+      - name: turbine
+        if: always()
+        run: node --no-warnings --test --test-timeout=300000 "packages/turbine/test/**/*.test.ts"
       - name: image-optimizer
         if: always()
         run: node --no-warnings --test --test-timeout=300000 "packages/image-optimizer/test/**/*.test.ts"

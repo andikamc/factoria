@@ -178,7 +178,7 @@ function* walkDirectorySync(directory: string, depth: number, options: WalkOptio
 
 /** The names in a directory, sorted, for the sync walker. */
 function readdirSyncEntries(directory: string): string[] {
-  return readdirSync(directory).sort((left, right) => left.localeCompare(right))
+  return readdirSync(directory).toSorted((left, right) => left.localeCompare(right))
 }
 
 /** Options for {@link expandGlob}. */
@@ -508,7 +508,7 @@ async function readdirNames(directory: string): Promise<string[]> {
   const names: string[] = []
   const handle = await opendir(directory)
   for await (const item of handle) names.push(item.name)
-  return names.sort((left, right) => left.localeCompare(right))
+  return names.toSorted((left, right) => left.localeCompare(right))
 }
 
 /** Throws an error with code `EOUTSIDE` when a value is outside its root. */

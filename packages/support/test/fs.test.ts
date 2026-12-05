@@ -28,6 +28,12 @@ function scratch(): { root: string; cleanup: () => void } {
   return { root, cleanup: () => rmSync(root, { recursive: true, force: true }) }
 }
 
+/** Two chunks, so the writer is exercised across more than one write. */
+async function* chunks(): AsyncGenerator<Uint8Array> {
+  yield new TextEncoder().encode('hello ')
+  yield new TextEncoder().encode('world')
+}
+
 test('resolveInside accepts a path under the root and refuses .. , an absolute path and a NUL byte', async () => {
   const { root, cleanup } = scratch()
   try {
@@ -90,10 +96,6 @@ test('writeStreamAtomic writes every chunk and reports the byte count', async ()
   const { root, cleanup } = scratch()
   try {
     const target = join(root, 'stream.txt')
-    async function* chunks(): AsyncGenerator<Uint8Array> {
-      yield new TextEncoder().encode('hello ')
-      yield new TextEncoder().encode('world')
-    }
     const result = await writeStreamAtomic(target, chunks())
     assert.equal(result.bytes, 11)
     assert.equal(readFileSync(target, 'utf8'), 'hello world')
