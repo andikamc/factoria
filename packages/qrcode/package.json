@@ -1,0 +1,44 @@
+{
+  "name": "@factoria-js/qrcode",
+  "version": "1.1.0",
+  "description": "Factoria QR code and Code 128 barcodes as SVG, without dependencies",
+  "license": "MIT",
+  "type": "module",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=26.13.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "publishConfig": {
+    "access": "public",
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/qrcode"
+  },
+  "peerDependencies": {
+    "@factoria-js/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@factoria-js/core": "workspace:*"
+  }
+}
