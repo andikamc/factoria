@@ -86,7 +86,7 @@ A route schema is not a decoration: the validator checks the request before the 
 
 ## Packages
 
-All 60 packages are published under the `@factoria-js` scope on GitHub Packages. GitHub Packages asks for a token even for a public package, so an install needs a GitHub token with `read:packages` ([ADR 0026](docs/adr/0026-github-packages-as-the-only-registry.md)). Every package shares one version, currently `1.0.2`. Each name below links to that package's reference.
+All 68 packages are published under the `@factoria-js` scope on GitHub Packages. GitHub Packages asks for a token even for a public package, so an install needs a GitHub token with `read:packages` ([ADR 0026](docs/adr/0026-github-packages-as-the-only-registry.md)). Every package shares one version, currently `1.1.0`. Each name below links to that package's reference.
 
 ### Core
 
@@ -96,6 +96,7 @@ All 60 packages are published under the `@factoria-js` scope on GitHub Packages.
 | [`validator`](packages/validator/README.md) | Typed schemas implementing Standard Schema v1 |
 | [`console`](packages/console/README.md) | The `fct` CLI, `defineCommand`, inspection commands and `fct check` |
 | [`testing`](packages/testing/README.md) | `createTestApp`, an in-process HTTP client, fake time, event fakes and hook recording |
+| [`support`](packages/support/README.md) | The shared dependency-free toolkit: `async`, `crypto`, `data`, `fs`, `json`, `net`, `process`, `semver`, `stream`, `string` and `url`, plus HTML escaping, cookie reading and the SSRF address check |
 | [`collect`](packages/collect/README.md) | Pure array and iterable helpers: `chunkBy`, `eachCons`, `keyBy`, `paginate`, `sectionBy` |
 | [`dto`](packages/dto/README.md) | Validated, mapped, hidden-field-aware data objects that are also route schemas |
 | [`env-crypt`](packages/env-crypt/README.md) | `fct env:encrypt` and `fct env:decrypt` for deployment secrets |
@@ -117,6 +118,7 @@ All 60 packages are published under the `@factoria-js` scope on GitHub Packages.
 | [`health`](packages/health/README.md) | Liveness and readiness endpoints with pluggable checks and shutdown-aware readiness |
 | [`ignition`](packages/ignition/README.md) | The development error page, with source, request and environment detail |
 | [`sentry`](packages/sentry/README.md) | Reports server faults with route, request id and path — never query strings, headers or bodies |
+| [`telemetry`](packages/telemetry/README.md) | OpenTelemetry spans over OTLP/HTTP and Prometheus metrics from the framework's tracing channels |
 
 ### Data
 
@@ -134,6 +136,7 @@ All 60 packages are published under the `@factoria-js` scope on GitHub Packages.
 | [`meilisearch`](packages/meilisearch/README.md) | Meilisearch search driver over REST, no runtime dependency |
 | [`opensearch`](packages/opensearch/README.md) | OpenSearch search driver over REST, no runtime dependency |
 | [`typesense`](packages/typesense/README.md) | Typesense search driver over REST, no runtime dependency |
+| [`geoip`](packages/geoip/README.md) | A pure-TypeScript MaxMind DB reader for country and city lookups, with a route middleware |
 
 ### Auth and access
 
@@ -171,6 +174,11 @@ All 60 packages are published under the `@factoria-js` scope on GitHub Packages.
 | [`image-optimizer`](packages/image-optimizer/README.md) | Shrinks JPEG, PNG, GIF, WebP and SVG with the optimizer binaries installed on the machine, without a shell |
 | [`inspector`](packages/inspector/README.md) | Records requests, queries, jobs, mail and exceptions in development, behind a gate elsewhere |
 | [`mcp`](packages/mcp/README.md) | An MCP server over stdio exposing app info, routes, schema, config and the last error |
+| [`media`](packages/media/README.md) | Files attached to models in named collections, with conversions, ordering and URLs |
+| [`ai`](packages/ai/README.md) | One client over OpenAI, Anthropic and Gemini for text, tool calls and embeddings, with a fake for tests |
+| [`pdf`](packages/pdf/README.md) | HTML or an allow-listed URL to PDF through headless Chrome, with no shell and the network blocked by default |
+| [`qrcode`](packages/qrcode/README.md) | QR Model 2 and Code 128 barcodes as SVG, with no dependency |
+| [`turbine`](packages/turbine/README.md) | Cluster workers with recycling, zero-downtime rolling reload and crash-loop protection |
 
 ### Views
 

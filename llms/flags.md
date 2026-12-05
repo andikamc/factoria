@@ -1,6 +1,6 @@
 # @factoria-js/flags
 
-- **Version**: `1.0.2`
+- **Version**: `1.1.0`
 - **Directory**: `packages/flags`
 - **Description**: Factoria feature flags: OpenFeature-compatible evaluation with a database provider
 

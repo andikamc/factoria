@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/access",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria access: database-backed roles and permissions with guards, route middleware and ctx.auth.can (inspired by spatie/laravel-permission)",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,15 @@
 # @factoria-js/webhooks
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/core@1.1.0
+  - @factoria-js/http@1.1.0
+  - @factoria-js/http-client@1.1.0
+  - @factoria-js/cache@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes

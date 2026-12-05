@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/security",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria security: CSRF guard (Fetch Metadata + tokens), CORS, rate limiting",
   "license": "MIT",
   "type": "module",

@@ -1,5 +1,13 @@
 # @factoria-js/oracle
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/core@1.1.0
+  - @factoria-js/database@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/mail",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria mail: mailables, SMTP (node:net/tls), log and fake transports",
   "license": "MIT",
   "type": "module",

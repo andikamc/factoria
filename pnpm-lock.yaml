@@ -178,6 +178,9 @@ importers:
       '@factoria-js/admin':
         specifier: workspace:*
         version: link:packages/admin
+      '@factoria-js/ai':
+        specifier: workspace:*
+        version: link:packages/ai
       '@factoria-js/auth':
         specifier: workspace:*
         version: link:packages/auth
@@ -214,6 +217,9 @@ importers:
       '@factoria-js/form-trap':
         specifier: workspace:*
         version: link:packages/form-trap
+      '@factoria-js/geoip':
+        specifier: workspace:*
+        version: link:packages/geoip
       '@factoria-js/graphql':
         specifier: workspace:*
         version: link:packages/graphql
@@ -259,6 +265,9 @@ importers:
       '@factoria-js/mcp':
         specifier: workspace:*
         version: link:packages/mcp
+      '@factoria-js/media':
+        specifier: workspace:*
+        version: link:packages/media
       '@factoria-js/meilisearch':
         specifier: workspace:*
         version: link:packages/meilisearch
@@ -289,6 +298,12 @@ importers:
       '@factoria-js/payment':
         specifier: workspace:*
         version: link:packages/payment
+      '@factoria-js/pdf':
+        specifier: workspace:*
+        version: link:packages/pdf
+      '@factoria-js/qrcode':
+        specifier: workspace:*
+        version: link:packages/qrcode
       '@factoria-js/queue':
         specifier: workspace:*
         version: link:packages/queue
@@ -319,9 +334,15 @@ importers:
       '@factoria-js/storage':
         specifier: workspace:*
         version: link:packages/storage
+      '@factoria-js/support':
+        specifier: workspace:*
+        version: link:packages/support
       '@factoria-js/taggable':
         specifier: workspace:*
         version: link:packages/taggable
+      '@factoria-js/telemetry':
+        specifier: workspace:*
+        version: link:packages/telemetry
       '@factoria-js/template':
         specifier: workspace:*
         version: link:packages/template
@@ -331,6 +352,9 @@ importers:
       '@factoria-js/testing':
         specifier: workspace:*
         version: link:packages/testing
+      '@factoria-js/turbine':
+        specifier: workspace:*
+        version: link:packages/turbine
       '@factoria-js/typesense':
         specifier: workspace:*
         version: link:packages/typesense
@@ -418,6 +442,15 @@ importers:
       '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
+
+  packages/ai:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
+      '@factoria-js/http-client':
+        specifier: workspace:*
+        version: link:../http-client
 
   packages/auth:
     devDependencies:
@@ -597,6 +630,15 @@ importers:
       '@factoria-js/view':
         specifier: workspace:*
         version: link:../view
+
+  packages/geoip:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
+      '@factoria-js/http':
+        specifier: workspace:*
+        version: link:../http
 
   packages/graphql:
     dependencies:
@@ -814,6 +856,18 @@ importers:
         specifier: workspace:*
         version: link:../http
 
+  packages/media:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
+      '@factoria-js/database':
+        specifier: workspace:*
+        version: link:../database
+      '@factoria-js/storage':
+        specifier: workspace:*
+        version: link:../storage
+
   packages/meilisearch:
     devDependencies:
       '@factoria-js/core':
@@ -957,6 +1011,18 @@ importers:
       '@factoria-js/webhooks':
         specifier: workspace:*
         version: link:../webhooks
+
+  packages/pdf:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/qrcode:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/queue:
     devDependencies:
@@ -1129,6 +1195,8 @@ importers:
         specifier: workspace:*
         version: link:../testing
 
+  packages/support: {}
+
   packages/taggable:
     devDependencies:
       '@factoria-js/core':
@@ -1140,6 +1208,12 @@ importers:
       '@factoria-js/testing':
         specifier: workspace:*
         version: link:../testing
+
+  packages/telemetry:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/template:
     devDependencies:
@@ -1194,6 +1268,12 @@ importers:
       '@factoria-js/validator':
         specifier: workspace:*
         version: link:../validator
+
+  packages/turbine:
+    devDependencies:
+      '@factoria-js/core':
+        specifier: workspace:*
+        version: link:../core
 
   packages/typesense:
     devDependencies:

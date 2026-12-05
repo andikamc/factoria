@@ -1,5 +1,13 @@
 # @factoria-js/dto
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/core@1.1.0
+  - @factoria-js/validator@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes

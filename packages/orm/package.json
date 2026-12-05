@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/orm",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria ORM: schema-first models, relations, eager loading, mass-assignment and lazy-loading guards, factories, schema diff",
   "license": "MIT",
   "type": "module",

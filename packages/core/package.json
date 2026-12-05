@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/core",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria core: container, inject(), providers, plugins, hooks, lifecycle, config, env, logger, errors, hashing and encryption",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/sitemap",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria sitemap: sitemap XML from your data, sitemap index and splitting, routes and robots.txt helpers (inspired by spatie/laravel-sitemap)",
   "license": "MIT",
   "type": "module",

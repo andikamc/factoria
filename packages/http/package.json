@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/http",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria HTTP: kernel, router, controllers, middleware, Problem Details, security headers, node driver",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 # @factoria-js/core
 
-- **Version**: `1.0.2`
+- **Version**: `1.1.0`
 - **Directory**: `packages/core`
 - **Description**: Factoria core: container, inject(), providers, plugins, hooks, lifecycle, config, env, logger, errors, hashing and encryption
 

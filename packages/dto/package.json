@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/dto",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria typed data objects: validated, mapped, hidden-field-aware DTOs that are route schemas (inspired by spatie/laravel-data)",
   "license": "MIT",
   "type": "module",

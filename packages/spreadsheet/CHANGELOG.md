@@ -1,5 +1,14 @@
 # @factoria-js/spreadsheet
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/core@1.1.0
+  - @factoria-js/reports@1.1.0
+  - @factoria-js/storage@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes

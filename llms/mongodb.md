@@ -1,6 +1,6 @@
 # @factoria-js/mongodb
 
-- **Version**: `1.0.2`
+- **Version**: `1.1.0`
 - **Directory**: `packages/mongodb`
 - **Description**: Factoria MongoDB: a typed document ODM with injection-safe queries and transactions
 

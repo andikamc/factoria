@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/inspector",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria inspector: records requests, queries, jobs, mail and exceptions in development, behind a gate elsewhere",
   "license": "MIT",
   "type": "module",

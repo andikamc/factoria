@@ -1,6 +1,6 @@
 # @factoria-js/admin
 
-- **Version**: `1.0.2`
+- **Version**: `1.1.0`
 - **Directory**: `packages/admin`
 - **Description**: Factoria admin panel: server-rendered list, show, create, edit and delete screens for ORM models, policy-checked and audited
 

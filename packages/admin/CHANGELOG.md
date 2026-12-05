@@ -1,5 +1,17 @@
 # @factoria-js/admin
 
+## 1.1.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/core@1.1.0
+  - @factoria-js/http@1.1.0
+  - @factoria-js/auth@1.1.0
+  - @factoria-js/orm@1.1.0
+  - @factoria-js/security@1.1.0
+  - @factoria-js/session@1.1.0
+
 ## 1.0.2
 
 ### Patch Changes

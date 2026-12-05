@@ -1,6 +1,6 @@
 # @factoria-js/ignition
 
-- **Version**: `1.0.2`
+- **Version**: `1.1.0`
 - **Directory**: `packages/ignition`
 - **Description**: Factoria Ignition error page: spatie/ignition's UI for development errors
 

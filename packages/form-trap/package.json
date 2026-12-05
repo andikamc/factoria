@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/form-trap",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria form trap: honeypot field and minimum fill time against form spam bots (inspired by spatie/laravel-honeypot)",
   "license": "MIT",
   "type": "module",

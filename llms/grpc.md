@@ -1,6 +1,6 @@
 # @factoria-js/grpc
 
-- **Version**: `1.0.2`
+- **Version**: `1.1.0`
 - **Directory**: `packages/grpc`
 - **Description**: Factoria gRPC on Connect: gRPC, gRPC-Web and the Connect protocol from one service definition
 

@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/http-client",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "description": "Factoria HTTP client: retries, timeouts, concurrency pool, fakes and SSRF protection",
   "license": "MIT",
   "type": "module",
