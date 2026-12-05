@@ -24,6 +24,9 @@ test('address classifier refuses loopback, private, link-local and mapped forms'
     '127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '100.64.0.1', '100.127.255.255',
     '169.254.169.254', '0.0.0.0', '::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', '::ffff:127.0.0.1',
     '::ffff:7f00:1', '::ffff:169.254.169.254', '::ffff:a9fe:a9fe', '64:ff9b::a00:1',
+    // The IPv6 forms that embed a non-public IPv4 address and are easy to forget.
+    '::ffff:0:127.0.0.1', '::ffff:0:169.254.169.254', '64:ff9b:1::a00:1', '64:ff9b:1::a9fe:a9fe',
+    '2001:db8::1', 'fd00:ec2::254',
   ]
   for (const address of forbidden) assert.equal(isForbiddenAddress(address), true, address)
   const allowed = ['93.184.216.34', '8.8.8.8', '172.15.0.1', '172.32.0.1', '100.63.0.1', '2606:4700:4700::1111']
