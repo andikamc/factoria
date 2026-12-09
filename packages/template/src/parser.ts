@@ -8,6 +8,7 @@ import type { Expr } from './expression.ts'
 import { TemplateSyntaxError, tokenize } from './lexer.ts'
 import type { Token } from './lexer.ts'
 
+/** One node of a parsed template: literal text, an output, a directive (`if`, `each`, `section`, …) or a component. */
 export type Node =
   | { readonly type: 'text'; readonly value: string }
   | { readonly type: 'output'; readonly raw: boolean; readonly expr: Expr; readonly line: number }
@@ -17,19 +18,26 @@ export type Node =
   | { readonly type: 'yield'; readonly name: string; readonly fallback: Expr | undefined; readonly line: number }
   | { readonly type: 'include'; readonly name: Expr; readonly data: Expr | undefined; readonly line: number }
   | { readonly type: 'component'; readonly name: string; readonly props: readonly { readonly key: string; readonly value: Expr }[]; readonly body: readonly Node[]; readonly slots: readonly { readonly name: string; readonly body: readonly Node[] }[]; readonly line: number }
+  | { readonly type: 'fragment'; readonly name: string; readonly inline: boolean; readonly body: readonly Node[]; readonly line: number }
+  | { readonly type: 'renderFragment'; readonly name: string; readonly data: Expr | undefined; readonly line: number }
   | { readonly type: 'csrf'; readonly line: number }
+  | { readonly type: 'cspNonce'; readonly line: number }
   | { readonly type: 'formTrap'; readonly line: number }
   | { readonly type: 'vite'; readonly entries: readonly Expr[]; readonly line: number }
   | { readonly type: 'json'; readonly expr: Expr; readonly line: number }
   | { readonly type: 'inertia'; readonly line: number }
   | { readonly type: 'inertiaHead'; readonly line: number }
 
+/** A parsed `.tpl.html` file: the name of its `@layout` (if any) and its top-level nodes. */
 export interface Template {
   readonly layout: string | undefined
   readonly body: readonly Node[]
 }
 
 const MAX_NESTING = 100
+
+/** Names of `@fragment`s: they are also the part after `#` in `render('view#name')`. */
+export const FRAGMENT_NAME = /^[A-Za-z][A-Za-z0-9_-]*$/
 
 function kebabToCamel(name: string): string {
   return name.replace(/-([a-z0-9])/g, (_, c: string) => c.toUpperCase())
@@ -39,6 +47,7 @@ class TemplateParser {
   readonly #tokens: readonly Token[]
   #index = 0
   #depth = 0
+  readonly #fragments = new Set<string>()
   layout: string | undefined
 
   constructor(source: string) {
@@ -143,6 +152,31 @@ class TemplateParser {
         if (args[0] === undefined || args.length > 2) throw new TemplateSyntaxError("@include needs a name and optional data, as in @include('partial', { a: 1 })", line)
         return [{ type: 'include', name: args[0], data: args[1], line }]
       }
+      case 'fragment': {
+        const args = this.#args(token)
+        const first = args[0]
+        const second = args[1]
+        if (first === undefined || first.t !== 'lit' || typeof first.v !== 'string' || args.length > 2 || (second !== undefined && (second.t !== 'lit' || second.v !== false))) {
+          throw new TemplateSyntaxError("@fragment needs a quoted name and an optional false, as in @fragment('rows') or @fragment('rows', false)", line)
+        }
+        if (!FRAGMENT_NAME.test(first.v)) throw new TemplateSyntaxError(`Invalid fragment name "${first.v}"`, line)
+        if (this.#depth > 1) throw new TemplateSyntaxError('@fragment must be at the top level of the template', line)
+        if (this.#fragments.has(first.v)) throw new TemplateSyntaxError(`A template can define the fragment "${first.v}" only once`, line)
+        this.#fragments.add(first.v)
+        const body = this.parseBody((t) => t.type === 'directive' && t.name === 'endfragment')
+        this.#expectEnd('endfragment', `@fragment('${first.v}')`, line)
+        return [{ type: 'fragment', name: first.v, inline: second === undefined, body, line }]
+      }
+      case 'renderFragment': {
+        const args = this.#args(token)
+        const first = args[0]
+        if (first === undefined || first.t !== 'lit' || typeof first.v !== 'string' || args.length > 2) {
+          throw new TemplateSyntaxError("@renderFragment needs a quoted name and optional data, as in @renderFragment('row', { user })", line)
+        }
+        return [{ type: 'renderFragment', name: first.v, data: args[1], line }]
+      }
+      case 'cspNonce':
+        return [{ type: 'cspNonce', line }]
       case 'csrf':
         return [{ type: 'csrf', line }]
       case 'formTrap':
@@ -158,6 +192,8 @@ class TemplateParser {
         return [{ type: 'inertia', line }]
       case 'inertiaHead':
         return [{ type: 'inertiaHead', line }]
+      case 'endfragment':
+        throw new TemplateSyntaxError('Unexpected @endfragment without a matching @fragment', line)
       case 'elseif':
       case 'else':
       case 'endif':

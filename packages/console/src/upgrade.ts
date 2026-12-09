@@ -7,7 +7,7 @@
  * `.ts` file of the app outside node_modules/dist, writes changed files, and bumps the dependency.
  * `--dry-run` reports what would change and writes nothing. Codemods run in name order per package.
  */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FactoriaError } from '@factoria-js/core'

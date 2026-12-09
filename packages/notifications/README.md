@@ -60,3 +60,37 @@ notifications.extend('broadcast', {
 ```
 
 A notification supplies the payload for a custom channel with `toChannel: { broadcast: (user) => ({ … }) }`.
+
+## Web push
+
+`webPush` sends a browser push notification (RFC 8030) with payload encryption (RFC 8291, `aes128gcm` from RFC 8188) and VAPID authentication (RFC 8292). It uses only `node:crypto` and `fetch`.
+
+<!-- no-test -->
+```ts
+import { defineNotification, generateVapidKeys, notifications, webPush } from '@factoria-js/notifications'
+
+const keys = generateVapidKeys() // run once; store both keys in configuration
+
+const pushed = webPush({
+  vapid: { publicKey: keys.publicKey, privateKey: keys.privateKey, subject: 'mailto:ops@factoria.id' },
+  onExpired: async (subscription, user) => {
+    await deleteSubscription(user.id, subscription.endpoint) // the push service said this one is gone (404 or 410)
+  },
+})
+```
+
+The notifiable supplies its subscriptions as `pushSubscriptions` (the `endpoint` and `keys` that `PushManager.subscribe()` returns). A notification supplies `toChannel: { webPush: (user) => ({ … }) }`. Register the channel with `notifications.extend('webPush', pushed)`. Options: `ttl` (default 86 400 s), `urgency`, `topic`, and `fetch` for tests.
+
+## SMS and WhatsApp
+
+`sms` and `whatsapp` send to `user.phone`, which must be E.164 (`+` and up to 15 digits). Each takes a provider: `twilio` (SMS), `twilioWhatsApp` (WhatsApp through Twilio, text only), or `whatsAppCloud` (Meta's WhatsApp Cloud API, text or an approved template).
+
+<!-- no-test -->
+```ts
+import { sms, twilio, whatsapp, whatsAppCloud } from '@factoria-js/notifications'
+
+notifications.extend('sms', sms({ provider: twilio({ accountSid, authToken, from: '+15550001111' }) }))
+notifications.extend('whatsapp', whatsapp({ provider: whatsAppCloud({ phoneNumberId, accessToken }) }))
+```
+
+A provider refusal raises `FCT_E160` with the HTTP status and the provider's error code in `meta`. Credentials are never included in an error, its message or its `meta`.

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, stat, writeFile } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { describe, it } from 'node:test'
@@ -171,7 +171,7 @@ describe('spoolUploads', () => {
   it('cleans up already-spooled temp files when a later file is refused or signal aborts', async () => {
     await withDir(async (dir) => {
       const spoolParent = join(dir, 'spools')
-      await import('node:fs/promises').then((fs) => fs.mkdir(spoolParent, { recursive: true }))
+      await import('@factoria-js/support/fs/promises').then((fs) => fs.mkdir(spoolParent, { recursive: true }))
 
       const runSpool = async (body: Uint8Array, extra: Partial<SpoolUploadOptions> = {}) => {
         await using app = await createTestApp({

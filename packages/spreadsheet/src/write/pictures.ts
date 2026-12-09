@@ -5,8 +5,8 @@
  * A picture whose cell has a link opens that link when clicked.
  */
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
-import { mkdtemp, rm, statfs, writeFile } from 'node:fs/promises'
+import { createReadStream } from '@factoria-js/support/fs'
+import { mkdtemp, rm, statfs, writeFile } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'

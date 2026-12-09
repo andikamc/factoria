@@ -1,10 +1,10 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { dirname, resolve } from 'node:path'
 import { FactoriaError, definePlugin } from '@factoria-js/core'
 import type { AppContext } from '@factoria-js/core'
 import type { Router } from '@factoria-js/http'
 import { generateClient } from './client.ts'
-import type { OpenApiDocument, OpenApiPluginOptions } from './contracts.ts'
+import type { OpenApiDocument, OpenApiPluginOptions, OpenApiVersion } from './contracts.ts'
 import { breakingAllowed, diffOpenApi } from './diff.ts'
 import { buildOpenApi } from './document.ts'
 import { renderOpenApiHtml } from './html.ts'
@@ -28,7 +28,8 @@ const openapiPlugin = definePlugin<OpenApiPluginOptions>({
   requires: { plugins: ['@factoria-js/http'] },
   boot({ app, config, extend, container }) {
     const path = config.path ?? '/docs'
-    const document = (): OpenApiDocument => buildOpenApi(container.make('http.router' as never) as Router, config)
+    const document = (openapiVersion = config.openapiVersion): OpenApiDocument =>
+      buildOpenApi(container.make('http.router' as never) as Router, { ...config, openapiVersion })
     // /docs is a development tool: off outside `local` unless explicitly turned on.
     if (app.env === 'local' || config.serveInProduction === true) {
       extend.router((router) => {
@@ -50,9 +51,10 @@ const openapiPlugin = definePlugin<OpenApiPluginOptions>({
       name: 'generate:openapi',
       description: 'Write the OpenAPI 3.1 document of the routes',
       definition: {
-        description: 'Write the OpenAPI 3.1 document of the routes',
+        description: 'Write the OpenAPI document of the routes (3.1.0 by default, or 3.2.0)',
         flags: {
           out: { type: 'string', description: 'Output file (default openapi.json)' },
+          'openapi-version': { type: 'string', description: 'OpenAPI version of the document: 3.1.0 (default) or 3.2.0' },
           html: { type: 'string', description: 'Also write a self-contained HTML reference to this path' },
           check: {
             type: 'boolean',
@@ -66,7 +68,12 @@ const openapiPlugin = definePlugin<OpenApiPluginOptions>({
           const out = typeof context.flags.out === 'string' ? context.flags.out : 'openapi.json'
           const htmlPath = typeof context.flags.html === 'string' && context.flags.html !== '' ? context.flags.html : undefined
           const check = context.flags.check === true
-          const doc = document()
+          const requested = context.flags['openapi-version']
+          if (requested !== undefined && requested !== '3.1.0' && requested !== '3.2.0') {
+            context.output.error(`--openapi-version must be 3.1.0 or 3.2.0, got ${String(requested)}.`)
+            return 1
+          }
+          const doc = document(requested as OpenApiVersion | undefined)
           const jsonText = `${JSON.stringify(doc, null, 2)}\n`
           const rendered = htmlPath === undefined ? undefined : renderOpenApiHtml(doc, { title: config.title })
 

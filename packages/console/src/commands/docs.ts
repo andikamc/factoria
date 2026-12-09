@@ -1,7 +1,10 @@
+import { mkdirSync, writeFileSync } from '@factoria-js/support/fs'
+import { dirname, relative, resolve } from 'node:path'
 import { ERROR_CODES, FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import type { Command } from '../contracts.ts'
 import { buildDocsIndex } from '../docs/index.ts'
+import { buildLlmsTxt } from '../docs/llms.ts'
 import { serveDocsMcp } from '../docs/mcp.ts'
 import type { DocEntry, DocKind } from '../docs/index.ts'
 
@@ -46,11 +49,22 @@ export const docsCommand = defineCommand('docs', {
     package: { type: 'string', description: 'Only this package (e.g. orm or @factoria-js/orm)' },
     kind: { type: 'string', description: 'Only guide, api, error or command' },
     limit: { type: 'number', description: 'Most results (default 8)' },
+    llms: { type: 'boolean', description: 'Write llms.txt (https://llmstxt.org): the guides and installed packages as links' },
+    full: { type: 'boolean', description: 'With --llms, write llms-full.txt instead: the full text of the guides, READMEs and error codes' },
+    output: { type: 'string', description: 'With --llms, the file to write (default llms.txt, or llms-full.txt with --full)' },
   },
   run({ args, flags, output, cwd }) {
     const index = buildDocsIndex({ root: cwd, errors: ERROR_CODES, commands: commandSource().filter((command) => command.definition.hidden !== true).map((command) => ({ name: command.name, description: command.definition.description, ...(command.definition.flags === undefined ? {} : { flags: command.definition.flags }) })) })
     if (index.packages.length === 0) {
       throw new FactoriaError('FCT_E062', 'No @factoria-js/* package is installed here: run it inside a Factoria project after installing dependencies.')
+    }
+
+    if (flags.llms === true) {
+      const target = resolve(cwd, typeof flags.output === 'string' ? flags.output : flags.full === true ? 'llms-full.txt' : 'llms.txt')
+      mkdirSync(dirname(target), { recursive: true })
+      writeFileSync(target, buildLlmsTxt({ root: cwd, outputDir: dirname(target), index, errors: ERROR_CODES, full: flags.full === true }), 'utf8')
+      output.success(`Wrote ${relative(cwd, target) || target}`)
+      return 0
     }
 
     if (typeof flags.read === 'string') {

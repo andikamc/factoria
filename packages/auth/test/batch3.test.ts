@@ -289,6 +289,60 @@ describe('TokenGuard listTokens, findToken, revokeOwnedToken, pruneExpired', () 
   })
 })
 
+describe('TokenGuard id shape and pruneExpired options', () => {
+  it('createToken never returns an id starting with `-`, so the CLI can take it as an argument', async () => {
+    const tokens = tokenGuard({ now: () => 1_000_000 })
+    await using app = await createTestApp({ plugins: [http(), database(dbConfig), auth({ guards: { api: tokens }, default: 'api' })] })
+    assert.ok(app.app)
+    const ids = new Set<string>()
+    for (let i = 0; i < 2000; i++) {
+      const created = await tokens.createToken({ id: 1 }, { name: `t${i}`, abilities: [] })
+      assert.match(created.token.id, /^[A-Za-z0-9_-]{16}$/)
+      assert.equal(created.token.id.startsWith('-'), false)
+      ids.add(created.token.id)
+    }
+    assert.equal(ids.size, 2000)
+  })
+
+  it('pruneExpired({ user }) deletes only that user\'s expired tokens; before accepts Date, number and options', async () => {
+    let clock = 1_000_000
+    const tokens = tokenGuard({ now: () => clock })
+    await using app = await createTestApp({ plugins: [http(), database(dbConfig), auth({ guards: { api: tokens }, default: 'api' })] })
+    assert.ok(app.app)
+    const alice = { id: 'alice' }
+    const bob = { id: 'bob' }
+    await tokens.createToken(alice, { name: 'a-old', abilities: [], expiresAt: 1_100_000 })
+    await tokens.createToken(alice, { name: 'a-new', abilities: [], expiresAt: 1_900_000 })
+    const bobOld = await tokens.createToken(bob, { name: 'b-old', abilities: [], expiresAt: 1_100_000 })
+    await tokens.createToken(alice, { name: 'a-forever', abilities: [] })
+
+    assert.equal(await tokens.pruneExpired({ before: 1_200_000, user: alice }), 1)
+    assert.equal((await tokens.listTokens(alice)).length, 2)
+    assert.ok(await tokens.findToken(bobOld.token.id))
+
+    assert.equal(await tokens.pruneExpired({ before: 1_200_000, user: { id: 'bob' } }), 1)
+    assert.equal(await tokens.findToken(bobOld.token.id), undefined)
+
+    assert.equal(await tokens.pruneExpired(new Date(2_000_000)), 1)
+    assert.equal((await tokens.listTokens(alice)).length, 1)
+
+    await tokens.createToken(alice, { name: 'a-again', abilities: [], expiresAt: 1_300_000 })
+    assert.equal(await tokens.pruneExpired(1_400_000), 1)
+    clock = 1_500_000
+    assert.equal(await tokens.pruneExpired(), 0)
+  })
+
+  it('a non-finite cutoff in options throws FCT_E090 and deletes nothing', async () => {
+    const tokens = tokenGuard({ now: () => 1_000_000 })
+    await using app = await createTestApp({ plugins: [http(), database(dbConfig), auth({ guards: { api: tokens }, default: 'api' })] })
+    assert.ok(app.app)
+    await tokens.createToken({ id: 'alice' }, { name: 'a', abilities: [], expiresAt: 1_100_000 })
+    await assert.rejects(tokens.pruneExpired({ before: Number.NaN, user: { id: 'alice' } }), (error: unknown) => (error as { code?: string }).code === 'FCT_E090')
+    await assert.rejects(tokens.pruneExpired({ before: new Date('invalid') }), (error: unknown) => (error as { code?: string }).code === 'FCT_E090')
+    assert.equal((await tokens.listTokens({ id: 'alice' })).length, 1)
+  })
+})
+
 describe('auth:token:* CLI commands', () => {
   it('registers auth:token:* commands only when a token guard is configured, and rejects invalid tokenGuard option', async () => {
     const appWithoutToken = createApp({

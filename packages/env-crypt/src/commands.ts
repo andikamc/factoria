@@ -1,5 +1,5 @@
-import { existsSync } from 'node:fs'
-import { readFile, writeFile } from 'node:fs/promises'
+import { existsSync } from '@factoria-js/support/fs'
+import { readFile, writeFile } from '@factoria-js/support/fs/promises'
 import { resolve } from 'node:path'
 import { isFactoriaError } from '@factoria-js/core'
 import type { Command, CommandContext } from '@factoria-js/console'

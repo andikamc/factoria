@@ -2,11 +2,16 @@ import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import type { Logger, ValidationIssue } from '@factoria-js/core'
 import { assertUpsertDialect, compileInsertIfAbsent, compileUpsert, hasOnConflict } from '@factoria-js/database'
 import type { Database, DbValue, Dialect, Operator, QueryBuilder, QueryResult, Row } from '@factoria-js/database'
-import { camelCase, snakeCase } from './columns.ts'
+import { camelCase } from './columns.ts'
+import { escapeLike, snakeCase } from '@factoria-js/support'
 import { dedupeRows, restoreDedupedRows } from './dedupe.ts'
 import { bulkEntries, changeEntry, historyOf, recordChanges, recordSummary, registerHistory, reportHistoryFailure, rowEntry } from './history.ts'
 import type { ChangeEntry } from './history.ts'
+import { blindIndexesOf, encryptedAttributes, encryptedOf, indexColumn, readColumn, refuse, registerEncrypted, seal, storedColumns } from './encryption.ts'
 import { queryableOf } from './upsert.ts'
+import { OrmRuntimeToken, scopedValue } from './runtime.ts'
+import type { OrmRuntime } from './runtime.ts'
+import { resolveSlug, uniqueSlug } from './slug.ts'
 import { uuidv7 } from './uuid.ts'
 import type {
   BelongsToManyOptions,
@@ -25,6 +30,7 @@ import type {
   ModelInstance,
   Page,
   QueryClient,
+  ReencryptOptions,
   RelatedHandle,
   Scope,
   ScopeQuery,
@@ -35,26 +41,29 @@ import type {
 // Runtime configuration: where models find their database and how lazy loads behave.
 // ─────────────────────────────────────────────────────────────────────────────
 
-interface OrmRuntime {
-  db: Database | undefined
-  lazyLoading: 'throw' | 'log'
-  logger: Logger | undefined
-}
+const moduleRuntime: OrmRuntime = { db: undefined, lazyLoading: 'throw', logger: undefined }
 
-const runtime: OrmRuntime = { db: undefined, lazyLoading: 'throw', logger: undefined }
+/**
+ * The runtime of the running app's container when `orm()` booted there, else the module-level one that
+ * `useDatabase()` sets (standalone use and tests outside `container.run()`).
+ */
+function activeRuntime(): OrmRuntime {
+  return scopedValue(OrmRuntimeToken) ?? moduleRuntime
+}
 
 /**
  * Connects models to a database manager (the `orm()` plugin calls this on boot). Tests may call it
  * directly. `lazyLoading` decides what reading an unloaded relation does.
  */
 export function useDatabase(db: Database | undefined, options: { readonly lazyLoading?: 'throw' | 'log'; readonly logger?: Logger } = {}): void {
-  runtime.db = db
-  runtime.lazyLoading = options.lazyLoading ?? 'throw'
-  runtime.logger = options.logger
+  moduleRuntime.db = db
+  moduleRuntime.lazyLoading = options.lazyLoading ?? 'throw'
+  moduleRuntime.logger = options.logger
 }
 
 function clientFor(definition: ModelDefinition, client: QueryClient | undefined): QueryClient {
   if (client !== undefined) return client
+  const runtime = activeRuntime()
   if (runtime.db === undefined) {
     throw new FactoriaError('FCT_E070', `Model "${definition.table}" has no database: register the orm() plugin, or call useDatabase(db) in tests.`)
   }
@@ -154,6 +163,7 @@ type ModelClass = ModelCtor<ModelInstance & Record<string, unknown>> & { readonl
 
 function lazyAccess(owner: ModelClass, name: string, kind: RelationKind): unknown {
   const message = `${owner.name}.${name} was read but not loaded. Add with('${name}') to the query, or await model.load('${name}').`
+  const runtime = activeRuntime()
   if (runtime.lazyLoading === 'throw') throw new FactoriaError('FCT_E080', message, { meta: { model: owner.name, relation: name } })
   runtime.logger?.warn({ code: 'FCT_E080', model: owner.name, relation: name }, message)
   return kind === 'hasMany' || kind === 'belongsToMany' ? [] : null
@@ -202,7 +212,17 @@ function columnName(definition: ModelDefinition, attribute: string): string {
 
 function toRow(definition: ModelDefinition, values: Record<string, unknown>): Record<string, DbValue> {
   const row: Record<string, DbValue> = {}
-  for (const [attribute, value] of Object.entries(values)) row[columnName(definition, attribute)] = value as DbValue
+  for (const [attribute, value] of Object.entries(values)) {
+    const column = columnName(definition, attribute)
+    if (encryptedOf(definition, attribute) === undefined) {
+      row[column] = value as DbValue
+      continue
+    }
+    // Encrypted: the row gets the ciphertext; a deterministic column also gets its blind index (null when cleared).
+    const sealed = seal(definition, attribute, value)
+    row[column] = sealed.ciphertext
+    if (encryptedOf(definition, attribute)?.deterministic === true) row[indexColumn(column)] = sealed.index
+  }
   return row
 }
 
@@ -212,8 +232,9 @@ function hydrate(owner: ModelClass, row: Row): ModelInstance & Record<string, un
   for (const [attribute, meta] of Object.entries(owner.definition.columns)) {
     const name = meta.column ?? snakeCase(attribute)
     if (Object.hasOwn(row, name)) {
-      instance[attribute] = row[name]
-      state.original[attribute] = row[name]
+      const plain = readColumn(owner.definition, attribute, row[name])
+      instance[attribute] = plain
+      state.original[attribute] = plain
     }
   }
   state.exists = true
@@ -314,6 +335,17 @@ class Query {
     return new Query(this.#owner, this.#client, this.#steps, this.#with, 'only')
   }
 
+  /**
+   * Selects only the named attributes. The primary key and the version column are always included, because
+   * hydration needs them. Encrypted attributes are selected as stored and decrypted on read.
+   */
+  select(...attributes: readonly string[]): Query {
+    const definition = this.#owner.definition
+    const names = [...new Set([definition.primaryKey, ...(definition.version === undefined ? [] : [definition.version]), ...attributes])]
+    const columns = names.map((attribute) => columnName(definition, attribute))
+    return this.#add((b) => b.select(...columns))
+  }
+
   #column(attribute: string): string {
     return columnName(this.#owner.definition, attribute)
   }
@@ -338,23 +370,54 @@ class Query {
   }
 
   where(attribute: string, operatorOrValue: unknown, value?: unknown): Query {
+    const definition = this.#owner.definition
+    if (encryptedOf(definition, attribute) !== undefined) {
+      if (arguments.length >= 3 && operatorOrValue !== '=') refuse(definition, attribute, `operator "${String(operatorOrValue)}" is not supported (only "=" and equality through where(${attribute}, value))`)
+      return this.whereIn(attribute, [arguments.length >= 3 ? value : operatorOrValue])
+    }
     const column = this.#column(attribute)
     return value === undefined && arguments.length < 3 ? this.#condition((b) => b.where(column, operatorOrValue as DbValue)) : this.#condition((b) => b.where(column, operatorOrValue as Operator, value as DbValue))
   }
 
   orWhere(attribute: string, operatorOrValue: unknown, value?: unknown): Query {
+    if (encryptedOf(this.#owner.definition, attribute) !== undefined) refuse(this.#owner.definition, attribute, 'orWhere() is not supported; use where() or whereIn() on a deterministic column')
     const column = this.#column(attribute)
     return value === undefined && arguments.length < 3 ? this.#condition((b) => b.orWhere(column, operatorOrValue as DbValue)) : this.#condition((b) => b.orWhere(column, operatorOrValue as Operator, value as DbValue))
   }
 
   whereIn(attribute: string, values: readonly unknown[]): Query {
+    const definition = this.#owner.definition
+    const option = encryptedOf(definition, attribute)
+    if (option !== undefined) {
+      if (option.deterministic !== true) refuse(definition, attribute, 'search needs a deterministic column: declare it col.encrypted({ deterministic: true })')
+      // Every key's index of every value, so rows written under a previous APP_PREVIOUS_KEYS entry still match.
+      const indexes = values.flatMap((value) => blindIndexesOf(definition, attribute, value))
+      const column = indexColumn(this.#column(attribute))
+      return this.#condition((b) => b.whereIn(column, indexes as DbValue[]))
+    }
     const column = this.#column(attribute)
     return this.#condition((b) => b.whereIn(column, values as DbValue[]))
   }
 
   whereNotIn(attribute: string, values: readonly unknown[]): Query {
+    if (encryptedOf(this.#owner.definition, attribute) !== undefined) refuse(this.#owner.definition, attribute, 'whereNotIn() is not supported on an encrypted column')
     const column = this.#column(attribute)
     return this.#condition((b) => b.whereNotIn(column, values as DbValue[]))
+  }
+
+  /**
+   * Matches text literally: `%`, `_` and `!` in `text` match themselves, never as LIKE wildcards. `mode` picks
+   * where the text may sit in the value. Refused on encrypted columns with FCT_E024.
+   */
+  whereContains(attribute: string, text: string, options: { readonly mode?: 'contains' | 'startsWith' | 'endsWith' } = {}): Query {
+    const definition = this.#owner.definition
+    if (encryptedOf(definition, attribute) !== undefined) refuse(definition, attribute, 'whereContains() (LIKE search) is not supported on an encrypted column')
+    if (typeof text !== 'string') throw new FactoriaError('FCT_E024', `${definition.table}.whereContains() needs a string, not ${typeof text}.`)
+    const escaped = escapeLike(text)
+    const mode = options.mode ?? 'contains'
+    const pattern = mode === 'startsWith' ? `${escaped}%` : mode === 'endsWith' ? `%${escaped}` : `%${escaped}%`
+    const column = this.#column(attribute)
+    return this.#condition((b, dialect) => b.whereRaw(`${dialect.quoteIdentifier(column)} like ? escape '!'`, [pattern]))
   }
 
   whereNull(attribute: string): Query {
@@ -368,11 +431,13 @@ class Query {
   }
 
   whereBetween(attribute: string, range: readonly [unknown, unknown]): Query {
+    if (encryptedOf(this.#owner.definition, attribute) !== undefined) refuse(this.#owner.definition, attribute, 'whereBetween() (ranges) is not supported on an encrypted column')
     const column = this.#column(attribute)
     return this.#condition((b) => b.whereBetween(column, range as [DbValue, DbValue]))
   }
 
   orderBy(attribute: string, direction: 'asc' | 'desc' = 'asc'): Query {
+    if (encryptedOf(this.#owner.definition, attribute) !== undefined) refuse(this.#owner.definition, attribute, 'orderBy() is not supported: ciphertext has no useful order')
     const column = this.#column(attribute)
     return this.#add((b) => b.orderBy(column, direction))
   }
@@ -479,15 +544,16 @@ class Query {
     const history = historyOf(definition)
     if (history === undefined) return run()
     const client = clientFor(definition, this.#client)
+    const logger = activeRuntime().logger
     let before: Row[] | undefined
     try {
       before = await this.#readBefore(history.limit)
     } catch (error) {
-      reportHistoryFailure(definition, error, runtime.logger)
+      reportHistoryFailure(definition, error, logger)
     }
     const affected = await run()
-    if (before === undefined) await recordSummary(client, definition, event, affected, values, runtime.logger)
-    else await recordChanges(client, definition, event, bulkEntries(definition, attributes, before, values), runtime.logger)
+    if (before === undefined) await recordSummary(client, definition, event, affected, values, logger)
+    else await recordChanges(client, definition, event, bulkEntries(definition, attributes, before, values), logger)
     return affected
   }
 
@@ -592,7 +658,7 @@ async function deleteRow(instance: ModelInstance, client: QueryClient | undefine
     throw mapConstraintError(definition, error, { [pk]: self[pk] })
   }
   state.exists = false
-  if (historyOf(definition) !== undefined) await recordChanges(db, definition, 'delete', [changeEntry(definition, self[pk], state.original, {})], runtime.logger)
+  if (historyOf(definition) !== undefined) await recordChanges(db, definition, 'delete', [changeEntry(definition, self[pk], state.original, {})], activeRuntime().logger)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -613,6 +679,38 @@ function withGenerated(definition: ModelDefinition, values: Record<string, unkno
 /** One bound value as the row-key text upsert history uses to find a row again. */
 function keyText(value: unknown): string {
   return JSON.stringify(serialize(value ?? null))
+}
+
+/**
+ * Rewrites every encrypted value under the current key. Rows are read with every key the app accepts, so a row
+ * written under an old key decrypts; each is sealed again with the current key and saved by primary key. Rows are
+ * not versioned and write no history, since their plaintext is unchanged. Trashed rows are included.
+ */
+async function reencryptRows(owner: ModelClass, options: ReencryptOptions, client: QueryClient | undefined): Promise<number> {
+  const definition = owner.definition
+  const attributes = encryptedAttributes(definition)
+  if (attributes.length === 0) throw new FactoriaError('FCT_E024', `${owner.name}.reencrypt() needs a model with encrypted columns; ${definition.table} has none.`)
+  const size = options.batchSize ?? 500
+  if (!Number.isInteger(size) || size < 1) throw new FactoriaError('FCT_E024', `${owner.name}.reencrypt() batchSize must be a positive integer, got ${String(size)}.`)
+  const db = clientFor(definition, client)
+  const pk = definition.primaryKey
+  const pkColumn = columnName(definition, pk)
+  const runner = queryableOf(db, `${owner.name}.reencrypt()`)
+  let count = 0
+  let cursor: string | null | undefined
+  do {
+    // Raw rows, not hydrated instances: hydration already decrypts, and the ciphertext is what gets rewritten.
+    const page = await db.from(definition.table).orderBy(pkColumn).cursorPaginate(size, cursor)
+    for (const row of page.data as Row[]) {
+      const pairs = attributes.flatMap((attribute) => storedColumns(definition, attribute, readColumn(definition, attribute, row[columnName(definition, attribute)])) as Array<[string, DbValue]>)
+      const sets = pairs.map(([column], index) => `${db.dialect.quoteIdentifier(column)} = ${db.dialect.placeholder(index)}`).join(', ')
+      const where = db.dialect.placeholder(pairs.length)
+      await runner.query(`update ${db.dialect.quoteIdentifier(definition.table)} set ${sets} where ${db.dialect.quoteIdentifier(pkColumn)} = ${where}`, [...pairs.map(([, value]) => value), row[pkColumn] as DbValue])
+      count += 1
+    }
+    cursor = page.next
+  } while (cursor !== null)
+  return count
 }
 
 async function upsertRows(owner: ModelClass, rows: readonly unknown[], options: UpsertOptions, client: QueryClient | undefined): Promise<number> {
@@ -647,7 +745,9 @@ async function upsertRows(owner: ModelClass, rows: readonly unknown[], options: 
   // A touched row gets a new updatedAt, as save() does; `update: []` leaves existing rows untouched.
   if (updated.length > 0) for (const [attribute, meta] of Object.entries(definition.columns)) if (meta.generated === 'updatedAt' && attributes.includes(attribute) && !updated.includes(attribute)) updated.push(attribute)
 
-  const columns = attributes.map((attribute) => columnName(definition, attribute))
+  // Encrypted attributes expand to their ciphertext and blind-index columns; the value lists below match this order.
+  const stored = (row: Record<string, unknown>): Array<[string, DbValue]> => attributes.flatMap((attribute) => storedColumns(definition, attribute, row[attribute]) as Array<[string, DbValue]>)
+  const columns = stored(prepared[0]!).map(([column]) => column)
   const uniqueColumns = options.uniqueBy.map((attribute) => columnName(definition, attribute))
   const updateColumns = updated.map((attribute) => columnName(definition, attribute))
   const tracked = historyOf(definition) !== undefined
@@ -656,7 +756,7 @@ async function upsertRows(owner: ModelClass, rows: readonly unknown[], options: 
   for (let start = 0; start < prepared.length; start += UPSERT_CHUNK) {
     const batch = prepared.slice(start, start + UPSERT_CHUNK)
     const before = tracked ? await rowsByKey(db, definition, uniqueColumns, batch.map((row) => options.uniqueBy.map((attribute) => row[attribute] as DbValue))) : undefined
-    const { sql, bindings } = compileUpsert(db.dialect, definition.table, columns, batch.map((row) => attributes.map((attribute) => row[attribute] as DbValue)), uniqueColumns, updateColumns)
+    const { sql, bindings } = compileUpsert(db.dialect, definition.table, columns, batch.map((row) => stored(row).map(([, value]) => value)), uniqueColumns, updateColumns)
     let result: QueryResult
     try {
       result = await runner.query(sql, bindings)
@@ -668,7 +768,7 @@ async function upsertRows(owner: ModelClass, rows: readonly unknown[], options: 
       const after = await rowsByKey(db, definition, uniqueColumns, batch.map((row) => options.uniqueBy.map((attribute) => row[attribute] as DbValue)))
       const entries: ChangeEntry[] = []
       for (const [key, row] of after ?? []) entries.push(rowEntry(definition, Object.keys(definition.columns), before.get(key), row))
-      await recordChanges(db, definition, 'upsert', entries, runtime.logger)
+      await recordChanges(db, definition, 'upsert', entries, activeRuntime().logger)
     }
   }
   return affected
@@ -695,7 +795,7 @@ async function rowsByKey(db: QueryClient, definition: ModelDefinition, columns: 
     for (const row of await db.from(definition.table).whereRaw(groups.join(' or '), bindings).get()) found.set(columns.map((column) => keyText(row[column])).join('|'), row)
     return found
   } catch (error) {
-    reportHistoryFailure(definition, error, runtime.logger)
+    reportHistoryFailure(definition, error, activeRuntime().logger)
     return undefined
   }
 }
@@ -737,7 +837,8 @@ async function insertIfAbsent(owner: ModelClass, input: Record<string, unknown>,
   }
   const values = withGenerated(definition, input, Temporal.Now.instant())
   const attributes = Object.keys(values)
-  const { sql, bindings } = compileInsertIfAbsent(db.dialect, definition.table, attributes.map((attribute) => columnName(definition, attribute)), attributes.map((attribute) => values[attribute] as DbValue))
+  const storedPairs = attributes.flatMap((attribute) => storedColumns(definition, attribute, values[attribute]) as Array<[string, DbValue]>)
+  const { sql, bindings } = compileInsertIfAbsent(db.dialect, definition.table, storedPairs.map(([column]) => column), storedPairs.map(([, value]) => value))
   let result: QueryResult
   try {
     result = await queryableOf(db, `${owner.name}.firstOrCreate()`).query(sql, bindings)
@@ -755,7 +856,7 @@ async function insertIfAbsent(owner: ModelClass, input: Record<string, unknown>,
   const row = result.rows[0]
   if (row === undefined) return undefined
   const instance = hydrate(owner, row)
-  if (historyOf(definition) !== undefined) await recordChanges(db, definition, 'create', [changeEntry(definition, instance[definition.primaryKey], {}, stateOf(instance).original)], runtime.logger)
+  if (historyOf(definition) !== undefined) await recordChanges(db, definition, 'create', [changeEntry(definition, instance[definition.primaryKey], {}, stateOf(instance).original)], activeRuntime().logger)
   return instance
 }
 
@@ -792,7 +893,12 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
   if (softDeletes !== undefined && (metas[softDeletes] === undefined || !metas[softDeletes].nullable)) {
     throw new FactoriaError('FCT_E082', `Model "${table}" soft-deletes with "${softDeletes}": add ${softDeletes}: col.timestamp().nullable() to its columns.`)
   }
-  const definition: ModelDefinition = Object.freeze({ table, connection: options.connection, columns: Object.freeze(metas), primaryKey: primaries[0]![0], softDeletes })
+  const versionMeta = options.version === undefined ? undefined : metas[options.version]
+  if (options.version !== undefined && (versionMeta === undefined || (versionMeta.type !== 'integer' && versionMeta.type !== 'bigInteger'))) {
+    throw new FactoriaError('FCT_E082', `Model "${table}" locks with version "${options.version}": add it as col.integer() (or col.bigInteger()).`)
+  }
+  const slug = options.slug === undefined ? undefined : resolveSlug(table, metas, options.slug)
+  const definition: ModelDefinition = Object.freeze({ table, connection: options.connection, columns: Object.freeze(metas), primaryKey: primaries[0]![0], softDeletes, version: options.version, slug })
 
   class Base {
     static readonly definition = definition
@@ -836,6 +942,17 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
         if (!state.exists && meta.generated === 'uuidv7' && self[attribute] === undefined) self[attribute] = uuidv7()
       }
       const pk = definition.primaryKey
+      const slugOptions = definition.slug
+      if (slugOptions !== undefined && (!state.exists || slugOptions.onUpdate)) {
+        // A scope attribute left unset is written as its column default, so the check must compare against that value.
+        const scopeValues = Object.fromEntries(slugOptions.scope.map((attribute) => [attribute, self[attribute] ?? definition.columns[attribute]?.default]))
+        self[slugOptions.column] = await uniqueSlug(slugOptions, attributesOf(definition, self), async (candidate) => {
+          let query = db.from(definition.table).where(columnName(definition, slugOptions.column), candidate)
+          for (const [attribute, value] of Object.entries(scopeValues)) query = query.where(columnName(definition, attribute), value as DbValue)
+          if (state.exists) query = query.where(columnName(definition, pk), '!=', self[pk] as DbValue)
+          return (await query.first()) !== undefined
+        })
+      }
       const before = state.exists ? { ...state.original } : {}
       const event: HistoryEvent = pendingEvent.get(this) ?? (state.exists ? 'update' : 'create')
       pendingEvent.delete(this)
@@ -843,11 +960,21 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
         const changed: Record<string, unknown> = {}
         for (const [attribute, value] of Object.entries(attributesOf(definition, self))) if (!Object.is(value, state.original[attribute]) && attribute !== pk) changed[attribute] = value
         if (Object.keys(changed).length > 0) {
+          // Optimistic locking: the UPDATE applies only while the row still holds the version that was read.
+          const lock = definition.version
+          const expected = lock === undefined ? undefined : state.original[lock]
+          if (lock !== undefined) changed[lock] = Number(expected ?? 0) + 1
           try {
-            await db.from(definition.table).where(columnName(definition, pk), self[pk] as DbValue).update(toRow(definition, changed))
+            let query = db.from(definition.table).where(columnName(definition, pk), self[pk] as DbValue)
+            if (lock !== undefined) query = query.where(columnName(definition, lock), expected as DbValue)
+            const affected = await query.update(toRow(definition, changed))
+            if (lock !== undefined && affected === 0) {
+              throw new FactoriaError('FCT_E149', `${table}: the row changed since it was read (version ${String(expected)}), so the update was refused.`, { meta: { model: table, id: self[pk] } })
+            }
           } catch (error) {
             throw mapConstraintError(definition, error, changed)
           }
+          if (lock !== undefined) self[lock] = changed[lock]
         }
       } else {
         const values = attributesOf(definition, self)
@@ -861,7 +988,7 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
         if (returned !== undefined) {
           for (const [attribute, meta] of Object.entries(definition.columns)) {
             const name = meta.column ?? snakeCase(attribute)
-            if (Object.hasOwn(returned, name)) self[attribute] = returned[name]
+            if (Object.hasOwn(returned, name)) self[attribute] = readColumn(definition, attribute, returned[name])
           }
         } else {
           if (self[pk] === undefined && result.insertId !== undefined) self[pk] = result.insertId
@@ -871,7 +998,7 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
             if (row !== undefined) {
               for (const [attribute, meta] of Object.entries(definition.columns)) {
                 const name = meta.column ?? snakeCase(attribute)
-                if (Object.hasOwn(row, name)) self[attribute] = row[name]
+                if (Object.hasOwn(row, name)) self[attribute] = readColumn(definition, attribute, row[name])
               }
             }
           }
@@ -879,7 +1006,7 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
         state.exists = true
       }
       state.original = { ...attributesOf(definition, self) }
-      if (historyOf(definition) !== undefined) await recordChanges(db, definition, event, [changeEntry(definition, self[pk], before, state.original)], runtime.logger)
+      if (historyOf(definition) !== undefined) await recordChanges(db, definition, event, [changeEntry(definition, self[pk], before, state.original)], activeRuntime().logger)
       return this
     }
 
@@ -1046,7 +1173,12 @@ function defineModel<const C extends Columns>(table: string, columns: C, options
     static restoreDeduped(this: ModelClass, tag: string, client?: QueryClient): Promise<number> {
       return restoreDedupedRows(this.name, definition, clientFor(definition, client), tag)
     }
+
+    static reencrypt(this: ModelClass, reencryptOptions: ReencryptOptions = {}, client?: QueryClient): Promise<number> {
+      return reencryptRows(this, reencryptOptions, client)
+    }
   }
+  registerEncrypted(definition)
   registerHistory(definition, options.history)
   return Base as unknown as ModelBase<C>
 }

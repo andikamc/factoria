@@ -1,4 +1,4 @@
-import { open } from 'node:fs/promises'
+import { open } from '@factoria-js/support/fs/promises'
 import type { PictureBox } from './picture-types.ts'
 
 export type PictureFormat = 'jpeg' | 'png' | 'gif'
@@ -146,6 +146,50 @@ export function imageExtensionFromUrl(value: string): ImageExtension | undefined
   const dot = filename.lastIndexOf('.')
   if (dot <= 0) return undefined
   return IMAGE_EXTENSIONS[filename.slice(dot + 1).toLowerCase()]
+}
+
+/**
+ * Image type named by `imageFileExtension`. It is wider than `ImageExtension` and includes types a picture cannot
+ * be embedded as, so it is only for naming and detecting image links.
+ */
+export type ImageFileExtension = 'jpg' | 'png' | 'gif' | 'webp' | 'bmp' | 'tiff' | 'svg' | 'heic' | 'heif' | 'avif'
+
+/** Every extension spelling `imageFileExtension` accepts, mapped to its normalised form. A Map, so `constructor` is not a hit. */
+const IMAGE_FILE_EXTENSIONS = new Map<string, ImageFileExtension>([
+  ['jpg', 'jpg'],
+  ['jpeg', 'jpg'],
+  ['png', 'png'],
+  ['gif', 'gif'],
+  ['webp', 'webp'],
+  ['bmp', 'bmp'],
+  ['tiff', 'tiff'],
+  ['tif', 'tiff'],
+  ['svg', 'svg'],
+  ['heic', 'heic'],
+  ['heif', 'heif'],
+  ['avif', 'avif'],
+])
+
+/**
+ * Returns the image type named by an image URL path or `data:image/...` URI (ignoring any query string or fragment),
+ * or `undefined` when the value names none of the listed types. For naming and detecting image links. NOT every
+ * returned type can be embedded as a picture: Excel cannot embed HEIC, HEIF or AVIF, so use `imageExtensionFromUrl`
+ * to decide whether the XLSX writer can embed a photo.
+ */
+export function imageFileExtension(value: string): ImageFileExtension | undefined {
+  const trimmed = value.trim()
+  if (trimmed === '') return undefined
+  if (/^data:/i.test(trimmed)) {
+    const match = /^data:image\/([a-z0-9.+-]+)(?:[;,?#]|$)/i.exec(trimmed)
+    if (match === null) return undefined
+    const subtype = match[1]!.toLowerCase()
+    return IMAGE_FILE_EXTENSIONS.get(subtype === 'svg+xml' ? 'svg' : subtype)
+  }
+  const path = (URL.canParse(trimmed) ? new URL(trimmed).pathname : trimmed).replace(/[?#].*$/, '')
+  const filename = path.slice(path.lastIndexOf('/') + 1)
+  const dot = filename.lastIndexOf('.')
+  if (dot < 0) return undefined
+  return IMAGE_FILE_EXTENSIONS.get(filename.slice(dot + 1).toLowerCase())
 }
 
 function sized(format: PictureInfo['format'], width: number, height: number): PictureInfo | undefined {

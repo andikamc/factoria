@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { createWriteStream } from 'node:fs'
+import { createWriteStream } from '@factoria-js/support/fs'
 import { after, describe, it } from 'node:test'
 import { isFactoriaError } from '@factoria-js/core'
 import { createWorkbook, readCellStyles, readWorkbook } from '../src/index.ts'

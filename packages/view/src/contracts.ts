@@ -12,6 +12,11 @@ export interface ViewRenderContext {
 /** A pluggable view engine. */
 export interface ViewEngine {
   render(name: string, data: Record<string, unknown>, ctx?: ViewRenderContext): Promise<string>
+  /**
+   * Renders one fragment of a view: `ctx.view.render('users.index#rows', data)` calls it with `users.index` and `rows`.
+   * Leave it out when the engine has no fragments; the render is then `FCT_E109`.
+   */
+  renderFragment?(name: string, fragment: string, data: Record<string, unknown>, ctx?: ViewRenderContext): Promise<string>
 }
 
 /**
@@ -19,8 +24,8 @@ export interface ViewEngine {
  * `@factoria-js/vite` or `@factoria-js/security`. Each plugin sets its own entry when it boots.
  */
 export interface ViewHelpers {
-  /** Tags for Vite entries (`@vite(...)`): set by `@factoria-js/vite`. */
-  vite?: (entries: readonly string[]) => string | Promise<string>
+  /** Tags for Vite entries (`@vite(...)`): set by `@factoria-js/vite`. The render context carries the request's CSP nonce. */
+  vite?: (entries: readonly string[], ctx?: ViewRenderContext) => string | Promise<string>
   /** The CSRF token of the request (`@csrf`): set by `@factoria-js/template` when `@factoria-js/security` is installed. */
   csrfToken?: (ctx: HttpContext) => string
   /** The asset version (a hash of the Vite manifest, `''` in development): set by `@factoria-js/vite`. */

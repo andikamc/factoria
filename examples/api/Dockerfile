@@ -28,4 +28,4 @@ USER node
 # 200 while the process runs, without touching the database. Node's fetch, as the image has no curl.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD node -e "fetch('http://127.0.0.1:' + (process.env.PORT || 3000) + '/health/live').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
-CMD ["node", "dist/bin/server.js"]
+CMD ["node", "--enable-source-maps", "dist/bin/server.js"]

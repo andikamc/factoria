@@ -27,6 +27,11 @@ export const app = createApp({
 | `limit` | `1000` | Entries kept in memory (oldest dropped first) |
 | `gate` | none | Access outside `local`. Without a gate the dashboard is a 404 there, so its presence is not revealed |
 | `recordInProduction` | `false` | Record outside `local` too (still behind the gate) |
+| `hosts` | `[]` | Host names besides loopback that may open the dashboard, for a LAN IP or dev domain. Exact names; `.dev.test` matches `dev.test` and its subdomains |
+
+### DNS rebinding
+
+A malicious page can make your browser resolve its own name (`attacker.test`) to `127.0.0.1` and then read the dashboard, since the browser treats it as same-origin. So the dashboard and its JSON answer only for a loopback Host (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`) or a name in `hosts`. Any other Host gets the same 404 as a disabled tool, in every environment, and the gate is not consulted. The host check runs first; then the usual `local` / `gate` rules apply. To open it by a LAN IP or dev domain, list it: `inspector({ hosts: ['192.168.1.10'] })`.
 
 ## What is recorded
 

@@ -1,4 +1,4 @@
-import { readFile, realpath } from 'node:fs/promises'
+import { readFile, realpath } from '@factoria-js/support/fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 
@@ -41,9 +41,9 @@ export interface StaticFileOptions {
 /**
  * Serves the file `name` inside the directory `root`, for example a static asset of a route. `name` is
  * resolved against `root` and refused (404, `FCT_E105`) when it is absolute, contains a NUL, or leaves
- * `root` through `..`. A symbolic link is resolved too: a link whose real location is outside `root` is
- * refused with the same 404, so a link planted in an upload directory cannot serve `/etc/passwd`. A missing
- * file or a directory throws `FCT_E105` with `missingStatus` (default 404).
+ * `root` through `..`; a missing file or a directory throws `FCT_E105` with `missingStatus` (default 404).
+ * The check is also on real paths: the file's `realpath` must be inside the `realpath` of `root`, so a symlink
+ * that points outside `root` is refused with the same 404. A symlink that stays inside `root` is served.
  *
  * The file is read whole into memory, like `@factoria-js/vite`'s `serveAsset`. `content-type` comes from the
  * extension (unknown → `application/octet-stream`) unless `contentType` is given. `cacheControl` defaults to
@@ -75,17 +75,13 @@ export async function staticFile(root: string, name: string, options: StaticFile
   if (!safe) throw new FactoriaError('FCT_E105', 'File not found.')
   let body: Buffer
   try {
-    // A symlink is resolved before the read, and its real location has to stay inside the real root. The lexical
-    // check above alone would let a link planted in `root` read any file the process can open.
-    const realBase = await realpath(base)
-    const realPath = await realpath(path)
-    const inside = realPath === realBase || realPath.startsWith(realBase + sep)
-    if (!inside) throw new FactoriaError('FCT_E105', 'File not found.', { status: options.missingStatus ?? 404 })
-    body = await readFile(realPath)
+    const realRoot = await realpath(base)
+    const realFile = await realpath(path)
+    if (realFile !== realRoot && !realFile.startsWith(realRoot + sep)) throw new FactoriaError('FCT_E105', 'File not found.')
+    body = await readFile(realFile)
   } catch (error) {
-    if (error instanceof FactoriaError) throw error
     const code = (error as NodeJS.ErrnoException).code
-    if (code === 'ENOENT' || code === 'EISDIR' || code === 'ENOTDIR' || code === 'ELOOP') {
+    if (code === 'ENOENT' || code === 'EISDIR' || code === 'ENOTDIR') {
       throw new FactoriaError('FCT_E105', 'File not found.', { status: options.missingStatus ?? 404, cause: error })
     }
     throw error

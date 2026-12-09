@@ -223,7 +223,7 @@ export function bindModel<S extends Schema>(manager: MongoManager, name: string,
       assertSafeKey(fieldName)
       const operator = (arguments.length >= 3 ? a : '=') as WhereOperator
       const value = arguments.length >= 3 ? b : a
-      const op = OPERATORS[operator]
+      const op = Object.hasOwn(OPERATORS, operator) ? OPERATORS[operator] : undefined
       if (op === undefined) throw new FactoriaError('FCT_E070', `Unknown operator "${String(operator)}".`)
       const isId = fieldName === 'id'
       const def = schema[fieldName]

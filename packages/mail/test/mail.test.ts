@@ -156,6 +156,19 @@ describe('smtp transport', () => {
     }
   })
 
+  it('refuses NUL, CR or LF in auth credentials and clientName at construction with FCT_E103, without echoing the password', () => {
+    const base = { host: '127.0.0.1', port: 1, allowInsecureAuth: true } as const
+    for (const options of [
+      { ...base, auth: { user: 'us\0er', pass: 'hunter2' } },
+      { ...base, auth: { user: 'user', pass: 'hun\0ter2' } },
+      { ...base, auth: { user: 'user', pass: 'hunter2\r\nRSET' } },
+      { ...base, clientName: 'evil\r\nRCPT TO:<x@x.id>' },
+      { ...base, clientName: 'evil\nMAIL' },
+    ] satisfies Parameters<typeof smtp>[0][]) {
+      assert.throws(() => smtp(options), (error: unknown) => code(error) && !/hunter2/.test((error as Error).message))
+    }
+  })
+
   it('requireTLS fails when the server has no STARTTLS; rejected recipients and dead ports are FCT_E103', async () => {
     const server = await startFakeSmtp({ rejectRecipients: ['gone@example.com'] })
     const port = server.port

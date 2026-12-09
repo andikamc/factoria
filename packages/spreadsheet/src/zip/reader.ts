@@ -4,8 +4,8 @@
  * a second pass. Every limit is enforced while inflating, not after.
  */
 import { createInflateRaw, inflateRawSync } from 'node:zlib'
-import { open } from 'node:fs/promises'
-import type { FileHandle } from 'node:fs/promises'
+import { open } from '@factoria-js/support/fs/promises'
+import type { FileHandle } from '@factoria-js/support/fs/promises'
 
 const EOCD = 0x06054b50
 const ZIP64_LOCATOR = 0x07064b50

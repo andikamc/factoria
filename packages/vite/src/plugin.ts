@@ -22,10 +22,12 @@ const vitePlugin = definePlugin<ViteOptions>({
       hotFile: resolve(config.hotFile ?? join(publicDir, 'hot')),
       manifestFile: resolve(config.manifest ?? join(publicDir, buildDir, '.vite', 'manifest.json')),
       base: `/${buildDir}/`,
+      outDir: join(publicDir, buildDir),
+      ...(config.integrity === undefined ? {} : { integrity: config.integrity }),
     })
 
     const registry: ViewRegistry = container.make('view.registry')
-    registry.helpers.vite = (entries) => assets.tags(entries)
+    registry.helpers.vite = (entries, ctx) => assets.tags(entries, ctx)
     registry.helpers.assetVersion = () => assets.version()
 
     const assetsDir = join(publicDir, buildDir, 'assets')

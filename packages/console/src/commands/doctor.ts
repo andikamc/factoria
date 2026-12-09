@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from '@factoria-js/support/fs'
 import { homedir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
@@ -8,7 +8,7 @@ import { findConfigFile } from '../project.ts'
 import type { Output } from '../contracts.ts'
 
 /** Minimum Node version the framework runs on (`engines.node` in every package). */
-export const MIN_NODE = '26.13.0'
+export const MIN_NODE = '26.14.0'
 const FACTORIA_SCOPE = '@factoria-js/'
 
 export interface DoctorFinding {
@@ -129,7 +129,7 @@ export function diagnose(options: DoctorOptions): readonly DoctorFinding[] {
   const nodeVersion = options.nodeVersion ?? process.version.replace(/^v/, '')
   findings.push(
     versionBelow(nodeVersion, MIN_NODE)
-      ? { id: 'node', status: 'fail', title: 'Node.js version', message: `Node ${nodeVersion} is older than ${MIN_NODE}.`, hint: 'Install Node 26.13 or newer (see .node-version).' }
+      ? { id: 'node', status: 'fail', title: 'Node.js version', message: `Node ${nodeVersion} is older than ${MIN_NODE}.`, hint: 'Install Node 26.14 or newer (see .node-version).' }
       : { id: 'node', status: 'pass', title: 'Node.js version', message: `Node ${nodeVersion} (needs ${MIN_NODE} or newer).` },
   )
 

@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -31,16 +31,18 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "mssql": "12.8.0"
+    "mssql": "12.8.3"
   },
   "peerDependencies": {
     "@factoria-js/core": "workspace:^",
-    "@factoria-js/database": "workspace:^"
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*",
     "@factoria-js/database": "workspace:*",
-    "@types/mssql": "12.3.0"
+    "@factoria-js/support": "workspace:*",
+    "@types/mssql": "12.3.2"
   },
   "repository": {
     "type": "git",

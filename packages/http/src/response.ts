@@ -20,17 +20,39 @@ function jsonBody(data: unknown): string {
   return body
 }
 
+const rawBodies = new WeakMap<Response, string>()
+
+/** Records the text a response was built from, so the Node adapter can send it in one write. Internal to the package. */
+export function attachRawBody(response: Response, raw: string): Response {
+  rawBodies.set(response, raw)
+  return response
+}
+
+/** The text a response was built from, while its body is still unread and present; `undefined` otherwise. Internal to the package. */
+export function rawBodyOf(response: Response): string | undefined {
+  if (response.body === null || response.bodyUsed) return undefined
+  return rawBodies.get(response)
+}
+
+/** A text response with `Content-Type` and the UTF-8 `Content-Length`, each unless `init` already sets it. */
+function bodyResponse(body: string, init: ResponseInit | undefined, contentType: string): Response {
+  const headers = new Headers(init?.headers)
+  if (!headers.has('content-type')) headers.set('content-type', contentType)
+  if (!headers.has('content-length')) headers.set('content-length', String(Buffer.byteLength(body, 'utf8')))
+  return attachRawBody(new Response(body, { ...init, headers }), body)
+}
+
 /** `application/problem+json` response for RFC 9457 Problem Details. Status comes from `init` or the problem. */
 export function problemResponse(problem: ProblemDetails, init?: ResponseInit): Response {
-  return new Response(JSON.stringify(problem), withContentType({ status: problem.status, ...init }, PROBLEM_TYPE))
+  return bodyResponse(JSON.stringify(problem), { status: problem.status, ...init }, PROBLEM_TYPE)
 }
 
 /** Converts a handler return value: `Response` as is, string → text, `undefined` → 204, anything else → JSON. */
 export function toResponse(value: unknown): Response {
   if (value instanceof Response) return value
   if (value === undefined) return new Response(null, { status: 204 })
-  if (typeof value === 'string') return new Response(value, withContentType(undefined, TEXT_TYPE))
-  return new Response(jsonBody(value), withContentType(undefined, JSON_TYPE))
+  if (typeof value === 'string') return bodyResponse(value, undefined, TEXT_TYPE)
+  return bodyResponse(jsonBody(value), undefined, JSON_TYPE)
 }
 
 function hasControlCharacter(value: string): boolean {
@@ -88,8 +110,8 @@ function toStream(body: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array | 
 export function createResponseHelpers(): ResponseHelpers {
   return {
     headers: new Headers(),
-    json: (data, init) => new Response(jsonBody(data), withContentType(init, JSON_TYPE)),
-    text: (body, init) => new Response(body, withContentType(init, TEXT_TYPE)),
+    json: (data, init) => bodyResponse(jsonBody(data), init, JSON_TYPE),
+    text: (body, init) => bodyResponse(body, init, TEXT_TYPE),
     created(data, location) {
       const headers = new Headers()
       if (location !== undefined) {
@@ -97,7 +119,7 @@ export function createResponseHelpers(): ResponseHelpers {
         headers.set('location', location)
       }
       if (data === undefined) return new Response(null, { status: 201, headers })
-      return new Response(jsonBody(data), withContentType({ status: 201, headers }, JSON_TYPE))
+      return bodyResponse(jsonBody(data), { status: 201, headers }, JSON_TYPE)
     },
     noContent: () => new Response(null, { status: 204 }),
     redirect(location, status = 302) {

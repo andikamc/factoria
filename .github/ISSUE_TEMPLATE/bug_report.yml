@@ -20,7 +20,7 @@ body:
     attributes:
       label: Runtime
       description: Node.js version, pnpm version and operating system.
-      placeholder: "Node 26.13.0, pnpm 12.16.1, Ubuntu 24.04"
+      placeholder: "Node 26.14.0, pnpm 12.16.1, Ubuntu 24.04"
     validations:
       required: true
   - type: textarea

@@ -1,4 +1,4 @@
-import { stat } from 'node:fs/promises'
+import { stat } from '@factoria-js/support/fs/promises'
 import type { HealthCheckFunction } from './contracts.ts'
 
 /**

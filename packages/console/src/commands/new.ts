@@ -1,5 +1,5 @@
 import { AGENTS, agentFiles } from './agents-install.ts'
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, statSync } from '@factoria-js/support/fs'
 import { join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { FactoriaError } from '@factoria-js/core'
@@ -175,7 +175,7 @@ function projectFiles(name: string, kit: Kit, queue: boolean): Record<string, st
     // pnpm/action-setup in the generated CI reads this; without it the action stops with "No pnpm version is specified".
     // The same version the Dockerfile installs, so CI, the image and a developer's corepack agree.
     packageManager: `pnpm@${DOCKER_PNPM_VERSION}`,
-    engines: { node: '>=26.13.0' },
+    engines: { node: '>=26.14.0' },
     scripts: {
       dev: 'fct serve --watch',
       test: 'node --no-warnings --test "tests/**/*.test.ts"',
@@ -190,6 +190,7 @@ function projectFiles(name: string, kit: Kit, queue: boolean): Record<string, st
       '@factoria-js/health': factoriaRange('@factoria-js/health'),
       '@factoria-js/http': factoriaRange('@factoria-js/http'),
       '@factoria-js/orm': factoriaRange('@factoria-js/orm'),
+      '@factoria-js/support': factoriaRange('@factoria-js/support'),
       ...(queue ? { '@factoria-js/queue': factoriaRange('@factoria-js/queue') } : {}),
       ...(web ? { '@factoria-js/security': factoriaRange('@factoria-js/security'), '@factoria-js/template': factoriaRange('@factoria-js/template') } : {}),
       '@factoria-js/validator': factoriaRange('@factoria-js/validator'),
@@ -247,6 +248,9 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: true
 # Dependencies whose engines do not match the running Node are refused.
 engineStrict: true
+# esbuild (used by fct build) runs from its platform package; its install script only checks that binary.
+allowBuilds:
+  esbuild: false
 `,
     'factoria.config.ts': `import { defineConfig } from '@factoria-js/core'
 import { database, sqlite } from '@factoria-js/database'
@@ -463,7 +467,7 @@ jobs:
 `,
     // Every starter registers health(), so the image checks /health/live, and every starter installs @factoria-js/*,
     // which comes from GitHub Packages and needs a token during the build.
-    Dockerfile: dockerfile('dist', { healthcheck: true, needsRegistryToken: true }),
+    Dockerfile: dockerfile('dist', { healthcheck: true, needsRegistryToken: true, sourceMaps: true }),
     '.dockerignore': dockerignore(),
     '.gitignore': `node_modules
 dist

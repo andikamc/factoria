@@ -10,6 +10,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from 'node:zlib'
 import { definePlugin } from '@factoria-js/core'
 import type { HttpContext, StandardSchemaV1 } from '@factoria-js/core'
+import { isRecord } from '@factoria-js/support'
 import { createTestApp, createTestClient } from '@factoria-js/testing'
 import type { TestApp, TestClient } from '@factoria-js/testing'
 import type { HttpDriver, Middleware, Router } from '../contracts.ts'
@@ -65,8 +66,6 @@ export const freshHang = (): Probes['hang'] => ({ started: deferred(), aborted: 
 function schemaOf<Output>(validate: (value: unknown) => StandardSchemaV1.Result<Output>): StandardSchemaV1<unknown, Output> {
   return { '~standard': { version: 1, vendor: 'factoria-conformance', validate } }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 /** `{ email }` where the email contains an `@`. */
 const signupBody = schemaOf<{ email: string }>((value) => {

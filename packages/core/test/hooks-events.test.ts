@@ -65,6 +65,69 @@ describe('hooks', () => {
   })
 })
 
+describe('hook index', () => {
+  it('only reaches listeners of the requested name and kind', async () => {
+    const hooks = createHookRegistry()
+    const log: string[] = []
+    hooks.on('app:booted', () => void log.push('on:booted'))
+    hooks.on('app:ready', () => void log.push('on:ready'))
+    hooks.filter('app:booted', (value) => value)
+    await hooks.emit('app:booted', app)
+    assert.deepEqual(log, ['on:booted'])
+    assert.equal(await hooks.runInterceptors('app:booted', app), undefined)
+  })
+
+  it('resolves empty hooks without running listeners', async () => {
+    const hooks = createHookRegistry()
+    const marker = { app: 'x' }
+    await assert.doesNotReject(hooks.emit('app:booting', app))
+    assert.equal(await hooks.applyFilters('audit:recorded', marker as never), marker)
+    assert.equal(await hooks.runInterceptors('app:ready', app), undefined)
+  })
+
+  it('a listener removed during emit still runs in that emit, and is gone afterwards', async () => {
+    const hooks = createHookRegistry()
+    const log: string[] = []
+    const removal = { unsubscribe: (): void => {} }
+    hooks.on('app:booted', () => {
+      log.push('first')
+      removal.unsubscribe()
+    })
+    removal.unsubscribe = hooks.on('app:booted', () => void log.push('second'))
+    await hooks.emit('app:booted', app)
+    assert.deepEqual(log, ['first', 'second'])
+    log.length = 0
+    await hooks.emit('app:booted', app)
+    assert.deepEqual(log, ['first'])
+  })
+
+  it('a listener added during emit does not run in that emit', async () => {
+    const hooks = createHookRegistry()
+    const log: string[] = []
+    hooks.on('app:booted', () => {
+      log.push('first')
+      hooks.on('app:booted', () => void log.push('late'))
+    })
+    await hooks.emit('app:booted', app)
+    assert.deepEqual(log, ['first'])
+    await hooks.emit('app:booted', app)
+    assert.deepEqual(log, ['first', 'first', 'late'])
+  })
+
+  it('scoped() keeps only allowed owners and keeps registration order', async () => {
+    const hooks = createHookRegistry()
+    const log: string[] = []
+    withOwner(hooks, 'a').filter('audit:recorded', (entry) => ({ action: `${entry.action}a` }))
+    hooks.filter('audit:recorded', (entry) => ({ action: `${entry.action}-` }))
+    withOwner(hooks, 'b').filter('audit:recorded', (entry) => ({ action: `${entry.action}b` }))
+    withOwner(hooks, 'c').intercept('app:ready', () => void log.push('c'))
+    assert.deepEqual(await hooks.scoped((owner) => owner !== 'b').applyFilters('audit:recorded', { action: 'x' }), { action: 'xa-' })
+    assert.deepEqual(await hooks.scoped((owner) => owner === 'z').applyFilters('audit:recorded', { action: 'x' }), { action: 'x' })
+    assert.equal(await hooks.scoped(() => false).runInterceptors('app:ready', app), undefined)
+    assert.deepEqual(log, [])
+  })
+})
+
 describe('events', () => {
   it('delivers typed payloads to on() and once() listeners', async () => {
     const emitter = new EventEmitter()

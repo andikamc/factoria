@@ -122,6 +122,14 @@ describe('@factoria-js/mongodb', async () => {
     await assert.rejects(() => model.create({ email: { $gt: '' }, name: 'I', tags: [] } as never), code('FCT_E083'))
   })
 
+  it('refuses inherited names as operators', async (t) => {
+    if (skip !== undefined) return t.skip(skip)
+    const model = users()
+    for (const operator of ['constructor', '__proto__', 'toString']) {
+      assert.throws(() => model.query().where('email', operator as never, 'x' as never), code('FCT_E070'), operator)
+    }
+  })
+
   it('syncIndexes is idempotent', async (t) => {
     if (skip !== undefined) return t.skip(skip)
     const model = users()

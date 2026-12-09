@@ -1,5 +1,6 @@
 import type { FieldSpec } from './contracts.ts'
-import { displayValue, escapeHtml, layout, renderDeleteConfirm, renderDeleteForm, renderForm } from './html.ts'
+import { escapeHtml } from '@factoria-js/support'
+import { displayValue, layout, renderDeleteConfirm, renderDeleteForm, renderForm } from './html.ts'
 import type { PageShell } from './html.ts'
 import { listHref } from './list-query.ts'
 import type { ListParams } from './list-query.ts'

@@ -15,6 +15,7 @@ import { after, before, describe, it } from 'node:test'
 import type { ConnectionConfig, Database, DatabaseManager, DbValue, Dialect, Migration, Migrator, QueryResult, Row } from '../contracts.ts'
 import { createDatabaseManager, createMigrator, defineDatabaseConfig, defineMigration } from '../index.ts'
 
+/** A group of conformance cases; `skip` or `only` on the options selects areas. */
 export type ConformanceArea = 'connection' | 'queryBuilder' | 'pagination' | 'transactions' | 'types' | 'constraints' | 'migrations' | 'streaming' | 'cancellation'
 
 /** Areas in the order they are registered. */
@@ -180,6 +181,20 @@ const CASES: Case[] = [
       const result = await db.rawQuery('select 1 as x')
       assert.equal(result.rows.length, 1)
       assert.equal(num(result.rows[0]?.x), 1)
+    },
+  },
+  {
+    area: 'connection',
+    name: 'takes a row lock with forUpdate({ skipLocked }) inside a transaction',
+    only: ['postgres', 'mysql'],
+    async run(env) {
+      await withTables(env, { lock_probe: 'id integer primary key' }, async () => {
+        await env.db.rawQuery('INSERT INTO lock_probe (id) VALUES (1)')
+        await env.db.transaction(async (trx) => {
+          const rows = await trx.from('lock_probe').select('id').forUpdate({ skipLocked: true }).get()
+          assert.equal(rows.length, 1)
+        })
+      })
     },
   },
   {

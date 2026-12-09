@@ -1,12 +1,12 @@
 {
   "name": "@factoria-js/media",
   "version": "1.1.0",
-  "description": "Factoria media: files attached to ORM models in named collections, with conversions and URLs",
+  "description": "Factoria media library: files attached to ORM models in named collections, with conversions and URLs",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -33,12 +33,16 @@
   "peerDependencies": {
     "@factoria-js/core": "workspace:^",
     "@factoria-js/database": "workspace:^",
-    "@factoria-js/storage": "workspace:^"
+    "@factoria-js/orm": "workspace:^",
+    "@factoria-js/storage": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*",
     "@factoria-js/database": "workspace:*",
-    "@factoria-js/storage": "workspace:*"
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/storage": "workspace:*",
+    "@factoria-js/support": "workspace:*"
   },
   "repository": {
     "type": "git",

@@ -1,5 +1,5 @@
-import { randomBytes } from 'node:crypto'
 import type { Encrypter } from '@factoria-js/core'
+import { randomToken } from '@factoria-js/support/crypto'
 import type { FormTrap, FormTrapFields, FormTrapOptions, FormTrapReason } from './contracts.ts'
 
 /** Bound as additional authenticated data, so no other encrypted APP_KEY payload passes as a render time. */
@@ -37,7 +37,7 @@ export function createFormTrap(encrypter: Encrypter, options: FormTrapOptions = 
   const { fieldName, randomize, timeFieldName, minMs } = resolveOptions(options)
 
   const fields = (): FormTrapFields => ({
-    fieldName: randomize ? `${fieldName}_${randomBytes(9).toString('base64url')}` : fieldName,
+    fieldName: randomize ? `${fieldName}_${randomToken(9, 'base64url')}` : fieldName,
     timeFieldName,
     time: encrypter.encrypt(String(Date.now()), PURPOSE),
   })

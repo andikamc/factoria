@@ -9,7 +9,7 @@
  *   node scripts/startup-metric.ts [--runs 7] [--check]
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 
 /** Budget (proposal, ADR 0008 style): median boot ≤ 1500 ms on CI runners. */

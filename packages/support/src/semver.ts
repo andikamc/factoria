@@ -1,145 +1,84 @@
 /**
- * Semver reading: parse, compare and satisfy the range forms a lockfile and a `package.json` use. No dependencies.
- *
- * The supported ranges are the ones a manifest writes: `1.2.3`, `^1.2.3`, `~1.2.3`, `>=1.2.3 <2`, `1.x`, `1.2.*`,
- * `*`, an exact `=`, and `||` alternatives. That is deliberately less than the full semver grammar; a range outside
- * it throws rather than being guessed at.
+ * Semantic versions: strict SemVer 2.0.0 parsing, precedence comparison and the major number. Dependency-free. The
+ * precedence rules are the ones `satisfiesRange` in `@factoria-js/core` uses, and a test checks the two against shared cases.
  */
 
-/** A parsed version: the three numbers plus the pre-release identifiers. Build metadata is dropped, as semver orders it last. */
-export interface SemVer {
+/** A parsed version. Numeric prerelease identifiers are numbers, the rest strings; `build` is kept but never compared. */
+export interface SemverVersion {
   readonly major: number
   readonly minor: number
   readonly patch: number
   readonly prerelease: readonly (string | number)[]
-  /** The original text, so a caller can print what it was given. */
-  readonly raw: string
+  readonly build: readonly string[]
 }
 
-const VERSION = /^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/
+/** Options of {@link parseSemver}. */
+export interface ParseSemverOptions {
+  /** Accepts a leading `v` or `=` and whitespace around the version, as range engines do. Default `false`. */
+  readonly loose?: boolean
+}
+
+const NUMBER = '0|[1-9]\\d*'
+const IDENTIFIER = `(?:${NUMBER}|\\d*[a-zA-Z-][0-9a-zA-Z-]*)`
+const STRICT = new RegExp(
+  `^(${NUMBER})\\.(${NUMBER})\\.(${NUMBER})(?:-(${IDENTIFIER}(?:\\.${IDENTIFIER})*))?(?:\\+([0-9a-zA-Z-]+(?:\\.[0-9a-zA-Z-]+)*))?$`,
+)
 
 /**
- * Parses `1.2.3`, `1.2.3-beta.1` or `1.2.3+build`. A missing minor or patch is read as `0`, so the range forms `1`
- * and `~1.2` parse the way a manifest writes them. Throws a `TypeError` for anything else.
+ * Parses `major.minor.patch[-prerelease][+build]`. `undefined` when the text is not a SemVer version, or when a number
+ * is too large to compare exactly. Strict by default; `{ loose: true }` also accepts a leading `v` or `=` and surrounding
+ * whitespace (`v1.2.3`, ` =1.2.3 `).
  */
-export function parseVersion(text: string): SemVer {
-  const match = VERSION.exec(text.trim())
-  if (match === null) throw new TypeError(`"${text}" is not a semantic version.`)
-  const prerelease = match[4] === undefined ? [] : match[4].split('.').map((part) => (/^\d+$/.test(part) ? Number(part) : part))
-  return { major: Number(match[1]), minor: Number(match[2] ?? 0), patch: Number(match[3] ?? 0), prerelease, raw: text.trim() }
+export function parseSemver(text: string, { loose = false }: ParseSemverOptions = {}): SemverVersion | undefined {
+  const match = STRICT.exec(loose ? text.trim().replace(/^=?v?/, '') : text)
+  if (match === null) return undefined
+  const major = Number(match[1])
+  const minor = Number(match[2])
+  const patch = Number(match[3])
+  if (!Number.isSafeInteger(major) || !Number.isSafeInteger(minor) || !Number.isSafeInteger(patch)) return undefined
+  const prerelease = match[4] === undefined ? [] : match[4].split('.').map((id) => (/^\d+$/.test(id) && Number.isSafeInteger(Number(id)) ? Number(id) : id))
+  const build = match[5] === undefined ? [] : match[5].split('.')
+  return { major, minor, patch, prerelease, build }
 }
 
-function comparePrerelease(left: readonly (string | number)[], right: readonly (string | number)[]): number {
-  if (left.length === 0 && right.length === 0) return 0
-  // A version without a pre-release outranks one with it.
-  if (left.length === 0) return 1
-  if (right.length === 0) return -1
-  const length = Math.max(left.length, right.length)
-  for (let index = 0; index < length; index++) {
-    const a = left[index]
-    const b = right[index]
-    if (a === undefined) return -1
-    if (b === undefined) return 1
-    if (a === b) continue
-    const aNumeric = typeof a === 'number'
-    const bNumeric = typeof b === 'number'
-    if (aNumeric && bNumeric) return a < b ? -1 : 1
-    // A numeric identifier always ranks lower than an alphanumeric one.
-    if (aNumeric) return -1
-    if (bNumeric) return 1
-    return a < b ? -1 : 1
+/** SemVer §11.4 for one identifier: numeric identifiers compare by value, rank below alphanumeric ones, others in ASCII order. */
+function compareIdentifier(a: string | number, b: string | number): number {
+  const left = String(a)
+  const right = String(b)
+  const leftNumeric = /^\d+$/.test(left)
+  const rightNumeric = /^\d+$/.test(right)
+  if (leftNumeric && rightNumeric) return left.length !== right.length ? left.length - right.length : left < right ? -1 : left > right ? 1 : 0
+  if (leftNumeric) return -1
+  if (rightNumeric) return 1
+  return left < right ? -1 : left > right ? 1 : 0
+}
+
+/** SemVer §11 precedence. A release ranks above its prereleases; build metadata is ignored. */
+function comparePrecedence(a: SemverVersion, b: SemverVersion): -1 | 0 | 1 {
+  const main = a.major - b.major || a.minor - b.minor || a.patch - b.patch
+  if (main !== 0) return Math.sign(main) as -1 | 1
+  if (a.prerelease.length === 0 || b.prerelease.length === 0) return a.prerelease.length === b.prerelease.length ? 0 : a.prerelease.length === 0 ? 1 : -1
+  for (let index = 0; index < Math.min(a.prerelease.length, b.prerelease.length); index++) {
+    const diff = compareIdentifier(a.prerelease[index]!, b.prerelease[index]!)
+    if (diff !== 0) return diff < 0 ? -1 : 1
   }
-  return 0
-}
-
-/** Orders two versions: `-1`, `0` or `1`. Build metadata is ignored, as semver specifies. */
-export function compareVersions(left: string | SemVer, right: string | SemVer): number {
-  const a = typeof left === 'string' ? parseVersion(left) : left
-  const b = typeof right === 'string' ? parseVersion(right) : right
-  if (a.major !== b.major) return a.major < b.major ? -1 : 1
-  if (a.minor !== b.minor) return a.minor < b.minor ? -1 : 1
-  if (a.patch !== b.patch) return a.patch < b.patch ? -1 : 1
-  return comparePrerelease(a.prerelease, b.prerelease)
-}
-
-/** One comparator of a range: an operator and a version. */
-interface Comparator {
-  readonly operator: '<' | '<=' | '>' | '>=' | '='
-  readonly version: SemVer
-}
-
-function comparatorsOf(part: string): Comparator[] {
-  const text = part.trim()
-  if (text === '' || text === '*' || text === 'latest') return []
-  if (text.startsWith('^')) return caret(parseVersion(text.slice(1)))
-  if (text.startsWith('~')) return tilde(parseVersion(text.slice(1)))
-  // A bare or wildcard version: `1`, `1.2`, `1.x`, `1.2.*`, `1.2.3`. A missing part is a wildcard over that part.
-  const plain = /^(\d+)(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?$/.exec(text)
-  if (plain !== null) {
-    const major = Number(plain[1])
-    const minor = plain[2]
-    const patch = plain[3]
-    const minorWild = minor === undefined || minor === 'x' || minor === 'X' || minor === '*'
-    const patchWild = patch === undefined || patch === 'x' || patch === 'X' || patch === '*'
-    if (minorWild) {
-      return [
-        { operator: '>=', version: parseVersion(`${major}.0.0`) },
-        { operator: '<', version: parseVersion(`${major + 1}.0.0`) },
-      ]
-    }
-    if (patchWild) {
-      return [
-        { operator: '>=', version: parseVersion(`${major}.${Number(minor)}.0`) },
-        { operator: '<', version: parseVersion(`${major}.${Number(minor) + 1}.0`) },
-      ]
-    }
-    return [{ operator: '=', version: parseVersion(text) }]
-  }
-  // A list of comparators separated by spaces is an AND: `>=1.2.3 <2.0.0`.
-  const parts = text.split(/\s+/).filter(Boolean)
-  if (parts.length > 1) return parts.flatMap(comparatorsOf)
-  const match = /^(<=|>=|<|>|=)?(.+)$/.exec(text)
-  if (match === null) throw new TypeError(`"${part}" is not a semantic version range.`)
-  const operator = (match[1] ?? '=') as Comparator['operator']
-  return [{ operator, version: parseVersion(match[2]!) }]
-}
-
-function caret(version: SemVer): Comparator[] {
-  // ^1.2.3 is >=1.2.3 <2.0.0; ^0.2.3 is >=0.2.3 <0.3.0; ^0.0.3 is >=0.0.3 <0.0.4.
-  let upper: SemVer
-  if (version.major > 0) upper = parseVersion(`${version.major + 1}.0.0`)
-  else if (version.minor > 0) upper = parseVersion(`0.${version.minor + 1}.0`)
-  else upper = parseVersion(`0.0.${version.patch + 1}`)
-  return [{ operator: '>=', version }, { operator: '<', version: upper }]
-}
-
-function tilde(version: SemVer): Comparator[] {
-  // ~1.2.3 is >=1.2.3 <1.3.0; ~1 is >=1.0.0 <2.0.0.
-  return [{ operator: '>=', version }, { operator: '<', version: parseVersion(`${version.major}.${version.minor + 1}.0`) }]
-}
-
-function satisfiesComparator(version: SemVer, comparator: Comparator): boolean {
-  const order = compareVersions(version, comparator.version)
-  switch (comparator.operator) {
-    case '<':
-      return order < 0
-    case '<=':
-      return order <= 0
-    case '>':
-      return order > 0
-    case '>=':
-      return order >= 0
-    case '=':
-      return order === 0
-  }
+  // Every shared identifier is equal: the version with fewer identifiers ranks lower.
+  return a.prerelease.length === b.prerelease.length ? 0 : a.prerelease.length < b.prerelease.length ? -1 : 1
 }
 
 /**
- * Whether `version` satisfies `range`. A range is one or more `||` alternatives, and an alternative is a space-
- * separated list of comparators that all have to hold. Throws a `TypeError` for a range form it does not support,
- * rather than answering wrong.
+ * Compares two strict SemVer versions by precedence: `-1` when `a` is lower, `0` when equal, `1` when higher. Build
+ * metadata is ignored, so `1.0.0+a` and `1.0.0+b` are equal. Throws a `TypeError` naming the input that is not a version.
  */
-export function satisfies(version: string | SemVer, range: string): boolean {
-  const parsed = typeof version === 'string' ? parseVersion(version) : version
-  return range.split('||').some((alternative) => comparatorsOf(alternative).every((comparator) => satisfiesComparator(parsed, comparator)))
+export function compareSemver(a: string, b: string): -1 | 0 | 1 {
+  const left = parseSemver(a)
+  const right = parseSemver(b)
+  if (left === undefined) throw new TypeError(`compareSemver: "${a}" is not a SemVer version`)
+  if (right === undefined) throw new TypeError(`compareSemver: "${b}" is not a SemVer version`)
+  return comparePrecedence(left, right)
+}
+
+/** The major number of a version, read loosely (see {@link parseSemver}). `undefined` when the text is not a version. */
+export function majorOf(text: string): number | undefined {
+  return parseSemver(text, { loose: true })?.major
 }

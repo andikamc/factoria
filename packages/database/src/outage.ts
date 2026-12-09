@@ -13,9 +13,9 @@
  * - One alert per cooldown: on "down", each caller tries to claim the alert; the marker's read-compare-write runs
  *   under `<key>.alert.lock` (`wx` again), so exactly one caller per window gets `alert: true`.
  */
-import { constants } from 'node:fs'
+import { constants } from '@factoria-js/support/fs'
 import { createHash, randomUUID } from 'node:crypto'
-import { lstat, mkdir, open, rename, rm } from 'node:fs/promises'
+import { lstat, mkdir, open, rename, rm } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'

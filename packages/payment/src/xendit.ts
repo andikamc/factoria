@@ -73,7 +73,8 @@ export function xendit(options: XenditOptions): PaymentDriver {
     async notification(rawBody: string, headers: Headers) {
       const given = Buffer.from(headers.get('x-callback-token') ?? '')
       const expected = Buffer.from(options.callbackToken)
-      if (given.length !== expected.length || !timingSafeEqual(given, expected)) throw new FactoriaError('FCT_E108', 'Invalid webhook.', { expose: true })
+      // An empty configured token is an unset variable: it must never match a callback that sends none.
+      if (expected.length === 0 || given.length !== expected.length || !timingSafeEqual(given, expected)) throw new FactoriaError('FCT_E108', 'Invalid webhook.', { expose: true })
       const body = JSON.parse(rawBody) as Record<string, unknown>
       // Trust the gateway, not the callback body: re-read the invoice.
       return this.status(String(body.external_id))

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createWriteStream } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { createWriteStream } from '@factoria-js/support/fs'
+import { writeFile } from '@factoria-js/support/fs/promises'
 import { after, describe, it } from 'node:test'
 import { isFactoriaError } from '@factoria-js/core'
 import { createWorkbook, headerKeys, isDateFormat, openWorkbook, phpNumber, readWorkbook, slugHeader } from '../src/index.ts'
@@ -149,7 +149,7 @@ describe('readWorkbook', () => {
     for (let n = 0; n < 100; n++) await sheet.addRow([n])
     await book.close()
     await failsWith(readWorkbook(path, { limits: { rows: 10 } }), 'FCT_E134', { limit: 'rows' })
-    const { readFile } = await import('node:fs/promises')
+    const { readFile } = await import('@factoria-js/support/fs/promises')
     const bytes = await readFile(path)
     const cut = tempFile('cut.xlsx')
     await writeFile(cut, bytes.subarray(0, Math.floor(bytes.length / 2)))

@@ -1,6 +1,6 @@
 import { definePlugin } from '@factoria-js/core'
 import type { PluginDefinition } from '@factoria-js/core'
-import { assertCorsOptions, cors, corsPreflight } from './cors.ts'
+import { assertCorsOptions, cors, corsErrorHeaders, corsPreflight } from './cors.ts'
 import type { SecurityOptions } from './contracts.ts'
 import { csrf } from './csrf.ts'
 import { rateLimit } from './rate-limit.ts'
@@ -16,6 +16,11 @@ function definition(requiresCache: boolean): PluginDefinition<SecurityOptions> {
         // The router has no OPTIONS routes, so preflights are answered before routing.
         const preflight = corsPreflight(config.cors)
         hooks.intercept('http:request', (ctx) => preflight(ctx))
+        if (config.cors.applyOnError === true) {
+          // Errors thrown before the cors middleware returns never pass through it, so the kernel's response filter adds the headers.
+          const errorHeaders = corsErrorHeaders(config.cors)
+          hooks.filter('http:response', (response, ctx) => errorHeaders(response, ctx))
+        }
       }
       const limits = config.rateLimit
       if (limits !== undefined) {

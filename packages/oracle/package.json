@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -31,15 +31,17 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "dependencies": {
-    "oracledb": "26.0.0"
+    "oracledb": "26.1.0"
   },
   "peerDependencies": {
     "@factoria-js/core": "workspace:^",
-    "@factoria-js/database": "workspace:^"
+    "@factoria-js/database": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*",
     "@factoria-js/database": "workspace:*",
+    "@factoria-js/support": "workspace:*",
     "@types/oracledb": "26.0.1"
   },
   "repository": {

@@ -1,65 +1,63 @@
 /**
- * Promise helpers: limits, retries, timeouts, deduplication, debouncing and waiting. Timers are cleared on every
- * path, so a rejected task never leaves a beat running. No Node built-ins.
+ * Resilience helpers for promise code: a concurrency limiter, retry with backoff, a timeout that cancels its work,
+ * single-flight deduplication, and debounce/throttle. Built on `node:` built-ins only. Bulk mapping, sleep and
+ * abort-racing live in `@factoria-js/core` (`mapConcurrent`, `sleep`, `withAbort`) and are not repeated here.
+ * Built on `node:` built-ins, plus `createLru` from `./data.ts` for `memoizeAsync`.
  */
 
-import { abortReason } from './index.ts'
+import { createLru } from './data.ts'
 
-/** A concurrency limiter. See {@link createLimiter}. */
 export interface Limiter {
-  /** Runs `task` once a slot is free. A task that throws still releases its slot. */
+  /** Runs `task` once a slot is free. Queued tasks start in arrival order. */
   run<T>(task: () => Promise<T> | T): Promise<T>
-  /** Rejects every queued task with code `ECLEARED`. Running tasks are left alone. */
-  clear(reason?: unknown): void
-  /** How many tasks are running. */
+  /** Tasks running now. */
   readonly active: number
-  /** How many tasks are waiting for a slot. */
+  /** Tasks waiting for a slot. */
   readonly pending: number
+  /** Rejects every queued task with an error whose `code` is `ECLEARED`. Running tasks are not affected. */
+  clear(): void
 }
 
-/** The error a cleared limiter rejects its queued tasks with. */
-export class LimiterClearedError extends Error {
-  readonly code = 'ECLEARED'
-  constructor(reason?: unknown) {
-    super('The limiter was cleared before this task started.', { cause: reason })
-    this.name = 'LimiterClearedError'
-  }
+interface QueuedTask {
+  readonly start: () => void
+  readonly reject: (error: unknown) => void
 }
 
-/** A limiter that runs at most `concurrency` tasks at once and queues the rest in arrival order. */
+
+/**
+ * Creates a limiter that runs at most `concurrency` tasks at once. A task that throws, synchronously or not, still
+ * releases its slot.
+ * @throws RangeError when `concurrency` is not a positive integer.
+ */
 export function createLimiter(concurrency: number): Limiter {
   if (!Number.isInteger(concurrency) || concurrency < 1) throw new RangeError(`concurrency must be a positive integer, got ${concurrency}`)
-  const queue: { task: () => Promise<unknown> | unknown; resolve: (value: unknown) => void; reject: (error: unknown) => void }[] = []
   let active = 0
-  let cleared = false
+  const queue: QueuedTask[] = []
 
-  function next(): void {
-    // `cleared` is set by clear() between calls; the loop re-reads it on every pass, which is the intent.
-    for (;;) {
-      if (cleared || active >= concurrency || queue.length === 0) return
-      const entry = queue.shift()!
-      active++
-      Promise.resolve()
-        .then(entry.task)
-        .then(entry.resolve, entry.reject)
-        .finally(() => {
-          active--
-          next()
-        })
+  const drain = (): void => {
+    while (active < concurrency) {
+      const next = queue.shift()
+      if (next === undefined) return
+      active += 1
+      next.start()
     }
   }
 
   return {
     run<T>(task: () => Promise<T> | T): Promise<T> {
-      if (cleared) return Promise.reject(new LimiterClearedError())
       return new Promise<T>((resolve, reject) => {
-        queue.push({ task, resolve: resolve as (value: unknown) => void, reject })
-        next()
+        const start = (): void => {
+          // The executor turns a synchronous throw from `task` into a rejection, so the slot is always released below.
+          new Promise<T>((resolveTask) => resolveTask(task()))
+            .then(resolve, reject)
+            .finally(() => {
+              active -= 1
+              drain()
+            })
+        }
+        queue.push({ start, reject })
+        drain()
       })
-    },
-    clear(reason?: unknown) {
-      cleared = true
-      for (const entry of queue.splice(0)) entry.reject(new LimiterClearedError(reason))
     },
     get active() {
       return active
@@ -67,400 +65,548 @@ export function createLimiter(concurrency: number): Limiter {
     get pending() {
       return queue.length
     },
+    clear() {
+      for (const job of queue.splice(0)) job.reject(Object.assign(new Error('The limiter was cleared before this task started.'), { code: 'ECLEARED' }))
+    },
   }
 }
 
+export interface RetryOptions {
+  /** Retries after the first attempt. Default 3, so up to 4 attempts. */
+  readonly retries?: number
+  /** Backoff cap for the first retry, in ms. Default 100. */
+  readonly minDelayMs?: number
+  /** Upper bound of every wait, including a `retryAfterMs` hint, in ms. Default 30 000. */
+  readonly maxDelayMs?: number
+  /** Growth of the backoff cap per retry. Default 2. */
+  readonly factor?: number
+  /**
+   * How the wait is drawn under its cap: `'full'` is uniform in [0, cap], `'equal'` is in [cap/2, cap],
+   * `'none'` is the cap itself. Default `'full'`.
+   */
+  readonly jitter?: 'full' | 'equal' | 'none'
+  /** Decides whether a failed attempt is retried. Default: retry every error. */
+  readonly shouldRetry?: (error: unknown, attempt: number) => boolean | Promise<boolean>
+  /** A server-given wait for this error (for example `Retry-After`). Used instead of backoff, capped at `maxDelayMs`. */
+  readonly retryAfterMs?: (error: unknown) => number | undefined
+  /** Called before each wait, with the failed attempt number and the wait in ms. */
+  readonly onRetry?: (error: unknown, attempt: number, delayMs: number) => void
+  /** Aborting stops the wait at once and rejects with `signal.reason`. */
+  readonly signal?: AbortSignal
+  /** Random source in [0, 1), for tests. Default `Math.random`. */
+  readonly random?: () => number
+}
+
+/** Rejects a value that is not a finite number of at least `min`. */
+function assertNumber(name: string, value: number, min: number): void {
+  if (!Number.isFinite(value) || value < min) throw new RangeError(`${name} must be a finite number >= ${min}, got ${value}`)
+}
+
+/** The largest delay `setTimeout` honours; above it Node fires after 1 ms instead of waiting. */
+const MAX_TIMER_MS = 2_147_483_647
+
+/** Rejects a timer delay that is negative, not finite, or above {@link MAX_TIMER_MS}. */
+function assertDelay(name: string, value: number): void {
+  assertNumber(name, value, 0)
+  if (value > MAX_TIMER_MS) throw new RangeError(`${name} must be at most ${MAX_TIMER_MS} ms (about 24.8 days), got ${value}`)
+}
+
 /**
- * Waits `ms` milliseconds and rejects with the signal's reason when it aborts. Unlike a resolve-on-abort wait, this
- * rejects, so an abort can be told apart from a finished wait, and the timer is cleared on abort so nothing keeps
- * the process alive. Throws a `RangeError` above 2147483647 ms, the `setTimeout` limit.
+ * Waits `ms` milliseconds (`0` waits one macrotask). Rejects with `signal.reason` when `signal` aborts, before or during
+ * the wait, and clears its timer on every path. Unlike core's `sleep`, which resolves on abort, this one rejects, so the
+ * caller can tell an abort from a finished wait.
+ * @throws RangeError when `ms` is negative, NaN, non-finite, or above 2147483647 (the `setTimeout` limit).
  */
 export function sleep(ms: number, options: { readonly signal?: AbortSignal } = {}): Promise<void> {
-  if (!Number.isFinite(ms) || ms < 0) return Promise.reject(new RangeError(`ms must be a non-negative number, got ${ms}`))
-  if (ms > 2_147_483_647) return Promise.reject(new RangeError(`ms must be at most 2147483647 (the setTimeout limit), got ${ms}`))
+  assertDelay('ms', ms)
   const signal = options.signal
-  if (signal?.aborted === true) return Promise.reject(abortReason(signal))
+  if (signal?.aborted === true) return Promise.reject(signal.reason)
   return new Promise<void>((resolve, reject) => {
+    const onAbort = (): void => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
     const timer = setTimeout(() => {
       signal?.removeEventListener('abort', onAbort)
       resolve()
     }, ms)
-    function onAbort(): void {
-      clearTimeout(timer)
-      reject(abortReason(signal!))
-    }
     signal?.addEventListener('abort', onAbort, { once: true })
   })
 }
 
-/** Options for {@link retry}. */
-export interface RetryOptions {
-  /** Extra attempts after the first. Default `3`. */
-  readonly retries?: number
-  /** Delay before the first retry, in ms. Default `100`. */
-  readonly minDelayMs?: number
-  /** Cap on the delay, in ms. Default `10_000`. */
-  readonly maxDelayMs?: number
-  /** Multiplier applied to the delay after each failure. Default `2`. */
-  readonly factor?: number
-  /** Random share (`0`–`1`) subtracted from each delay so parallel callers do not retry in lockstep. Default `0.2`. */
-  readonly jitter?: number
-  /** Return `false` to stop retrying that error. Default: retry every error. */
-  readonly shouldRetry?: (error: unknown, attempt: number) => boolean
-  /** Reads a `Retry-After`-style delay from the error, in ms; it wins over the computed backoff. */
-  readonly retryAfterMs?: (error: unknown) => number | undefined
-  /** Called after each failure, before the delay. */
-  readonly onRetry?: (error: unknown, attempt: number, delayMs: number) => void
-  /** Stops the loop between attempts. */
-  readonly signal?: AbortSignal
+/** Waits `ms`, or rejects with `signal.reason` as soon as `signal` aborts. The timer is cleared on abort. */
+function sleepFor(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  if (signal?.aborted === true) return Promise.reject(signal.reason)
+  return new Promise<void>((resolve, reject) => {
+    const onAbort = (): void => {
+      clearTimeout(timer)
+      reject(signal?.reason)
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener('abort', onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener('abort', onAbort, { once: true })
+  })
 }
 
 /**
- * Runs `fn` until it succeeds or the retries are spent, then rejects with the last error. The delay before each retry
- * grows by `factor` from `minDelayMs` up to `maxDelayMs`, minus up to `jitter` of itself.
+ * Runs `fn` until it succeeds or the retries are spent. `fn` gets its 1-based attempt number and the signal.
+ * When every attempt fails, it rejects with the LAST error, not a wrapper, so callers can test it directly.
+ * A rejection that `shouldRetry` declines is rethrown at once.
+ * @throws RangeError for a negative or non-finite number option; TypeError for an unknown `jitter`.
  */
-export async function retry<T>(fn: (attempt: number) => Promise<T> | T, options: RetryOptions = {}): Promise<T> {
+export async function retry<T>(fn: (attempt: number, signal?: AbortSignal) => Promise<T>, options: RetryOptions = {}): Promise<T> {
   const retries = options.retries ?? 3
-  if (!Number.isInteger(retries) || retries < 0) throw new RangeError(`retries must be a non-negative integer, got ${retries}`)
   const minDelayMs = options.minDelayMs ?? 100
-  const maxDelayMs = options.maxDelayMs ?? 10_000
+  const maxDelayMs = options.maxDelayMs ?? 30_000
   const factor = options.factor ?? 2
-  const jitter = options.jitter ?? 0.2
-  let lastError: unknown
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    if (options.signal?.aborted === true) throw abortReason(options.signal)
+  const jitter = options.jitter ?? 'full'
+  const random = options.random ?? Math.random
+  const signal = options.signal
+  if (!Number.isInteger(retries) || retries < 0) throw new RangeError(`retries must be a non-negative integer, got ${retries}`)
+  assertNumber('minDelayMs', minDelayMs, 0)
+  assertDelay('maxDelayMs', maxDelayMs)
+  assertNumber('factor', factor, 1)
+  if (jitter !== 'full' && jitter !== 'equal' && jitter !== 'none') throw new TypeError(`jitter must be 'full', 'equal' or 'none', got ${String(jitter)}`)
+
+  const delayFor = (error: unknown, attempt: number): number => {
+    const hinted = options.retryAfterMs?.(error)
+    if (hinted !== undefined && Number.isFinite(hinted) && hinted >= 0) return Math.min(hinted, maxDelayMs)
+    const cap = Math.min(maxDelayMs, minDelayMs * factor ** (attempt - 1))
+    if (jitter === 'none') return cap
+    if (jitter === 'equal') return cap / 2 + (random() * cap) / 2
+    return random() * cap
+  }
+
+  for (let attempt = 1; ; attempt++) {
+    signal?.throwIfAborted()
     try {
-      return await fn(attempt)
+      return await fn(attempt, signal)
     } catch (error) {
-      lastError = error
-      if (attempt === retries) break
-      if (options.shouldRetry !== undefined && !options.shouldRetry(error, attempt)) break
-      const explicit = options.retryAfterMs?.(error)
-      const base = Math.min(minDelayMs * factor ** attempt, maxDelayMs)
-      const delayMs = explicit ?? Math.max(0, Math.round(base - base * jitter * Math.random()))
+      if (attempt > retries) throw error
+      if (signal?.aborted === true) throw signal.reason
+      if (options.shouldRetry !== undefined && !(await options.shouldRetry(error, attempt))) throw error
+      const delayMs = delayFor(error, attempt)
       options.onRetry?.(error, attempt, delayMs)
-      if (delayMs > 0) await sleep(delayMs, { signal: options.signal })
+      await sleepFor(delayMs, signal)
     }
   }
-  throw lastError
+}
+
+export interface TimeoutOptions {
+  /** Outer abort: rejects with `signal.reason` and aborts the work's signal. */
+  readonly signal?: AbortSignal
+  /** Builds the error on timeout. Default: an Error with code `ETIMEDOUT`. */
+  readonly error?: () => Error
 }
 
 /**
- * Rejects when `work` does not settle within `ms`. A function `work` receives an `AbortSignal` that aborts on
- * timeout, so a fetch it started is cancelled; a late result is ignored. `error` replaces the default `TimeoutError`.
+ * Rejects if `work` has not settled within `ms`. When `work` is a function it receives an AbortSignal that aborts on
+ * timeout or outer abort, so the work can stop. The timer is always cleared once the result is known. A late
+ * result of `work` is ignored; it never rejects the returned promise.
+ * @throws RangeError when `ms` is negative, not finite, or above 2147483647 (the `setTimeout` limit).
  */
-export function withTimeout<T>(work: Promise<T> | ((signal: AbortSignal) => Promise<T>), ms: number, options: { readonly signal?: AbortSignal; readonly error?: unknown } = {}): Promise<T> {
-  if (!Number.isFinite(ms) || ms < 0) return Promise.reject(new RangeError(`ms must be a non-negative number, got ${ms}`))
-  const controller = new AbortController()
+export function withTimeout<T>(work: Promise<T> | ((signal: AbortSignal) => Promise<T>), ms: number, options: TimeoutOptions = {}): Promise<T> {
+  assertDelay('ms', ms)
   const outer = options.signal
-  const forward = (): void => controller.abort(abortReason(outer!))
-  if (outer?.aborted === true) forward()
-  else outer?.addEventListener('abort', forward, { once: true })
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const timeout = new Promise<never>((_, reject) => {
+  return new Promise<T>((resolve, reject) => {
+    if (outer?.aborted === true) {
+      reject(outer.reason)
+      return
+    }
+    const controller = new AbortController()
+    let settled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const onOuterAbort = (): void => fail(outer?.reason)
+    const settle = (action: () => void): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      outer?.removeEventListener('abort', onOuterAbort)
+      action()
+    }
+    const fail = (reason: unknown): void => {
+      controller.abort(reason)
+      settle(() => reject(reason))
+    }
+
     timer = setTimeout(() => {
-      const error = options.error ?? new DOMException(`The operation timed out after ${ms} ms`, 'TimeoutError')
-      controller.abort(error)
-      reject(error)
+      let error: unknown
+      try {
+        error = options.error?.() ?? Object.assign(new Error(`Timed out after ${ms} ms.`), { code: 'ETIMEDOUT' })
+      } catch (thrown) {
+        error = thrown
+      }
+      fail(error)
     }, ms)
-  })
-  const run = typeof work === 'function' ? Promise.resolve().then(() => work(controller.signal)) : work
-  return Promise.race([run, timeout]).finally(() => {
-    clearTimeout(timer)
-    outer?.removeEventListener('abort', forward)
+    outer?.addEventListener('abort', onOuterAbort, { once: true })
+
+    let promise: Promise<T>
+    try {
+      promise = typeof work === 'function' ? work(controller.signal) : work
+    } catch (error) {
+      promise = Promise.reject(error)
+    }
+    promise.then(
+      (value) => settle(() => resolve(value)),
+      (error: unknown) => settle(() => reject(error)),
+    )
   })
 }
 
-/** A deduplicator. See {@link singleFlight}. */
-export interface Flight {
-  /** Runs `work` for `key`, or joins the call already in flight for it. */
-  <T>(key: string, work: () => Promise<T>): Promise<T>
-  /** The number of calls in flight. */
+export interface SingleFlight<K, T> {
+  (key: K, work: () => Promise<T>): Promise<T>
+  /** Number of keys with a computation in flight. */
   readonly size: number
 }
 
 /**
- * Calls with the same key while one is in flight share its promise, so N concurrent cache misses become one
- * upstream call. The entry is removed when the call settles, whatever the outcome, so a failure is not cached.
+ * Creates a deduplicator. Calls that arrive while `key` is in flight share its promise, and `work` runs once. The
+ * entry is removed when the promise settles, on success or failure, so the next call runs fresh. Each key is
+ * independent. The map lives in this process only.
  */
-export function singleFlight(): Flight {
-  const flights = new Map<string, Promise<unknown>>()
-  const call = <T,>(key: string, work: () => Promise<T>): Promise<T> => {
+export function singleFlight<K, T>(): SingleFlight<K, T> {
+  const flights = new Map<K, Promise<T>>()
+  const run = (key: K, work: () => Promise<T>): Promise<T> => {
     const existing = flights.get(key)
-    if (existing !== undefined) return existing as Promise<T>
-    const started = Promise.resolve().then(work)
-    flights.set(key, started)
-    return started.finally(() => {
-      flights.delete(key)
-    })
+    if (existing !== undefined) return existing
+    // The executor turns a synchronous throw from `work` into a rejection.
+    const flight = new Promise<T>((resolve) => resolve(work()))
+    flights.set(key, flight)
+    const forget = (): void => {
+      if (flights.get(key) === flight) flights.delete(key)
+    }
+    flight.then(forget, forget)
+    return flight
   }
-  return Object.assign(call, {
-    get size() {
-      return flights.size
-    },
-  })
+  Object.defineProperty(run, 'size', { get: () => flights.size, enumerable: true })
+  return run as SingleFlight<K, T>
 }
 
-/** A function that can be debounced or throttled. See {@link debounce} and {@link throttle}. */
-export interface Controlled<A extends readonly unknown[]> {
+export interface DebounceOptions {
+  /** Call `fn` on the first call of a burst. Default false. */
+  readonly leading?: boolean
+  /** Call `fn` after the quiet period with the latest arguments. Default true. */
+  readonly trailing?: boolean
+  /** Longest a burst may defer its trailing call, in ms. */
+  readonly maxWaitMs?: number
+}
+
+export interface Debounced<A extends unknown[]> {
   (...args: A): void
-  /** Drops a pending trailing call. */
+  /** Drops the queued call and clears the timers. */
   cancel(): void
-  /** Runs a pending trailing call now. */
+  /** Runs the queued call now, if any, and ends the burst. */
   flush(): void
-  /** Whether a trailing call is scheduled. */
+  /** True while a quiet period is running. */
   pending(): boolean
 }
 
-/** Options for {@link debounce} and {@link throttle}. */
-export interface CancelableOptions {
-  /** Run on the leading edge. Default `false` for debounce, `true` for throttle. */
+/**
+ * Delays `fn` until `waitMs` have passed without a new call. The timers are not unref'd: they are application timers.
+ * `cancel()` clears them.
+ * @throws RangeError for an invalid wait, or when neither `leading` nor `trailing` is set.
+ */
+export function debounce<A extends unknown[]>(fn: (...args: A) => unknown, waitMs: number, options: DebounceOptions = {}): Debounced<A> {
+  assertDelay('waitMs', waitMs)
+  const leading = options.leading ?? false
+  const trailing = options.trailing ?? true
+  if (options.maxWaitMs !== undefined) assertDelay('maxWaitMs', options.maxWaitMs)
+  if (!leading && !trailing) throw new RangeError('debounce needs leading, trailing or both.')
+  const maxWaitMs = options.maxWaitMs
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let maxTimer: ReturnType<typeof setTimeout> | undefined
+  let pendingArgs: A | undefined
+
+  const clearAll = (): void => {
+    clearTimeout(timer)
+    clearTimeout(maxTimer)
+    timer = undefined
+    maxTimer = undefined
+  }
+  const fire = (): void => {
+    clearAll()
+    const args = pendingArgs
+    pendingArgs = undefined
+    if (args !== undefined) fn(...args)
+  }
+
+  const debounced = (...args: A): void => {
+    const starting = timer === undefined
+    if (starting && leading) fn(...args)
+    else if (trailing) pendingArgs = args
+    if (starting && maxWaitMs !== undefined) maxTimer = setTimeout(fire, maxWaitMs)
+    clearTimeout(timer)
+    timer = setTimeout(fire, waitMs)
+  }
+  debounced.cancel = (): void => {
+    clearAll()
+    pendingArgs = undefined
+  }
+  debounced.flush = (): void => fire()
+  debounced.pending = (): boolean => timer !== undefined
+  return debounced
+}
+
+export interface ThrottleOptions {
+  /** Call `fn` on the first call of a window. Default true. */
   readonly leading?: boolean
-  /** Run on the trailing edge. Default `true` for debounce, `false` for throttle. */
+  /** Call `fn` at the end of a window with the latest arguments that arrived in it. Default true. */
   readonly trailing?: boolean
 }
 
-/**
- * Debounces `fn`: a call within `waitMs` of the last one restarts the wait, so `fn` runs once after the burst.
- * `leading` runs it on the first call too; `maxWaitMs` forces a run when a burst never pauses. Throws a `RangeError`
- * for an invalid wait.
- */
-export function debounce<A extends readonly unknown[]>(fn: (...args: A) => void, waitMs: number, options: CancelableOptions & { readonly maxWaitMs?: number; readonly now?: () => number } = {}): Controlled<A> {
-  if (!Number.isFinite(waitMs) || waitMs < 0) throw new RangeError(`waitMs must be a non-negative number, got ${waitMs}`)
-  const leading = options.leading ?? false
-  const trailing = options.trailing ?? true
-  const now = options.now ?? Date.now
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let firstCallAt: number | undefined
-  let lastArgs: A | undefined
-  let running = false
-
-  const run = (): void => {
-    timer = undefined
-    firstCallAt = undefined
-    if (lastArgs === undefined || !trailing) return
-    const args = lastArgs
-    lastArgs = undefined
-    running = true
-    try {
-      fn(...args)
-    } finally {
-      running = false
-    }
-  }
-
-  const wrapped = ((...args: A) => {
-    lastArgs = args
-    if (firstCallAt === undefined) firstCallAt = now()
-    const maxWait = options.maxWaitMs
-    if (maxWait !== undefined && now() - firstCallAt >= maxWait) {
-      if (timer !== undefined) clearTimeout(timer)
-      run()
-      return
-    }
-    if (leading && timer === undefined && !running) {
-      running = true
-      try {
-        fn(...args)
-      } finally {
-        running = false
-      }
-      lastArgs = trailing ? args : undefined
-    }
-    if (timer !== undefined) clearTimeout(timer)
-    timer = setTimeout(run, waitMs)
-  }) as Controlled<A>
-
-  wrapped.cancel = () => {
-    if (timer !== undefined) clearTimeout(timer)
-    timer = undefined
-    firstCallAt = undefined
-    lastArgs = undefined
-  }
-  wrapped.flush = () => {
-    if (timer !== undefined) clearTimeout(timer)
-    run()
-  }
-  wrapped.pending = () => lastArgs !== undefined
-  return wrapped
+export interface Throttled<A extends unknown[]> {
+  (...args: A): void
+  /** Drops the queued call and clears the window timer. */
+  cancel(): void
+  /** Runs the queued call now, if any, and opens a new window. */
+  flush(): void
+  /** True while a trailing call is queued. */
+  pending(): boolean
 }
 
 /**
- * Throttles `fn` to at most one run per `intervalMs`. With `leading` (the default) the first call runs at once; with
- * `trailing` the last call of the interval runs when it ends. Throws a `RangeError` for an invalid interval.
+ * Calls `fn` at most once per `intervalMs`. With `leading` the first call runs at once; with `trailing` the latest
+ * call made during a window runs when the window ends. Options are validated as in `debounce`.
+ * @throws RangeError for an invalid interval, or when neither `leading` nor `trailing` is set.
  */
-export function throttle<A extends readonly unknown[]>(fn: (...args: A) => void, intervalMs: number, options: CancelableOptions & { readonly now?: () => number } = {}): Controlled<A> {
-  if (!Number.isFinite(intervalMs) || intervalMs < 0) throw new RangeError(`intervalMs must be a non-negative number, got ${intervalMs}`)
+export function throttle<A extends unknown[]>(fn: (...args: A) => unknown, intervalMs: number, options: ThrottleOptions = {}): Throttled<A> {
+  assertDelay('intervalMs', intervalMs)
   const leading = options.leading ?? true
-  const trailing = options.trailing ?? false
-  const now = options.now ?? Date.now
-  let lastRunAt: number | undefined
+  const trailing = options.trailing ?? true
+  if (!leading && !trailing) throw new RangeError('throttle needs leading, trailing or both.')
   let timer: ReturnType<typeof setTimeout> | undefined
   let pendingArgs: A | undefined
 
-  const run = (args: A): boolean => {
-    lastRunAt = now()
+  const open = (): void => {
+    timer = setTimeout(onWindowEnd, intervalMs)
+  }
+  const invoke = (args: A): void => {
     fn(...args)
-    return true
+    open()
+  }
+  function onWindowEnd(): void {
+    timer = undefined
+    const args = pendingArgs
+    pendingArgs = undefined
+    if (args !== undefined) invoke(args)
   }
 
-  const wrapped = ((...args: A) => {
-    const current = now()
-    if (lastRunAt === undefined || current - lastRunAt >= intervalMs) {
-      if (timer !== undefined) {
-        clearTimeout(timer)
-        timer = undefined
-      }
-      pendingArgs = undefined
-      if (leading) run(args)
-      else lastRunAt = current
+  const throttled = (...args: A): void => {
+    if (timer !== undefined) {
+      if (trailing) pendingArgs = args
       return
     }
-    if (!trailing) return
-    pendingArgs = args
-    if (timer !== undefined) return
-    const wait = Math.max(0, intervalMs - (current - lastRunAt))
-    timer = setTimeout(() => {
-      timer = undefined
-      if (pendingArgs === undefined) return
-      const queued = pendingArgs
-      pendingArgs = undefined
-      run(queued)
-    }, wait)
-  }) as Controlled<A>
-
-  wrapped.cancel = () => {
-    if (timer !== undefined) clearTimeout(timer)
+    if (leading) invoke(args)
+    else {
+      pendingArgs = args
+      open()
+    }
+  }
+  throttled.cancel = (): void => {
+    clearTimeout(timer)
     timer = undefined
     pendingArgs = undefined
   }
-  wrapped.flush = () => {
-    if (timer !== undefined) clearTimeout(timer)
-    timer = undefined
-    if (pendingArgs === undefined) return
-    const queued = pendingArgs
+  throttled.flush = (): void => {
+    const args = pendingArgs
+    if (args === undefined) return
+    clearTimeout(timer)
     pendingArgs = undefined
-    run(queued)
+    invoke(args)
   }
-  wrapped.pending = () => pendingArgs !== undefined
-  return wrapped
+  throttled.pending = (): boolean => pendingArgs !== undefined
+  return throttled
 }
 
-/** A per-key mutex. See {@link createKeyedMutex}. */
-export interface KeyedMutex {
-  /** Runs `task` after every earlier task with the same key has settled. Different keys run in parallel. */
-  run<T>(key: string, task: () => Promise<T> | T): Promise<T>
-  /** Whether a task holds or is queued for `key`. */
-  isLocked(key: string): boolean
-}
-
-/** Tasks with the same key run one at a time in arrival order; different keys run in parallel. */
-export function createKeyedMutex(): KeyedMutex {
-  const tails = new Map<string, Promise<unknown>>()
-  return {
-    run<T>(key: string, task: () => Promise<T> | T): Promise<T> {
-      const previous = tails.get(key) ?? Promise.resolve()
-      const started = previous.then(task, task)
-      const tail = started.then(
-        () => undefined,
-        () => undefined,
-      )
-      tails.set(key, tail)
-      void tail.then(() => {
-        // Only the last queued task clears the key, so a task queued while this one ran keeps the lock alive.
-        if (tails.get(key) === tail) tails.delete(key)
-      })
-      return started
-    },
-    isLocked(key: string): boolean {
-      return tails.has(key)
-    },
-  }
-}
-
-/** A memoized async function. See {@link memoizeAsync}. */
-export interface MemoizedAsync<A extends readonly unknown[], R> {
-  (...args: A): Promise<R>
-  /** Forgets every cached result. */
-  clear(): void
-  /** Forgets the result for the given arguments. */
-  delete(...args: A): void
-}
-
-/** Options for {@link memoizeAsync}. */
-export interface MemoizeAsyncOptions<A extends readonly unknown[]> {
-  /** Maximum cached results. Oldest is dropped first. Omit for no limit. */
-  readonly max?: number
-  /** How long a result stays cached, in ms. Omit to keep it until cleared. */
-  readonly ttlMs?: number
-  /** Builds the cache key from the arguments. Default: a stable JSON string of the arguments. */
-  readonly key?: (...args: A) => string
-  /** Cache a rejection too, so a failing call is not retried on every use. Default `false`. */
-  readonly cacheRejections?: boolean
-}
-
-/** Caches resolved results per key. A rejection is not cached unless `cacheRejections`. */
-export function memoizeAsync<A extends readonly unknown[], R>(fn: (...args: A) => Promise<R>, options: MemoizeAsyncOptions<A> = {}): MemoizedAsync<A, R> {
-  const keyOf = options.key ?? ((...args: A) => JSON.stringify(args))
-  const cache = new Map<string, { promise: Promise<R>; expiresAt: number | undefined }>()
-  const now = Date.now
-
-  const drop = (key: string): void => {
-    cache.delete(key)
-  }
-
-  const wrapped = ((...args: A): Promise<R> => {
-    const key = keyOf(...args)
-    const hit = cache.get(key)
-    if (hit !== undefined) {
-      if (hit.expiresAt === undefined || hit.expiresAt > now()) return hit.promise
-      drop(key)
-    }
-    const promise = Promise.resolve().then(() => fn(...args))
-    if (options.cacheRejections !== true) promise.catch(() => drop(key))
-    cache.set(key, { promise, expiresAt: options.ttlMs === undefined ? undefined : now() + options.ttlMs })
-    if (options.max !== undefined) {
-      while (cache.size > options.max) {
-        const oldest = cache.keys().next()
-        if (oldest.done === true) break
-        drop(oldest.value)
-      }
-    }
-    return promise
-  }) as MemoizedAsync<A, R>
-
-  wrapped.clear = () => cache.clear()
-  wrapped.delete = (...args: A) => {
-    drop(keyOf(...args))
-  }
-  return wrapped
+/** A keyed mutex: tasks with the same key run one at a time, in arrival order. Built by {@link createKeyedMutex}. */
+export interface KeyedMutex<K> {
+  /** Runs `task` once every earlier task with the same `key` has settled. Settles with the task's result. */
+  run<T>(key: K, task: () => Promise<T> | T): Promise<T>
+  /** True while a task for `key` is running or queued. */
+  isLocked(key: K): boolean
+  /** Keys with a task running or queued. A key leaves the count as soon as its last task settles. */
+  readonly size: number
 }
 
 /**
- * Polls `check` every `intervalMs` until it returns a truthy value, then resolves with it. Rejects on `timeoutMs`
- * with a `TimeoutError` and on `signal` with its reason. The timer is cleared on every path.
+ * Creates a mutex per key. Tasks with the same key never overlap and start in arrival order; tasks with different keys
+ * run in parallel. A task that throws, synchronously or not, rejects its own call and releases its key for the next.
+ * The entry for a key is removed when its last task settles, so the map does not grow with the number of keys seen.
  */
-export async function waitFor<T>(check: () => T | Promise<T>, options: { readonly intervalMs?: number; readonly timeoutMs?: number; readonly signal?: AbortSignal } = {}): Promise<T> {
-  const intervalMs = options.intervalMs ?? 100
-  const timeoutMs = options.timeoutMs ?? 30_000
-  const deadline = Date.now() + timeoutMs
-  for (;;) {
-    if (options.signal?.aborted === true) throw abortReason(options.signal)
-    const value = await check()
-    if (value) return value
-    if (Date.now() >= deadline) throw new DOMException(`No result within ${timeoutMs} ms`, 'TimeoutError')
-    await sleep(Math.min(intervalMs, Math.max(0, deadline - Date.now())), { signal: options.signal })
+export function createKeyedMutex<K>(): KeyedMutex<K> {
+  const tails = new Map<K, Promise<void>>()
+  return {
+    run<T>(key: K, task: () => Promise<T> | T): Promise<T> {
+      const previous = tails.get(key) ?? Promise.resolve()
+      const { promise: tail, resolve: release } = Promise.withResolvers<void>()
+      tails.set(key, tail)
+      return previous.then(async (): Promise<T> => {
+        try {
+          return await task()
+        } finally {
+          // Removed before the caller sees the result, so `size` is already settled when `run` settles.
+          if (tails.get(key) === tail) tails.delete(key)
+          release()
+        }
+      })
+    },
+    isLocked: (key) => tails.has(key),
+    get size() {
+      return tails.size
+    },
   }
 }
 
-/** A settled outcome: `ok` with the value, or not `ok` with the error. Never rejects. */
-export type Settled<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown }
+/** Options of {@link memoizeAsync}. */
+export interface MemoizeAsyncOptions<A extends unknown[], K> {
+  /** Cache key of a call. Default: the first argument, so `load(id)` is keyed by `id`. A call with no arguments has key `undefined`. */
+  readonly key?: (...args: A) => K
+  /** Most results held; the least recently used is evicted first. Default 1000. */
+  readonly max?: number
+  /** Lifetime of a result in ms. Omitted: results never expire. */
+  readonly ttlMs?: number
+  /** Caches a rejection too, so the same failing key is not retried until it expires or is deleted. Default false. */
+  readonly cacheRejections?: boolean
+}
 
-/** Settles `promise` into a value, so a caller can inspect a failure without a `try`. Never rejects. */
-export async function once<T>(promise: Promise<T>): Promise<Settled<T>> {
-  try {
-    return { ok: true, value: await promise }
-  } catch (error) {
-    return { ok: false, error }
+/** A memoized async function. Built by {@link memoizeAsync}. */
+export interface MemoizedAsync<A extends unknown[], T> {
+  (...args: A): Promise<T>
+  /** Drops every cached result. Calls in flight still finish and store their result. */
+  clear(): void
+  /** Drops the cached result for the key of these arguments. `true` when one was present. A call in flight is not cancelled. */
+  delete(...args: A): boolean
+}
+
+type Settled<T> = { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: unknown }
+
+/**
+ * Memoizes an async function. Results live in an LRU cache ({@link createLru}); concurrent calls with the same key share
+ * one in-flight call ({@link singleFlight}). A rejection is not cached unless `cacheRejections` is set, so the next call
+ * tries again. Results are per process and are not shared across processes.
+ * @throws RangeError for an invalid `max` or `ttlMs`.
+ */
+export function memoizeAsync<A extends unknown[], T, K = unknown>(
+  fn: (...args: A) => Promise<T> | T,
+  options: MemoizeAsyncOptions<A, K> = {},
+): MemoizedAsync<A, T> {
+  const keyOf = options.key ?? ((...args: A) => args[0] as unknown as K)
+  const cache = createLru<K, Settled<T>>({ max: options.max ?? 1000, ttlMs: options.ttlMs })
+  const flights = singleFlight<K, T>()
+  const memoized = (...args: A): Promise<T> => {
+    const key = keyOf(...args)
+    const hit = cache.get(key)
+    if (hit !== undefined) return hit.ok ? Promise.resolve(hit.value) : Promise.reject(hit.error)
+    return flights(key, async () => {
+      try {
+        const value = await fn(...args)
+        cache.set(key, { ok: true, value })
+        return value
+      } catch (error) {
+        if (options.cacheRejections === true) cache.set(key, { ok: false, error })
+        throw error
+      }
+    })
+  }
+  memoized.clear = (): void => cache.clear()
+  memoized.delete = (...args: A): boolean => cache.delete(keyOf(...args))
+  return memoized
+}
+
+/** Options of {@link waitFor}. */
+export interface WaitForOptions {
+  /** Wait between the end of one predicate call and the start of the next, in ms. Default 50. */
+  readonly intervalMs?: number
+  /** Longest wait in ms before rejecting with an error whose `code` is `ETIMEDOUT`. Omitted: waits without a limit. */
+  readonly timeoutMs?: number
+  /** Aborting rejects the wait at once with `signal.reason`. */
+  readonly signal?: AbortSignal
+}
+
+/**
+ * Polls `predicate` until it returns a truthy value, then resolves with that value. Predicate calls never overlap. The
+ * timeout also covers a predicate that never settles; its own promise is then left pending. A predicate that throws
+ * rejects the wait with that error. Every timer is cleared when the wait settles.
+ * @throws RangeError for an invalid `intervalMs` or `timeoutMs`.
+ */
+export function waitFor<T>(
+  predicate: () => T | Promise<T>,
+  options: WaitForOptions = {},
+): Promise<Exclude<T, false | 0 | 0n | '' | null | undefined>> {
+  const intervalMs = options.intervalMs ?? 50
+  const timeoutMs = options.timeoutMs
+  const signal = options.signal
+  assertDelay('intervalMs', intervalMs)
+  if (timeoutMs !== undefined) assertDelay('timeoutMs', timeoutMs)
+  return new Promise<Exclude<T, false | 0 | 0n | '' | null | undefined>>((resolve, reject) => {
+    if (signal?.aborted === true) {
+      reject(signal.reason)
+      return
+    }
+    let settled = false
+    let deadlineTimer: ReturnType<typeof setTimeout> | undefined
+    let pollTimer: ReturnType<typeof setTimeout> | undefined
+    let wakePoll: (() => void) | undefined
+    const settle = (action: () => void): void => {
+      if (settled) return
+      settled = true
+      clearTimeout(deadlineTimer)
+      clearTimeout(pollTimer)
+      wakePoll?.()
+      signal?.removeEventListener('abort', onAbort)
+      action()
+    }
+    const onAbort = (): void => settle(() => reject(signal?.reason))
+    if (timeoutMs !== undefined) {
+      deadlineTimer = setTimeout(
+        () => settle(() => reject(Object.assign(new Error(`Timed out after ${timeoutMs} ms.`), { code: 'ETIMEDOUT' }))),
+        timeoutMs,
+      )
+    }
+    signal?.addEventListener('abort', onAbort, { once: true })
+
+    const poll = async (): Promise<void> => {
+      for (;;) {
+        let value: T
+        try {
+          value = await predicate()
+        } catch (error) {
+          settle(() => reject(error))
+          return
+        }
+        if (settled) return
+        if (value) {
+          settle(() => resolve(value as Exclude<T, false | 0 | 0n | '' | null | undefined>))
+          return
+        }
+        await new Promise<void>((wake) => {
+          wakePoll = wake
+          pollTimer = setTimeout(wake, intervalMs)
+        })
+        if (settled) return
+      }
+    }
+    void poll()
+  })
+}
+
+/**
+ * Wraps `fn` so it runs on the first call only. Later calls return the first result, or rethrow the first error,
+ * without calling `fn` again. An async `fn` therefore gives every caller the same promise.
+ */
+export function once<A extends unknown[], R>(fn: (...args: A) => R): (...args: A) => R {
+  let outcome: { readonly ok: true; readonly value: R } | { readonly ok: false; readonly error: unknown } | undefined
+  return (...args: A): R => {
+    if (outcome === undefined) {
+      try {
+        outcome = { ok: true, value: fn(...args) }
+      } catch (error) {
+        outcome = { ok: false, error }
+      }
+    }
+    if (outcome.ok) return outcome.value
+    throw outcome.error
   }
 }

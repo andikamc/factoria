@@ -6,6 +6,11 @@ import type { Logger, RequestContext } from './contracts.ts'
 const storage = new AsyncLocalStorage<RequestContext>()
 const requestBound = new WeakSet<object>()
 const warned = new WeakSet<object>()
+/**
+ * Disposers of transients created while a request was active, in creation order. Keyed by context
+ * (not stored in `locals`), so a child context created from `locals` never inherits them.
+ */
+const contextDisposables = new WeakMap<RequestContext, Array<() => unknown>>()
 
 /** Runs `fn` with `ctx` as the current request context; it survives `await`, timers and queued work. */
 export function runWithContext<R>(ctx: RequestContext, fn: () => R): R {
@@ -114,6 +119,33 @@ export function setActor(actor: Actor | undefined): void {
 /** The actor of the current request or job, or `undefined` when none was set or no context is active. */
 export function currentActor(): Actor | undefined {
   return currentContext()?.locals.get(ACTOR) as Actor | undefined
+}
+
+/** Registers `dispose` to run when `ctx` is disposed with `disposeRequestContext()`. */
+export function registerContextDisposable(ctx: RequestContext, dispose: () => unknown): void {
+  const list = contextDisposables.get(ctx)
+  if (list === undefined) contextDisposables.set(ctx, [dispose])
+  else list.push(dispose)
+}
+
+/**
+ * Runs the disposers registered on `ctx` in reverse creation order. The list is drained first, so a
+ * second call does nothing. A failing disposer does not stop the rest; the errors are rethrown together
+ * as an AggregateError, like `container.dispose()`.
+ */
+export async function disposeRequestContext(ctx: RequestContext): Promise<void> {
+  const pending = contextDisposables.get(ctx)
+  if (pending === undefined) return
+  contextDisposables.delete(ctx)
+  const errors: unknown[] = []
+  for (const dispose of pending.toReversed()) {
+    try {
+      await dispose()
+    } catch (error) {
+      errors.push(error)
+    }
+  }
+  if (errors.length > 0) throw new AggregateError(errors, `Failed to dispose ${errors.length} request-scoped service(s)`)
 }
 
 /** Marks an object as living only for one request, so storing it on a singleton can be flagged. */

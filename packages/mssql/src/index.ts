@@ -12,6 +12,7 @@
  * - Cancellation sends a TDS attention (`request.cancel()`); the connection stays in the pool.
  */
 import { FactoriaError } from '@factoria-js/core'
+import { abortReason as abortError } from '@factoria-js/support'
 import { toInteger } from '@factoria-js/database'
 import type { ColumnType, ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type * as Mssql from 'mssql'
@@ -45,11 +46,6 @@ interface Context {
 
 function isAborted(signal: AbortSignal | undefined): boolean {
   return signal?.aborted === true
-}
-
-function abortError(signal: AbortSignal): Error {
-  const reason: unknown = signal.reason
-  return reason instanceof Error ? reason : new DOMException('The query was aborted', 'AbortError')
 }
 
 function scrub(context: Context, message: string): string {

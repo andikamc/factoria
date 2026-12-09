@@ -3,7 +3,7 @@
  * workbook round trip (xlsxWriter) is in packages/spreadsheet/test/reports.test.ts, because reports cannot import it.
  */
 import { strict as assert } from 'node:assert'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'

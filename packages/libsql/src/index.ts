@@ -1,4 +1,5 @@
 import { FactoriaError } from '@factoria-js/core'
+import { abortReason as abortError } from '@factoria-js/support'
 import { sqliteColumnType, sqliteDialect, toInteger } from '@factoria-js/database'
 import type { ConnectionConfig, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type { Client, InStatement, InValue, ResultSet, Transaction } from '@libsql/client'
@@ -12,11 +13,6 @@ export interface LibsqlOptions {
 
 /** libSQL speaks SQLite's SQL, so it reuses the SQLite dialect unchanged. */
 export const libsqlDialect: Dialect = sqliteDialect
-
-function abortError(signal: AbortSignal): Error {
-  const reason: unknown = signal.reason
-  return reason instanceof Error ? reason : new DOMException('The query was aborted', 'AbortError')
-}
 
 function args(bindings: readonly DbValue[]): InValue[] {
   return bindings.map((value) => libsqlDialect.toDriver(value) as InValue)

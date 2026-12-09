@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@12.16.1",
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "scripts": {
     "dev": "fct serve --watch",
@@ -20,6 +20,7 @@
     "@factoria-js/health": "^1.1.0",
     "@factoria-js/http": "^1.1.0",
     "@factoria-js/orm": "^1.1.0",
+    "@factoria-js/support": "^1.1.0",
     "@factoria-js/security": "^1.1.0",
     "@factoria-js/template": "^1.1.0",
     "@factoria-js/validator": "^1.1.0",

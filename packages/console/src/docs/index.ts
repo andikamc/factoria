@@ -9,7 +9,7 @@
  * Search is BM25 over title, symbol names and text, with no dependency: a project has tens of
  * packages and a few thousand entries, which a linear scan answers in milliseconds.
  */
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, statSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 
 export type DocKind = 'guide' | 'api' | 'error' | 'command'

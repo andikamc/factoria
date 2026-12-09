@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { createServer } from 'node:http'
 import type { IncomingMessage, Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -339,7 +339,7 @@ test('uploads enforce size, allowed types, multipart framing and the private-dis
     ;(await onlyPdf.http.post('/upload', { headers: { 'content-type': pdf.contentType }, body: pdf.body })).assertStatus(200)
 
     await using any = await uploadApp(disk)
-    ;(await any.http.post('/upload', { json: { file: 'x' } })).assertProblem(422, 'FCT_E104')
+    ;(await any.http.post('/upload', { json: { file: 'x' } })).assertProblem(415, 'FCT_E104')
     const empty = await multipart('empty.png', new Uint8Array(), 'image/png')
     ;(await any.http.post('/upload', { headers: { 'content-type': empty.contentType }, body: empty.body })).assertProblem(422, 'FCT_E104')
 

@@ -9,8 +9,13 @@ export type WebhookDriver = 'standard' | 'github' | 'stripe' | 'midtrans'
 
 /** A delivery whose signature, age and uniqueness were checked. */
 export interface WebhookEvent {
-  /** Delivery id: `webhook-id`, `X-GitHub-Delivery`, the Stripe event id, or the Midtrans transaction key. */
+  /**
+   * Replay key, used for dedupe: `webhook-id`, `github:` + SHA-256 of the signed body, the Stripe event id, or the
+   * Midtrans transaction key. Always derived from signed data, never from an unsigned header.
+   */
   readonly id: string
+  /** The `X-GitHub-Delivery` header (github driver only). Unsigned by GitHub: informational, never used for dedupe. */
+  readonly deliveryId?: string
   readonly driver: WebhookDriver
   /** The parsed JSON body, or `undefined` when the body is not JSON. */
   readonly payload: unknown

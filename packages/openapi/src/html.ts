@@ -1,14 +1,6 @@
 import { createHash } from 'node:crypto'
+import { escapeHtml } from '@factoria-js/support'
 import type { OpenApiDocument, OpenApiHtmlResult, OpenApiOperation, RenderOpenApiHtmlOptions } from './contracts.ts'
-
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;')
-}
 
 function escapeScriptJson(value: unknown): string {
   return JSON.stringify(value)

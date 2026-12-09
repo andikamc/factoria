@@ -11,6 +11,11 @@ export interface ViteOptions {
   readonly hotFile?: string
   /** Path of the Vite manifest. Default `<publicDir>/<buildDir>/.vite/manifest.json`. */
   readonly manifest?: string
+  /**
+   * Add `integrity="sha384-…"` and `crossorigin="anonymous"` to production tags, hashed from the built files.
+   * Default false. Dev-server tags never get it.
+   */
+  readonly integrity?: boolean
 }
 
 /** One entry of the Vite 5+ manifest (`.vite/manifest.json`). */

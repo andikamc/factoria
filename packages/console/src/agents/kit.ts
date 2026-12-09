@@ -16,7 +16,7 @@
  * the list of what the docs should cover next.
  */
 
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@factoria-js/support/fs'
 
 /** One copy in the project; every agent's hook config runs it with its own `--agent`. */
 export const GUARD_PATH = '.agents/factoria-docs-guard.mjs'

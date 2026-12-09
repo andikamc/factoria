@@ -7,7 +7,8 @@ import { randomUUID } from 'node:crypto'
 import { FactoriaError, currentContext, redact } from '@factoria-js/core'
 import type { Logger } from '@factoria-js/core'
 import type { Database, DbValue, Migration, Row, SchemaBuilder, Transaction } from '@factoria-js/database'
-import { snakeCase } from './columns.ts'
+import { snakeCase } from '@factoria-js/support'
+import { ENCRYPTED_MARK, encryptedAttributes, readColumn } from './encryption.ts'
 import type { HistoryEvent, HistoryOptions, ModelDefinition, QueryClient } from './contracts.ts'
 
 export const DEFAULT_HISTORY_TABLE = 'model_changes'
@@ -21,6 +22,8 @@ export interface ResolvedHistory {
   readonly table: string
   readonly limit: number
   readonly redacted: ReadonlySet<string>
+  /** Encrypted attributes: recorded as ENCRYPTED_MARK, never as their values or ciphertext. */
+  readonly encrypted: ReadonlySet<string>
   readonly actor: HistoryOptions['actor']
 }
 
@@ -39,7 +42,7 @@ export function registerHistory(definition: ModelDefinition, option: boolean | H
   const redacted = new Set([...(options.redact ?? []), ...attributes.filter((attribute) => probe[attribute] !== 0)])
   const limit = options.limit ?? DEFAULT_LIMIT
   if (!Number.isInteger(limit) || limit < 0) throw new FactoriaError('FCT_E082', `${definition.table}: history limit must be a non-negative integer, got ${String(limit)}.`)
-  configs.set(definition, { table: options.table ?? DEFAULT_HISTORY_TABLE, limit, redacted, actor: options.actor })
+  configs.set(definition, { table: options.table ?? DEFAULT_HISTORY_TABLE, limit, redacted, encrypted: new Set(encryptedAttributes(definition)), actor: options.actor })
 }
 
 export function historyOf(definition: ModelDefinition): ResolvedHistory | undefined {
@@ -56,6 +59,8 @@ export function serialize(value: unknown): unknown {
 
 function encode(history: ResolvedHistory, attribute: string, value: unknown): string | null {
   if (value === undefined) return null
+  // Old and new values of an encrypted column are both recorded as [ENCRYPTED]; null stays null.
+  if (history.encrypted.has(attribute)) return value === null ? null : JSON.stringify(ENCRYPTED_MARK)
   return JSON.stringify(history.redacted.has(attribute) ? REDACTED : serialize(value))
 }
 
@@ -105,7 +110,7 @@ async function write(client: QueryClient, definition: ModelDefinition, history: 
       }
     }
     if (summary !== undefined) {
-      const values = summary.values === undefined ? null : Object.fromEntries(Object.entries(summary.values).map(([attribute, value]) => [attribute, history.redacted.has(attribute) ? REDACTED : serialize(value)]))
+      const values = summary.values === undefined ? null : Object.fromEntries(Object.entries(summary.values).map(([attribute, value]) => [attribute, history.encrypted.has(attribute) ? ENCRYPTED_MARK : history.redacted.has(attribute) ? REDACTED : serialize(value)]))
       rows.push({ ...base, record_id: null, column_name: null, old_value: null, new_value: JSON.stringify({ rows: summary.rows, values }) })
     }
     if (rows.length === 0) return
@@ -154,7 +159,7 @@ export function bulkEntries(definition: ModelDefinition, attributes: readonly st
   const pk = columnOf(definition, definition.primaryKey)
   return before.map((row) => ({
     recordId: row[pk],
-    changes: diff(attributes, (attribute) => row[columnOf(definition, attribute)], (attribute) => (values === undefined ? null : values[attribute])),
+    changes: diff(attributes, (attribute) => readColumn(definition, attribute, row[columnOf(definition, attribute)]), (attribute) => (values === undefined ? null : values[attribute])),
   }))
 }
 
@@ -167,7 +172,7 @@ export function changeEntry(definition: ModelDefinition, recordId: unknown, befo
 export function rowEntry(definition: ModelDefinition, attributes: readonly string[], before: Row | undefined, after: Row): ChangeEntry {
   return {
     recordId: after[columnOf(definition, definition.primaryKey)],
-    changes: diff(attributes, (attribute) => before?.[columnOf(definition, attribute)], (attribute) => after[columnOf(definition, attribute)]),
+    changes: diff(attributes, (attribute) => (before === undefined ? undefined : readColumn(definition, attribute, before[columnOf(definition, attribute)])), (attribute) => readColumn(definition, attribute, after[columnOf(definition, attribute)])),
   }
 }
 
@@ -191,7 +196,7 @@ export function historyTableOf(definition: ModelDefinition): string {
  */
 export async function writeDedupeTags(target: Pick<Database, 'from'> | Pick<Transaction, 'from'>, definition: ModelDefinition, tag: string, removed: readonly { readonly id: DbValue; readonly snapshot: Row | undefined }[], deletedAt: Temporal.Instant | undefined): Promise<void> {
   const history = historyOf(definition)
-  const actor = history === undefined ? resolveActor({ table: DEFAULT_HISTORY_TABLE, limit: DEFAULT_LIMIT, redacted: new Set(), actor: undefined }) : resolveActor(history)
+  const actor = history === undefined ? resolveActor({ table: DEFAULT_HISTORY_TABLE, limit: DEFAULT_LIMIT, redacted: new Set(), encrypted: new Set(), actor: undefined }) : resolveActor(history)
   const changedAt = Temporal.Now.instant()
   const rows: Record<string, DbValue>[] = removed.map(({ id, snapshot }) => ({
     table_name: definition.table,

@@ -38,6 +38,8 @@ export interface ColumnMeta {
   /** Database column name; defaults to the attribute name in snake_case (`createdAt` → `created_at`). */
   readonly column?: string
   readonly references?: { readonly table: string; readonly column: string; readonly onDelete?: 'cascade' | 'restrict' | 'set null' }
+  /** `col.encrypted()`: the column holds app-encrypted text; `deterministic` adds a `<column>_bidx` blind index. */
+  readonly encrypted?: { readonly deterministic: boolean }
 }
 
 /**
@@ -160,6 +162,10 @@ export interface ModelDefinition {
   readonly primaryKey: string
   /** Attribute holding the deletion time when the model soft-deletes, else undefined. */
   readonly softDeletes: string | undefined
+  /** Attribute of the optimistic-lock counter (`version` option), else undefined. */
+  readonly version?: string
+  /** Resolved `slug` option, else undefined. */
+  readonly slug?: ResolvedSlug
 }
 
 /** Methods every model instance has. Attribute names may not collide with them (FCT_E082). */
@@ -225,7 +231,10 @@ export interface ModelQuery<M extends ModelCtor, A = AttributesOf<M>, I = Instan
   whereNull<K extends keyof A & string>(attribute: K): ModelQuery<M, A, I>
   whereNotNull<K extends keyof A & string>(attribute: K): ModelQuery<M, A, I>
   whereBetween<K extends keyof A & string>(attribute: K, range: readonly [A[K], A[K]]): ModelQuery<M, A, I>
+  whereContains<K extends keyof A & string>(attribute: K, text: string, options?: { readonly mode?: 'contains' | 'startsWith' | 'endsWith' }): ModelQuery<M, A, I>
   orderBy<K extends keyof A & string>(attribute: K, direction?: Direction): ModelQuery<M, A, I>
+  /** Selects only the named attributes; the primary key and version column are always included. */
+  select<K extends keyof A & string>(...attributes: readonly K[]): ModelQuery<M, A, I>
   limit(count: number): ModelQuery<M, A, I>
   offset(count: number): ModelQuery<M, A, I>
   /** Eager-loads relations (and nested ones with `.`) in one query per relation. */
@@ -248,6 +257,12 @@ export interface ModelQuery<M extends ModelCtor, A = AttributesOf<M>, I = Instan
   onlyTrashed(): ModelQuery<M, A, I>
   /** Streams matching models in pages of `size`, ordered by primary key, without loading all rows. */
   each(size?: number): AsyncIterable<I>
+}
+
+/** Options of `Model.reencrypt()`. */
+export interface ReencryptOptions {
+  /** Rows read and rewritten per batch; default 500. */
+  readonly batchSize?: number
 }
 
 /** Static side of `Model.define(table, columns)`. */
@@ -292,6 +307,13 @@ export interface ModelBase<C extends Columns> {
   dedupe<M extends ModelCtor>(this: M, options: DedupeOptions<keyof C & string>, client?: QueryClient): Promise<DedupeResult>
   /** Brings back exactly the rows one `dedupe()` removed. Returns how many were restored. */
   restoreDeduped<M extends ModelCtor>(this: M, tag: string, client?: QueryClient): Promise<number>
+  /**
+   * Rewrites every encrypted column of every row (trashed rows included) with the current app key, and its blind
+   * index, so the previous key can be removed. Plaintext is decrypted with any key the app accepts. Guarded by the
+   * version column when the model has one; does not bump it and writes no history. Returns the rows rewritten.
+   * Throws FCT_E024 when the model has no encrypted columns.
+   */
+  reencrypt<M extends ModelCtor>(this: M, options?: ReencryptOptions, client?: QueryClient): Promise<number>
 }
 
 export interface UpsertOptions<K extends string = string> {
@@ -369,6 +391,40 @@ export interface DefineOptions {
    * write is logged as FCT_E121 and never fails the write.
    */
   readonly history?: boolean | HistoryOptions
+  /**
+   * Optimistic locking: the name of an integer attribute that counts saves (`version: 'lockVersion'`). An update
+   * only applies when the row still holds the version that was read; otherwise it throws FCT_E149. Soft deletes
+   * and restores are updates too. Hard deletes and bulk `query().update()` do not check the version.
+   */
+  readonly version?: string
+  /** Automatic unique slugs, written on create (and on every save with `onUpdate`). */
+  readonly slug?: SlugOptions
+}
+
+/** The `slug` model option. */
+export interface SlugOptions {
+  /** Attribute to slugify, or a function of the model's attributes. */
+  readonly from: string | ((attributes: Readonly<Record<string, unknown>>) => string)
+  /** Attribute that stores the slug; a `col.string()`. Default `slug`. */
+  readonly column?: string
+  /** Suffix `-2`, `-3`, … when taken within the scope. Default true. Add a unique index too: the check is not atomic. */
+  readonly unique?: boolean
+  /** Regenerate the slug on every save, not only on create. Default false. */
+  readonly onUpdate?: boolean
+  /** Longest slug in characters, suffix included. Default: the column's length. */
+  readonly maxLength?: number
+  /** Attributes that make uniqueness local, e.g. `['tenantId']`: the same slug may exist in another scope. */
+  readonly scope?: readonly string[]
+}
+
+/** A `SlugOptions` checked against the model's columns. */
+export interface ResolvedSlug {
+  readonly from: SlugOptions['from']
+  readonly column: string
+  readonly unique: boolean
+  readonly onUpdate: boolean
+  readonly maxLength: number
+  readonly scope: readonly string[]
 }
 
 /** A prune rule: which rows of a model to delete when the scheduled job runs. */

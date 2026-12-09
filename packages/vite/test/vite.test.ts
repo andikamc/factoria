@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -100,6 +101,54 @@ describe('tags', () => {
     assert.match(version, /^[0-9a-f]{16}$/)
     assert.equal(await createVite(options(false)).version(), version)
     assert.equal(await createVite(options(true, 'http://localhost:5173')).version(), '')
+  })
+})
+
+const nonceContext = (nonce: string) => ({ http: { state: { cspNonce: nonce } } as never })
+const sha384 = (file: Buffer) => `sha384-${createHash('sha384').update(file).digest('base64')}`
+
+describe('nonce and integrity', () => {
+  const appScript = readFileSync(join(publicDir, 'build', 'assets', 'app-4ed993c7.js'))
+
+  it('the request nonce goes on every production tag', async () => {
+    const tags = await createVite(options(false)).tags(['resources/app.ts'], nonceContext('n1'))
+    assert.equal(tags.split('\n').length, 5)
+    for (const line of tags.split('\n')) assert.match(line, / nonce="n1"/)
+  })
+
+  it('the request nonce goes on dev tags too', async () => {
+    const tags = await createVite(options(true, 'http://localhost:5173')).tags(['resources/app.ts'], nonceContext('n2'))
+    assert.equal(tags.split('\n').length, 2)
+    for (const line of tags.split('\n')) assert.match(line, / nonce="n2"/)
+  })
+
+  it('no nonce attribute without a nonce, or with an empty one', async () => {
+    assert.doesNotMatch(await createVite(options(false)).tags(['resources/app.ts']), /nonce=/)
+    assert.doesNotMatch(await createVite(options(false)).tags(['resources/app.ts'], nonceContext('')), /nonce=/)
+  })
+
+  it('integrity is off by default', async () => {
+    assert.doesNotMatch(await createVite({ ...options(false), outDir: join(publicDir, 'build') }).tags(['resources/app.ts']), /integrity=|crossorigin=/)
+  })
+
+  it('integrity: sha384 of the built file, with crossorigin, on production tags', async () => {
+    for (const file of ['vendor-9c8d7e6f.css', 'vendor-5e6f7a8b.js', 'shared-0f1e2d3c.js']) writeFileSync(join(publicDir, 'build', 'assets', file), `/* ${file} */`)
+    const tags = await createVite({ ...options(false), outDir: join(publicDir, 'build'), integrity: true }).tags(['resources/app.ts'])
+    const script = tags.split('\n').find((line) => line.includes('app-4ed993c7.js'))!
+    assert.ok(script.includes(`integrity="${sha384(appScript)}" crossorigin="anonymous"`), script)
+    assert.equal(tags.split('\n').filter((line) => /integrity="sha384-/.test(line)).length, 5)
+  })
+
+  it('integrity is never added to dev tags', async () => {
+    const tags = await createVite({ ...options(true, 'http://localhost:5173'), outDir: join(publicDir, 'build'), integrity: true }).tags(['resources/app.ts'])
+    assert.doesNotMatch(tags, /integrity=/)
+  })
+
+  it('integrity with a missing built file is FCT_E110', async () => {
+    await assert.rejects(
+      createVite({ ...options(false), manifestFile, outDir: join(root, 'nowhere'), integrity: true }).tags(['resources/app.ts']),
+      { code: 'FCT_E110' },
+    )
   })
 })
 

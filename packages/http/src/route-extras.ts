@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import type { IdempotencyOptions, IdempotencyStore, RouteDeprecation } from './contracts.ts'
+import { attachRawBody, rawBodyOf } from './response.ts'
 
 // ── Deprecation headers ─────────────────────────────────────────
 
@@ -40,7 +41,8 @@ export function applyHeaders(response: Response, headers: readonly (readonly [st
     if (name === 'link' && out.headers.has('link')) out.headers.append('link', value)
     else out.headers.set(name, value)
   }
-  return out
+  const raw = rawBodyOf(response)
+  return raw === undefined ? out : attachRawBody(out, raw)
 }
 
 // ── Idempotency (@experimental) ──────────────────────────────────

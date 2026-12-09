@@ -73,7 +73,34 @@ void styleHashes
 
 `renderOpenApiHtml()` returns `{ html, styleHashes, scriptHashes, csp }` with no external assets, inline event handlers, or inline `style` attributes, so apps can serve the page under a strict `Content-Security-Policy` header (`default-src 'none'; style-src 'sha256-…'; script-src 'sha256-…'`).
 
-## 3. Commands
+## 3. OpenAPI 3.2
+
+The default output stays OpenAPI `3.1.0`. Pass `openapiVersion: '3.2.0'` to emit the 3.2 fields: `$self` (from `self`), server `name`, tag `summary`, `parent` and `kind`, response `summary`, `itemSchema` for `text/event-stream` responses, and the security scheme fields `oauth2MetadataUrl`, `deprecated` and the `deviceAuthorization` flow. Under `3.1.0` these fields are never emitted.
+
+```ts
+import { buildOpenApi } from '@factoria-js/openapi'
+import { createRouter } from '@factoria-js/http'
+
+const router = createRouter()
+const doc = buildOpenApi(router, {
+  title: 'Billing API',
+  version: '1.4.0',
+  openapiVersion: '3.2.0',
+  self: 'https://api.billing.internal/openapi.json',
+  servers: [{ name: 'prod', url: 'https://api.billing.internal' }],
+  tags: [
+    { name: 'external', summary: 'External', kind: 'audience' },
+    { name: 'partner', summary: 'Partner', parent: 'external', kind: 'audience' },
+  ],
+})
+void doc
+```
+
+The `query` path item and `additionalOperations` are not emitted: the HTTP router does not accept the `QUERY` method yet.
+
+`fct generate:openapi --openapi-version 3.2.0` writes the 3.2 document; `fct openapi:diff` and `--check` work for both versions.
+
+## 4. Commands
 
 | Command | Does |
 |---|---|

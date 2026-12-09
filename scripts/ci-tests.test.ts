@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 
@@ -33,4 +33,24 @@ test('the CI workflow names only packages that exist', () => {
 test('the CI workflow lists packages one by one and still runs the script tests', () => {
   assert.doesNotMatch(workflow, /"packages\/[*{]/, 'a glob over several packages hides which package failed')
   assert.match(workflow, /node --no-warnings --test [^\n]*"scripts\/\*\*\/\*\.test\.ts"/)
+})
+
+test('every package step in a test job runs only when the affected output names its own package', () => {
+  const testJobs = workflow.match(/^  test-[\s\S]*?(?=^  \S|(?![\s\S]))/gm)?.join('\n') ?? ''
+  const steps = [...testJobs.matchAll(/^      - name: ([a-z0-9-]+)\n        if: (.*)\n        run: .*"packages\/([a-z0-9-]+)\/test\//gm)]
+  assert.ok(steps.length > 0, 'no package steps found')
+  assert.equal(steps.length, packagesWithTests().length, 'every package step in the test jobs is gated')
+  for (const [, name, condition, pkg] of steps) {
+    assert.equal(name, pkg, `step "${name}" runs the tests of ${pkg}`)
+    assert.equal(
+      condition,
+      `always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' ${pkg} '))`,
+      `step "${pkg}" needs the affected condition`,
+    )
+  }
+})
+
+test('the affected job runs the script on the full history and feeds the test jobs', () => {
+  assert.match(workflow, /^  affected:\n[\s\S]*?fetch-depth: 0[\s\S]*?node scripts\/affected-packages\.ts/m)
+  assert.equal([...workflow.matchAll(/^    needs: affected$/gm)].length, 5, 'each of the five test jobs needs affected')
 })

@@ -1,5 +1,5 @@
 import { AssertionError } from 'node:assert'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, rm } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'

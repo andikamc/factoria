@@ -8,7 +8,7 @@
  * cannot load from the VFS: the build refuses them.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, readdirSync, realpathSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, relative, resolve, sep } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 

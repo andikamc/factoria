@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { access } from 'node:fs/promises'
+import { access } from '@factoria-js/support/fs/promises'
 import { describe, it } from 'node:test'
 import { createTestApp, tempDir } from '../src/index.ts'
 

@@ -74,6 +74,26 @@ describe('ignition error page', () => {
     assert.ok(!response.text.includes('alert(1)'))
   })
 
+  it('serves the rich page only for loopback or allowed Host names (DNS rebinding)', async () => {
+    await using test = await createTestApp({ debug: true, plugins: [http(), ignition({ hosts: ['.dev.test'] })], routes } as never)
+    for (const host of ['localhost', '127.0.0.1:3000', '[::1]:3000', 'app.localhost', 'app.dev.test']) {
+      const response = await test.http.get('/boom', { headers: { ...browser, host } })
+      assert.match(response.headers.get('content-type') ?? '', /^text\/html/, `${host} gets the rich page`)
+      assert.ok(response.text.includes('window.ignite(window.data)'), host)
+    }
+    for (const host of ['attacker.test', '192.168.1.10', 'dev.test.attacker.test']) {
+      const response = await test.http.get('/boom', { headers: { ...browser, host } })
+      assert.doesNotMatch(response.text, /window\.ignite|<script/, `${host} gets no rich page`)
+      response.assertProblem(500, 'FCT_E049')
+    }
+  })
+
+  it('a configured host name lists an extra LAN address or domain', async () => {
+    await using test = await createTestApp({ debug: true, plugins: [http(), ignition({ hosts: ['192.168.1.10'] })], routes } as never)
+    assert.ok((await test.http.get('/boom', { headers: { ...browser, host: '192.168.1.10:3000' } })).text.includes('window.ignite(window.data)'))
+    ;(await test.http.get('/boom', { headers: { ...browser, host: 'attacker.test' } })).assertProblem(500, 'FCT_E049')
+  })
+
   it('scriptJson cannot close or comment out the script it sits in', () => {
     const out = scriptJson({ a: '</script><!-- \u2028 & >' })
     assert.ok(!out.includes('<') && !out.includes('>') && !out.includes('\u2028') && !out.includes('&'))

@@ -208,6 +208,152 @@ export type MatchResult<T> =
   | { readonly type: 'method-not-allowed'; readonly allow: readonly string[] }
   | { readonly type: 'not-found' }
 
+/** A matcher built once at boot; `match` answers exactly what `matchRoute` answers for the same table. */
+export interface RouteMatcher<T> {
+  match(method: string, path: readonly string[]): MatchResult<T>
+}
+
+interface TrieNode<T> {
+  /** Routes whose pattern ends here, in table order (most specific first). */
+  readonly terminals: T[]
+  readonly literal: Map<string, TrieNode<T>>
+  param: TrieNode<T> | undefined
+  /** Optional param that may be skipped: the same node reached without consuming a segment. */
+  optional: TrieNode<T> | undefined
+  /** Wildcard routes that end at this node, in table order. */
+  readonly wildcards: T[]
+}
+
+const newNode = <T>(): TrieNode<T> => ({ terminals: [], literal: new Map(), param: undefined, optional: undefined, wildcards: [] })
+
+/** Static patterns (every segment a literal) are keyed by their normalized path; everything else is in the trie. */
+function staticKey(segments: readonly Segment[]): string {
+  return segments.length === 0 ? '/' : `/${segments.map((segment) => (segment.kind === 'literal' ? segment.value : '')).join('/')}`
+}
+
+/** A route with its position in the sorted table, so candidates from the map and the trie can be merged back in order. */
+interface Indexed<T> {
+  readonly index: number
+  readonly route: T
+}
+
+/**
+ * Builds a matcher for a table already sorted by `compareSpecificity`. Static routes use an O(1) map keyed by
+ * path; dynamic routes use a segment trie. The result matches `matchRoute` exactly: candidates are tried in
+ * table order, so the winner and the `Allow` list are the same.
+ */
+export function createRouteMatcher<T extends { readonly method: string; readonly compiled: CompiledPattern }>(table: readonly T[]): RouteMatcher<T> {
+  const statics = new Map<string, Indexed<T>[]>()
+  const root = newNode<Indexed<T>>()
+  let minDynamicIndex = Infinity
+  table.forEach((route, index) => {
+    const entry: Indexed<T> = { index, route }
+    if (route.compiled.segments.every((segment) => segment.kind === 'literal')) {
+      const key = staticKey(route.compiled.segments)
+      const bucket = statics.get(key)
+      if (bucket === undefined) statics.set(key, [entry])
+      else bucket.push(entry)
+    } else {
+      if (index < minDynamicIndex) minDynamicIndex = index
+      insert(root, entry)
+    }
+  })
+
+  return {
+    match(method, path) {
+      const staticBucket = statics.get(path.length === 0 ? '/' : `/${path.join('/')}`)
+      // Fast path: when a static route matches the method before any dynamic route in table order, skip the trie walk.
+      if (staticBucket !== undefined) {
+        for (const entry of staticBucket) {
+          if (entry.index >= minDynamicIndex) break
+          if (entry.route.method === method || (method === 'HEAD' && entry.route.method === 'GET')) {
+            return { type: 'match', route: entry.route, params: Object.create(null) as Record<string, string> }
+          }
+        }
+      }
+      if (minDynamicIndex === Infinity) {
+        if (staticBucket === undefined) return { type: 'not-found' }
+        return pick(staticBucket, method, path)
+      }
+      const candidates = collect(staticBucket, root, path)
+      return pick(candidates, method, path)
+    },
+  }
+}
+
+function insert<T extends { readonly route: { readonly compiled: CompiledPattern } }>(root: TrieNode<T>, entry: T): void {
+  let node = root
+  for (const segment of entry.route.compiled.segments) {
+    if (segment.kind === 'literal') {
+      let next = node.literal.get(segment.value)
+      if (next === undefined) {
+        next = newNode<T>()
+        node.literal.set(segment.value, next)
+      }
+      node = next
+    } else if (segment.kind === 'param') {
+      if (segment.optional) {
+        node.optional ??= newNode<T>()
+        node = node.optional
+      } else {
+        node.param ??= newNode<T>()
+        node = node.param
+      }
+    } else {
+      node.wildcards.push(entry)
+      return
+    }
+  }
+  node.terminals.push(entry)
+}
+
+/**
+ * Every route whose pattern structurally matches `path`, in table order. A node is visited at most once per
+ * path position, so a route is never collected twice.
+ */
+function collect<T extends { readonly index: number; readonly route: { readonly compiled: CompiledPattern } }>(
+  staticBucket: readonly T[] | undefined,
+  root: TrieNode<T>,
+  path: readonly string[],
+): T[] {
+  const found: T[] = staticBucket === undefined ? [] : [...staticBucket]
+  walk(root, path, 0, found)
+  return found.length <= 1 ? found : found.toSorted((a, b) => a.index - b.index)
+}
+
+function walk<T extends { readonly route: { readonly compiled: CompiledPattern } }>(node: TrieNode<T>, path: readonly string[], index: number, found: T[]): void {
+  if (index === path.length) found.push(...node.terminals)
+  const value = path[index]
+  if (value !== undefined) {
+    const literal = node.literal.get(value)
+    if (literal !== undefined) walk(literal, path, index + 1, found)
+    if (node.param !== undefined && value !== '') walk(node.param, path, index + 1, found)
+    // An optional param present in the path consumes this segment, like a required one.
+    if (node.optional !== undefined && value !== '') walk(node.optional, path, index + 1, found)
+    for (const entry of node.wildcards) found.push(entry)
+  }
+  // An optional param absent from the path is skipped: its node is reached without consuming a segment.
+  if (node.optional !== undefined) walk(node.optional, path, index, found)
+}
+
+/** Applies `matchRoute`'s rules to the structural candidates, in table order. */
+function pick<T extends { readonly route: { readonly method: string; readonly compiled: CompiledPattern } }>(
+  candidates: readonly T[],
+  method: string,
+  path: readonly string[],
+): MatchResult<T['route']> {
+  const allow = new Set<string>()
+  for (const { route } of candidates) {
+    const params = matchPattern(route.compiled, path)
+    if (params === undefined) continue
+    if (route.method === method || (method === 'HEAD' && route.method === 'GET')) return { type: 'match', route, params }
+    allow.add(route.method)
+    if (route.method === 'GET') allow.add('HEAD')
+  }
+  if (allow.size === 0) return { type: 'not-found' }
+  return { type: 'method-not-allowed', allow: [...allow].toSorted() }
+}
+
 /**
  * Finds the route for `method` + decoded `path` in a table already sorted by `compareSpecificity`.
  * `HEAD` falls back to `GET` routes. A path that exists under other methods gives the `Allow` list.

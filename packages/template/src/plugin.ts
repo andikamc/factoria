@@ -11,6 +11,8 @@ export interface TemplateOptions {
   readonly componentsDir?: string
   /** Recompile templates when their source changes. Default: on when the app environment is `local`. */
   readonly watch?: boolean
+  /** Precompiled views manifest. Default outside watch mode: `<rootDir>/dist/views/manifest.json` (used only if the file exists). */
+  readonly manifestPath?: string
 }
 
 const templatePlugin = definePlugin<TemplateOptions>({
@@ -25,13 +27,17 @@ const templatePlugin = definePlugin<TemplateOptions>({
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ERR_MODULE_NOT_FOUND') throw error
     }
+    const watch = config.watch ?? app.env === 'local'
+    // Production uses the precompiled manifest when it was built; without it the engine compiles viewsDir as before.
+    const manifestPath = config.manifestPath ?? (watch ? undefined : join(app.rootDir, 'dist', 'views', 'manifest.json'))
     registry.register(
       'template',
       createTemplateEngine({
         viewsDir: resolve(config.viewsDir ?? join(app.rootDir, 'resources', 'views')),
         cacheDir: resolve(config.cacheDir ?? join(app.rootDir, 'storage', 'views')),
         ...(config.componentsDir === undefined ? {} : { componentsDir: config.componentsDir }),
-        watch: config.watch ?? app.env === 'local',
+        watch,
+        ...(manifestPath === undefined ? {} : { manifestPath }),
         helpers: registry.helpers,
       }),
     )

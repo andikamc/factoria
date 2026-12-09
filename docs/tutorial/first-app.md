@@ -118,7 +118,7 @@ docker run --rm -p 3000:3000 -e APP_ENV=production -e APP_KEY=base64:… notes
 curl localhost:3000/health/ready   # 200 once the database answers
 ```
 
-- **The image.** It runs as the non-root `node` user and contains no `.env` files. All configuration comes from env vars.
+- **The image.** It runs as the non-root `node` user and contains no `.env` files. All configuration comes from env vars. `fct build` minifies the compiled files and writes a `.js.map` beside each one, and the image starts Node with `--enable-source-maps`, so an error trace names your `.ts` lines.
 - **Shutdown.** On `SIGTERM`, `/health/ready` turns 503 at once, and in-flight requests still finish.
 - **A server database.** To switch from SQLite, set `DB_CONNECTION=mysql` or `DB_CONNECTION=postgres` with a `DATABASE_URL`. No code changes. See [Choose a database engine](../how-to/database-engine.md).
 

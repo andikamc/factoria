@@ -32,6 +32,7 @@ export function defineDatabaseConfig<const Connections extends Readonly<Record<s
   return config
 }
 
+/** Options for `createDatabaseManager()`. */
 export interface DatabaseManagerOptions {
   readonly logger?: Logger
 }
@@ -141,13 +142,36 @@ interface Slot {
   next: number
 }
 
-/** Statements that only read. Anything else (writes, DDL, SET, CALL, locking reads) goes to the primary. */
+const BLOCK_COMMENT_END = String.fromCharCode(42, 47)
+
+// The statement without leading whitespace and without leading line or block comments.
+function stripLeadingComments(sql: string): string {
+  let rest = sql
+  for (;;) {
+    rest = rest.trimStart()
+    if (rest.startsWith('--')) {
+      const end = rest.indexOf('\n')
+      rest = end === -1 ? '' : rest.slice(end + 1)
+    } else if (rest.startsWith('/*')) {
+      const end = rest.indexOf(BLOCK_COMMENT_END, 2)
+      // An unterminated comment leaves nothing to read, so the statement goes to the primary.
+      rest = end === -1 ? '' : rest.slice(end + 2)
+    } else {
+      return rest
+    }
+  }
+}
+
+/**
+ * Statements that only read. Anything else (writes, DDL, SET, CALL, locking reads, SELECT … INTO) goes to the
+ * primary. A false positive only costs a primary read, so the checks err toward the primary.
+ */
 function isPlainRead(sql: string): boolean {
-  const head = sql.trimStart().slice(0, 12).toLowerCase()
+  const head = stripLeadingComments(sql).slice(0, 17).toLowerCase()
   if (!(head.startsWith('select') || head.startsWith('with') || head.startsWith('pragma table_info'))) return false
   const lower = sql.toLowerCase()
   // A CTE can write (WITH … INSERT), and locking reads must see the primary.
-  return !/\b(insert|update|delete|merge)\b/.test(lower) && !/\bfor\s+(update|share|no\s+key\s+update|key\s+share)\b/.test(lower) && !lower.includes('lock in share mode')
+  return !/\b(insert|update|delete|merge)\b/.test(lower) && !/\bfor\s+(update|share|no\s+key\s+update|key\s+share)\b/.test(lower) && !lower.includes('lock in share mode') && !/\bselect\b[^;]*?\binto\b/.test(lower)
 }
 
 const STICKY = Symbol.for('factoria.database.wrote')
@@ -221,8 +245,11 @@ export function createDatabaseManager(config: DatabaseConfig, options: DatabaseM
 
 
 
-  /** A replica for a plain read outside a write-sticky request, else the primary. */
-  const openFor = (name: string, sql: string): Promise<DriverConnection> => {
+  /**
+   * A replica for a plain read outside a write-sticky request, else the primary. A replica that cannot
+   * connect is skipped with a warning; only connection failures move on, never a query error.
+   */
+  const openFor = async (name: string, sql: string): Promise<DriverConnection> => {
     const slot = slots.get(name)
     if (slot === undefined || slot.replicas.length === 0) return open(name)
     if (!isPlainRead(sql)) {
@@ -230,8 +257,16 @@ export function createDatabaseManager(config: DatabaseConfig, options: DatabaseM
       return open(name)
     }
     if (stickyToPrimary(name)) return open(name)
-    const replica = slot.replicas[slot.next++ % slot.replicas.length]!
-    return connect(name, replica)
+    const start = slot.next++
+    for (let attempt = 0; attempt < slot.replicas.length; attempt++) {
+      const replica = slot.replicas[(start + attempt) % slot.replicas.length]!
+      try {
+        return await connect(name, replica)
+      } catch (error) {
+        options.logger?.warn({ connection: name, err: error instanceof Error ? error.message : String(error) }, 'Database read replica failed to connect; trying next replica or primary')
+      }
+    }
+    return open(name)
   }
 
   const view = (name: string): Database => {

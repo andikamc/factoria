@@ -3,8 +3,8 @@
  * archive as it arrives. A download that fails is recorded and skipped, and the archive stays valid. The package
  * makes no network call of its own: `fetch` is the one the app passes in.
  */
-import { createWriteStream } from 'node:fs'
-import { unlink } from 'node:fs/promises'
+import { createWriteStream } from '@factoria-js/support/fs'
+import { unlink } from '@factoria-js/support/fs/promises'
 import type { Writable } from 'node:stream'
 import { FactoriaError } from '@factoria-js/core'
 import { ZipWriter } from './zip/writer.ts'

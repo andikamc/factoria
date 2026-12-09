@@ -1,4 +1,5 @@
 import { FactoriaError } from '@factoria-js/core'
+import { escapeLike } from '@factoria-js/support'
 import type { Database, DbValue, Dialect, Row } from './contracts.ts'
 import { sqliteDialect } from './dialects/sqlite.ts'
 
@@ -225,11 +226,6 @@ function hasTopLevelOrderBy(statement: string, dialect: Dialect): boolean {
     else if (depth === 0) topLevel += char
   }
   return /\border\s+by\b/i.test(topLevel)
-}
-
-/** Escapes `!`, `%` and `_` for a LIKE pattern that uses `!` as its escape character. */
-function escapeLike(value: string): string {
-  return value.replace(/[!%_]/g, (char) => `!${char}`)
 }
 
 /** Options of `pageClientSql`: optional search and filters, the ordering, and the page window. */

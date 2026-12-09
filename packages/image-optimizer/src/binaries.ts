@@ -1,5 +1,5 @@
-import { constants } from 'node:fs'
-import { access, stat } from 'node:fs/promises'
+import { constants } from '@factoria-js/support/fs'
+import { access, stat } from '@factoria-js/support/fs/promises'
 import { delimiter, isAbsolute, join, resolve } from 'node:path'
 import type { OptimizerName } from './contracts.ts'
 

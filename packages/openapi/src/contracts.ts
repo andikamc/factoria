@@ -2,12 +2,17 @@
 import type { StandardSchemaV1 } from '@factoria-js/core'
 import type { RouteDescription } from '@factoria-js/http'
 
+/** An OpenAPI document version. `3.1.0` is the default; `3.2.0` is opt-in. */
+export type OpenApiVersion = '3.1.0' | '3.2.0'
+
 /** An OpenAPI 3.1 server entry. */
 export interface OpenApiServer {
   /** Base URL of the server (absolute or relative). */
   readonly url: string
   /** Optional human-readable description of this server. */
   readonly description?: string
+  /** Unique identifier of this server, for tooling that selects one by name. Emitted only for OpenAPI 3.2. */
+  readonly name?: string
 }
 
 /** A document-level OpenAPI tag with an optional description. */
@@ -16,6 +21,12 @@ export interface OpenApiTag {
   readonly name: string
   /** Description of the tag group shown in API references. */
   readonly description?: string
+  /** Short display-friendly name, separate from `name`. Emitted only for OpenAPI 3.2. */
+  readonly summary?: string
+  /** Name of the parent tag, which nests this tag in a hierarchy. Emitted only for OpenAPI 3.2. */
+  readonly parent?: string
+  /** Machine-readable category such as `nav`, `badge` or `audience`. Emitted only for OpenAPI 3.2. */
+  readonly kind?: string
 }
 
 /** An OpenAPI 3.1 security scheme in `components.securitySchemes`. */
@@ -32,10 +43,14 @@ export interface OpenApiSecurityScheme {
   readonly name?: string
   /** Location of the API key, for `type: 'apiKey'`. */
   readonly in?: 'header' | 'query' | 'cookie'
-  /** OAuth2 flow definitions, for `type: 'oauth2'`. */
+  /** OAuth2 flow definitions, for `type: 'oauth2'`. OpenAPI 3.2 adds the `deviceAuthorization` flow, which is dropped for 3.1. */
   readonly flows?: Readonly<Record<string, unknown>>
   /** OpenID Connect discovery URL, for `type: 'openIdConnect'`. */
   readonly openIdConnectUrl?: string
+  /** OAuth 2.0 Authorization Server Metadata URL (RFC 8414), for `type: 'oauth2'`. Emitted only for OpenAPI 3.2. */
+  readonly oauth2MetadataUrl?: string
+  /** Marks the scheme deprecated. Emitted only for OpenAPI 3.2. */
+  readonly deprecated?: boolean
 }
 
 /** Maps security scheme names to required scopes (empty array for non-OAuth schemes). */
@@ -45,6 +60,8 @@ export type OpenApiSecurityRequirement = Readonly<Record<string, readonly string
 export interface OpenApiMediaType {
   /** JSON Schema describing the payload. */
   readonly schema?: unknown
+  /** JSON Schema of one event of a `text/event-stream` response. Emitted only for OpenAPI 3.2. */
+  readonly itemSchema?: unknown
 }
 
 /** A response header entry in an OpenAPI response object. */
@@ -63,6 +80,8 @@ export interface OpenApiResponse {
   readonly $ref?: string
   /** Human-readable description of the response. */
   readonly description?: string
+  /** Short summary of the response. Emitted only for OpenAPI 3.2. */
+  readonly summary?: string
   /** Response headers keyed by header name. */
   readonly headers?: Readonly<Record<string, { readonly description?: string; readonly required?: boolean; readonly schema?: unknown }>>
   /** Media types returned for this status. */
@@ -85,6 +104,8 @@ export interface RouteRequestBodyDoc {
 export interface RouteResponseDoc {
   /** Human-readable explanation of this response. */
   readonly description: string
+  /** Short summary of this response, shown next to its status. Emitted only for OpenAPI 3.2. */
+  readonly summary?: string
   /** Media type (e.g. `'text/csv'`, `'application/octet-stream'`). Defaults to `'application/json'` when `schema` is given. */
   readonly contentType?: string
   /** Standard Schema or raw JSON Schema describing the response body. */
@@ -113,9 +134,11 @@ export interface RouteDocs {
   readonly exclude?: boolean
 }
 
-/** An OpenAPI 3.1 document; only the parts this package writes are typed. */
+/** An OpenAPI 3.1 or 3.2 document; only the parts this package writes are typed. */
 export interface OpenApiDocument {
-  readonly openapi: '3.1.0'
+  /** Self-assigned URI of the document, the base for its relative references. Emitted only for OpenAPI 3.2. */
+  readonly $self?: string
+  readonly openapi: OpenApiVersion
   readonly info: { readonly title: string; readonly version: string; readonly description?: string }
   readonly servers?: readonly OpenApiServer[]
   readonly tags?: readonly OpenApiTag[]
@@ -175,6 +198,10 @@ export interface OpenApiOptions {
   readonly exclude?: readonly (string | RegExp)[] | ((route: RouteDescription) => boolean)
   /** Include alias routes (skipped by default when flagged on route info). Default `false`. */
   readonly includeAliases?: boolean
+  /** OpenAPI version of the output. Default `'3.1.0'`; `'3.2.0'` emits the 3.2-only fields. */
+  readonly openapiVersion?: OpenApiVersion
+  /** Self-assigned URI of the document, emitted as `$self` for OpenAPI 3.2 only. */
+  readonly self?: string
 }
 
 /** Options accepted by `openapi()` plugin. */

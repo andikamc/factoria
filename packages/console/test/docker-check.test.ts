@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { createKernel } from '../src/kernel.ts'

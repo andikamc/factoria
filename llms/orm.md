@@ -68,6 +68,8 @@ test('models', async () => {
   for (const { table, columns } of diff.createTables) {
     db.schema.createTable(table, (t) => {
       for (const column of columns) {
+        // enum and vector columns take a second argument; these models have none.
+        if (column.type === 'enum' || column.type === 'vector') assert.fail(`${column.name}: ${column.type} needs options`)
         const built = column.type === 'string' ? t.string(column.name, column.length) : t[column.type](column.name)
         if (column.nullable) built.nullable()
         if (column.unique) built.unique()
@@ -262,6 +264,116 @@ fct migrate
 | `FCT_E075` | `upsert()` on a dialect it has no SQL for (mssql, oracle, …) |
 | `FCT_E120` | `firstOrCreate()` / `updateOrCreate()`: the unique key is held by a row that does not match the whole lookup, or by a soft-deleted match (409) |
 | `FCT_E121` | Change history could not be recorded (logged only; the write was kept) |
+| `FCT_E024` | An encrypted column was searched with an unsupported operator, given a non-string value for a search, or has no blind-index key (names the model, column and operation) |
+| `FCT_E030` | An encrypted value failed to decrypt with every key the app holds |
+| `FCT_E082` | `dedupe()` on a model with encrypted columns and no soft deletes (use soft deletes or `{ dryRun: true }`) |
+
+## 9. Optimistic locking and slugs
+
+A model with `version: 'lockVersion'` fails a save whose row changed since it was read, with `FCT_E149` (stale model), so two editors cannot silently overwrite each other. The version column is bumped on every save.
+
+`slug: { from: 'title' }` derives a URL slug from another attribute when the row is created, and `uniqueSlug` appends a suffix when the slug is taken. `scope` limits uniqueness to rows sharing those attributes (for example a tenant).
+
+```ts
+import { Model, col } from '@factoria-js/orm'
+
+export class Article extends Model.define(
+  'articles',
+  {
+    id: col.increments(),
+    title: col.string(120),
+    slug: col.string(60).nullable(),
+    lockVersion: col.integer().default(0),
+    tenantId: col.integer().default(1),
+  },
+  { version: 'lockVersion', slug: { from: 'title', maxLength: 60, scope: ['tenantId'] } },
+) {}
+```
+
+## 10. Encrypted columns
+
+`col.encrypted()` stores a string as AES-256-GCM ciphertext, bound to its table and column. The model still reads and writes plain strings; plaintext never reaches the database, the change history, or an error message.
+
+```ts
+import { Model, col } from '@factoria-js/orm'
+
+export class Patient extends Model.define(
+  'patients',
+  {
+    id: col.increments(),
+    name: col.encrypted(),
+    email: col.encrypted({ deterministic: true }),
+    note: col.encrypted().nullable(),
+  },
+  { history: true },
+) {}
+```
+
+- **Search** works only on `deterministic: true` columns. `where(col, value)`, `where(col, '=', value)` and `whereIn()` search a blind index (`<column>_bidx`, an HMAC of the value). A non-deterministic column is not searchable.
+- **Refused** with `FCT_E024`, naming the model, column and operation: `like`, ranges (`whereBetween`), `whereNotIn`, `orderBy`, `orWhere`, and any search on a non-deterministic column.
+- **Blind-index columns**: a deterministic column needs a `<column>_bidx` text column in its table.
+- **Keys**: the app encrypter must come from `createEncrypter()` in `@factoria-js/core`, which provides blind indexes. Otherwise setting the encrypter throws `FCT_E024`.
+
+## 11. Query from a request
+
+`queryFromRequest()` turns a request's query string into an ORM query, and refuses every name the allow-lists do not list with `FCT_E157`. Values are always bound parameters; column names come only from the options.
+
+```ts
+import { Model, col, exact, partial, queryFromRequest, range, scope } from '@factoria-js/orm'
+
+export class Post extends Model.define(
+  'posts',
+  {
+    id: col.increments(),
+    title: col.string(120),
+    body: col.text(),
+    authorId: col.integer(),
+    publishedOn: col.timestamp().nullable(),
+  },
+) {}
+
+export async function listPosts(request: Readonly<Record<string, string | string[]>>) {
+  return queryFromRequest(Post, request, {
+    allowedFilters: [
+      partial('title'),
+      exact('author', 'authorId'),
+      range('publishedOn'),
+      scope('published', (query) => query.whereNotNull('publishedOn')),
+    ],
+    allowedSorts: ['title', 'publishedOn'],
+    defaultSort: '-publishedOn',
+    allowedFields: ['title', 'publishedOn'],
+    resource: 'posts',
+  }).paginate(1, 20)
+}
+```
+
+- `partial(name, column?)` matches text literally: `filter[title]=50%_off` finds the text `50%_off`, and `%` and `_` never act as wildcards.
+- `exact`, `range` and `scope` work as before.
+- `fields=title,publishedOn` or `fields[posts]=title,publishedOn` select only those attributes. The primary key is always kept. Names outside `allowedFields` are refused with `FCT_E157`. Without `allowedFields`, `fields` is ignored.
+- `partial` and `fields` are refused on encrypted columns, so `partial` on an encrypted column throws `FCT_E024`.
+- **Change history** records `[ENCRYPTED]` for an encrypted attribute, old and new, never the value.
+- **Hard dedupe** on a model with encrypted columns is refused (`FCT_E082`) unless it has soft deletes or runs with `{ dryRun: true }`, because a hard delete would copy the values into history.
+
+### Key rotation
+
+1. Set `APP_KEY` to the new key and `APP_PREVIOUS_KEYS` to the old one, then deploy. Reads decrypt with either key, and searches match rows written under either key.
+2. Run a one-off job that rewrites every encrypted value under the current key:
+
+   ```ts
+   import { Patient } from './patient.ts'
+
+   const rewritten = await Patient.reencrypt({ batchSize: 500 })
+   console.log(`re-encrypted ${rewritten} rows`)
+   ```
+
+3. Once the job has finished, remove the old key from `APP_PREVIOUS_KEYS` and deploy again.
+
+`reencrypt()` changes only the encrypted and blind-index columns, keeps soft-deleted rows, and writes no history.
+
+## 12. Several apps in one process
+
+The `orm()` plugin binds its database, lazy-loading mode and logger to its own app's container, and the encrypter comes from that container too. Two apps in one process therefore keep their own database, logger and encryption key, while code running inside `container.run()` reads the active app's values. Outside a container (standalone scripts and tests) the models fall back to the module-level values that `useDatabase()` and `useEncrypter()` set.
 
 ## Public entry point
 
@@ -275,6 +387,9 @@ export { diffSchema, isEmptyDiff, renderMigration } from './diff.ts'
 export { defineFactory } from './factory.ts'
 export { createModelChangesTable, modelChangesMigration } from './history.ts'
 export { Model, relationsOf, useDatabase } from './model.ts'
+export { useEncrypter } from './encryption.ts'
 export { orm } from './plugin.ts'
 export { prunable, pruneModels } from './prune.ts'
+export { exact, partial, queryFromRequest, range, scope } from './query-from-request.ts'
+export type { FilterSpec, QueryFromRequestOptions } from './query-from-request.ts'
 ```

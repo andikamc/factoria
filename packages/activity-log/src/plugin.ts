@@ -1,5 +1,6 @@
 import { definePlugin } from '@factoria-js/core'
 import type { ActivityLog, ActivityLogOptions } from './contracts.ts'
+import { activityVerifyCommand } from './command.ts'
 import { createActivityLog, validateActivityLogOptions } from './service.ts'
 
 declare module '@factoria-js/core' {
@@ -10,8 +11,9 @@ declare module '@factoria-js/core' {
 
 const activityLogPlugin = definePlugin<ActivityLogOptions>({
   name: '@factoria-js/activity-log',
-  register({ container, config }) {
+  register({ container, config, extend }) {
     container.singleton('activityLog', () => createActivityLog(() => container.make('db'), config))
+    extend.command(activityVerifyCommand)
   },
 })
 

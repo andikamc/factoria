@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from '@factoria-js/support/fs'
 import { dirname, relative, resolve } from 'node:path'
 import type { CheckResult, Lazy, SystemCheck } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'

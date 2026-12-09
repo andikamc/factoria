@@ -11,7 +11,11 @@ import type {} from '@factoria-js/cache'
 import type {} from '@factoria-js/http'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
-export { cors, corsPreflight } from './cors.ts'
+/**
+ * The `http:response` filter behind `cors.applyOnError`: adds the CORS headers to error responses (400 and up)
+ * for an allowed origin. Returns the response unchanged for everything else.
+ */
+export { cors, corsErrorHeaders, corsPreflight } from './cors.ts'
 export { CSRF_COOKIE, csrf, csrfToken } from './csrf.ts'
 export { security } from './plugin.ts'
 export { attemptLimiter } from './attempt-limiter.ts'
@@ -19,3 +23,7 @@ export { rateLimit, rateLimitKey } from './rate-limit.ts'
 export { assertTypedConfirmation } from './typed-confirmation.ts'
 export { signToken, verifyToken } from './tokens.ts'
 export type { TokenClaims, TokenOptions, VerifyTokenOptions } from './tokens.ts'
+export { assertNotBreached, isPasswordBreached } from './breach.ts'
+export type { BreachedPasswordOptions } from './breach.ts'
+export { turnstile, verifyTurnstile } from './turnstile.ts'
+export type { TurnstileOptions, TurnstileVerifyOptions } from './turnstile.ts'

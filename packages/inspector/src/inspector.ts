@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { FactoriaError, currentContext, definePlugin, tracingChannels } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
+import { escapeHtml } from '@factoria-js/support'
+import { hostAllowed } from './host.ts'
 import { summarizeQueries } from './query-log.ts'
 
 export type EntryType = 'request' | 'query' | 'exception' | 'job' | 'mail' | 'log' | (string & {})
@@ -23,6 +25,11 @@ export interface InspectorOptions {
   readonly gate?: (ctx: HttpContext) => boolean | Promise<boolean>
   /** Record outside `local` too (still behind the gate). Default false. */
   readonly recordInProduction?: boolean
+  /**
+   * Host names besides loopback that may open the dashboard (a LAN IP or dev domain). Exact names; a leading `.`
+   * matches a domain and its subdomains. Any other Host gets a 404, whatever the environment or gate.
+   */
+  readonly hosts?: readonly string[]
 }
 
 /** Keys whose values are never recorded. */
@@ -60,8 +67,6 @@ export function createInspector(limit = 1000) {
 }
 
 export type Inspector = ReturnType<typeof createInspector>
-
-const escapeHtml = (value: string): string => value.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
 function dashboard(entries: readonly InspectorEntry[], path: string): string {
   const rows = entries
@@ -104,7 +109,9 @@ const inspectorPlugin = definePlugin<InspectorOptions>({
     }
 
     // Outside `local`: 404 unless the gate allows. 404, not 403, so the tool's presence is not revealed.
+    // DNS rebinding: a Host that is neither loopback nor listed in `hosts` gets the same 404 in every environment, before the gate runs.
     const allowed = async (ctx: HttpContext): Promise<void> => {
+      if (!hostAllowed(ctx, config.hosts)) throw new FactoriaError('FCT_E040', `No route matches ${ctx.method} ${ctx.url.pathname}.`)
       if (local) return
       if (config.gate !== undefined && (await config.gate(ctx)) === true) return
       throw new FactoriaError('FCT_E040', `No route matches ${ctx.method} ${ctx.url.pathname}.`)

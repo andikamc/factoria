@@ -1,4 +1,5 @@
 import { FactoriaError } from '@factoria-js/core'
+import { notSupported } from '../dialects/base.ts'
 import { assertUpsertDialect, compileInsertOrIgnore, compileUpsert } from './upsert.ts'
 import type {
   CompiledQuery,
@@ -12,7 +13,10 @@ import type {
   QueryOptions,
   QueryResult,
   Queryable,
+  RowLockMode,
+  RowLockOptions,
   Row,
+  VectorMetric,
 } from '../contracts.ts'
 
 const OPERATORS: ReadonlySet<string> = new Set(['=', '!=', '<>', '<', '<=', '>', '>=', 'like', 'not like', 'ilike'])
@@ -25,6 +29,10 @@ type Where =
   | { readonly kind: 'between'; readonly bool: 'and' | 'or'; readonly column: string; readonly range: readonly [DbValue, DbValue] }
   | { readonly kind: 'group'; readonly bool: 'and' | 'or'; readonly wheres: readonly Where[] }
   | { readonly kind: 'raw'; readonly bool: 'and' | 'or'; readonly sql: string; readonly bindings: readonly DbValue[] }
+  | { readonly kind: 'vectorDistance'; readonly bool: 'and' | 'or'; readonly column: string; readonly vector: readonly number[]; readonly metric: VectorMetric; readonly operator: VectorComparison; readonly max: number }
+
+type VectorComparison = '<' | '<=' | '>' | '>='
+type VectorOrder = { readonly column: string; readonly vector: readonly number[]; readonly metric: VectorMetric; readonly direction: Direction }
 
 type JoinOperator = '=' | '!=' | '<' | '>' | '<=' | '>='
 type JoinCondition = readonly [left: string, operator: JoinOperator, right: string]
@@ -44,6 +52,24 @@ interface State {
   readonly groups: readonly string[]
   readonly limit: number | undefined
   readonly offset: number | undefined
+  readonly lock: { readonly mode: RowLockMode; readonly options: RowLockOptions } | undefined
+  readonly vectorOrders: readonly VectorOrder[]
+}
+
+const VECTOR_OPERATORS: Readonly<Record<VectorMetric, string>> = { cosine: '<=>', l2: '<->', inner: '<#>' }
+const VECTOR_COMPARISONS: ReadonlySet<string> = new Set(['<', '<=', '>', '>='])
+
+/** pgvector distance measure; `l2` is the default, as in pgvector's own `<->`. Only PostgreSQL has pgvector. */
+function vectorMetric(dialect: Dialect, metric: VectorMetric | undefined): VectorMetric {
+  if (dialect.name !== 'postgres') throw notSupported(dialect.name, 'vector distance queries (pgvector)')
+  if (metric !== undefined && !(metric in VECTOR_OPERATORS)) throw invalid(`"${String(metric)}" is not a vector metric (cosine, l2 or inner).`)
+  return metric ?? 'l2'
+}
+
+/** The vector in pgvector's text form, bound as one parameter and cast in SQL (never spliced in). */
+function vectorParameter(bindings: Bindings, vector: readonly number[]): string {
+  if (vector.length === 0 || !vector.every((value) => Number.isFinite(value))) throw invalid('A vector needs at least one finite number.')
+  return `${bindings.add(`[${vector.join(',')}]`)}::vector`
 }
 
 /** Runs SQL for a builder; transactions pass their own (finished-transaction checks live there). */
@@ -99,6 +125,9 @@ function compileWheres(wheres: readonly Where[], dialect: Dialect, bindings: Bin
       case 'group':
         if (where.wheres.length === 0) continue
         sql = `(${compileWheres(where.wheres, dialect, bindings)})`
+        break
+      case 'vectorDistance':
+        sql = `(${q(where.column)} ${VECTOR_OPERATORS[where.metric]} ${vectorParameter(bindings, where.vector)}) ${where.operator} ${bindings.add(where.max)}`
         break
       case 'raw': {
         // `?` placeholders in raw SQL are renumbered for the dialect, in order.
@@ -281,6 +310,34 @@ class Builder<R extends Row> implements QueryBuilder<R> {
     return this.#with({ offset: assertCount('offset', count) })
   }
 
+  orderByVectorDistance(column: string, vector: readonly number[], options: { readonly metric?: VectorMetric; readonly direction?: Direction } = {}): QueryBuilder<R> {
+    const direction = options.direction ?? 'asc'
+    if (direction !== 'asc' && direction !== 'desc') throw invalid(`"${String(direction)}" is not asc or desc.`)
+    const metric = vectorMetric(this.#runner.dialect, options.metric)
+    return this.#with({ vectorOrders: [...this.#state.vectorOrders, { column, vector: [...vector], metric, direction }] })
+  }
+
+  whereVectorDistance(column: string, vector: readonly number[], operator: '<' | '<=' | '>' | '>=', max: number, options: { readonly metric?: VectorMetric } = {}): QueryBuilder<R> {
+    if (!VECTOR_COMPARISONS.has(operator)) throw invalid(`"${String(operator)}" is not a supported vector comparison.`)
+    if (!Number.isFinite(max)) throw invalid('whereVectorDistance() needs a finite max distance.')
+    const metric = vectorMetric(this.#runner.dialect, options.metric)
+    return this.#where({ kind: 'vectorDistance', bool: 'and', column, vector: [...vector], metric, operator, max })
+  }
+
+  forUpdate(options: RowLockOptions = {}): QueryBuilder<R> {
+    return this.#lock('update', options)
+  }
+
+  forShare(options: RowLockOptions = {}): QueryBuilder<R> {
+    return this.#lock('share', options)
+  }
+
+  #lock(mode: RowLockMode, options: RowLockOptions): Builder<R> {
+    if (options.skipLocked === true && options.noWait === true) throw invalid('forUpdate()/forShare() takes skipLocked or noWait, not both.')
+    if (this.#runner.dialect.rowLock === undefined) throw notSupported(this.#runner.dialect.name, `${mode === 'update' ? 'forUpdate()' : 'forShare()'} (row locks)`)
+    return this.#with({ lock: { mode, options } })
+  }
+
   // ── compilation ──────────────────────────────────────────────────────────────
 
   #compileSelect(state: State, extraWheres: readonly Where[] = []): CompiledQuery {
@@ -294,17 +351,24 @@ class Builder<R extends Row> implements QueryBuilder<R> {
     const where = compileWheres(wheres, dialect, bindings)
     if (where !== '') sql += ` where ${where}`
     if (state.groups.length > 0) sql += ` group by ${state.groups.map(q).join(', ')}`
-    if (state.orders.length > 0) sql += ` order by ${state.orders.map((order) => `${q(order.column)} ${order.direction}`).join(', ')}`
+    // Ordering bindings are added here, after the WHERE bindings, in the order the placeholders appear.
+    const orderParts = [
+      ...state.orders.map((order) => `${q(order.column)} ${order.direction}`),
+      ...state.vectorOrders.map((order) => `${q(order.column)} ${VECTOR_OPERATORS[order.metric]} ${vectorParameter(bindings, order.vector)} ${order.direction}`),
+    ]
+    if (orderParts.length > 0) sql += ` order by ${orderParts.join(', ')}`
     if (dialect.paginate !== undefined) {
       if (state.limit !== undefined || state.offset !== undefined) sql = dialect.paginate(sql, state.limit, state.offset, (value) => bindings.add(value), state.orders.length > 0)
-      return { sql, bindings: bindings.values }
+    } else {
+      if (state.limit !== undefined) sql += ` limit ${bindings.add(state.limit)}`
+      if (state.offset !== undefined) {
+        // MySQL and SQLite need a LIMIT before OFFSET.
+        if (state.limit === undefined && dialect.name !== 'postgres') sql += ` limit ${dialect.name === 'mysql' ? '18446744073709551615' : '-1'}`
+        sql += ` offset ${bindings.add(state.offset)}`
+      }
     }
-    if (state.limit !== undefined) sql += ` limit ${bindings.add(state.limit)}`
-    if (state.offset !== undefined) {
-      // MySQL and SQLite need a LIMIT before OFFSET.
-      if (state.limit === undefined && dialect.name !== 'postgres') sql += ` limit ${dialect.name === 'mysql' ? '18446744073709551615' : '-1'}`
-      sql += ` offset ${bindings.add(state.offset)}`
-    }
+    // A row lock comes last: both engines place FOR UPDATE after LIMIT and OFFSET.
+    if (state.lock !== undefined && dialect.rowLock !== undefined) sql += dialect.rowLock(state.lock.mode, state.lock.options)
     return { sql, bindings: bindings.values }
   }
 
@@ -330,7 +394,7 @@ class Builder<R extends Row> implements QueryBuilder<R> {
 
   async count(options?: QueryOptions): Promise<number> {
     const dialect = this.#runner.dialect
-    const inner = this.#compileSelect({ ...this.#state, orders: [], limit: undefined, offset: undefined, columns: this.#state.groups.length > 0 ? this.#state.groups : this.#state.columns })
+    const inner = this.#compileSelect({ ...this.#state, orders: [], vectorOrders: [], limit: undefined, offset: undefined, lock: undefined, columns: this.#state.groups.length > 0 ? this.#state.groups : this.#state.columns })
     // Counting over a subquery keeps GROUP BY, joins and DISTINCT semantics exact.
     const alias = dialect.subqueryAlias?.(dialect.quoteIdentifier('fct_count')) ?? `as ${dialect.quoteIdentifier('fct_count')}`
     const sql = `select count(*) as ${dialect.quoteIdentifier('aggregate')} from (${inner.sql}) ${alias}`
@@ -350,6 +414,7 @@ class Builder<R extends Row> implements QueryBuilder<R> {
     assertCount('perPage', perPage, 1)
     const orders = this.#state.orders
     if (orders.length === 0) throw invalid('cursorPaginate needs at least one orderBy(); end with a unique column such as the primary key.')
+    if (this.#state.vectorOrders.length > 0) throw invalid('cursorPaginate() cannot be combined with orderByVectorDistance().')
     let extra: Where[] = []
     if (cursor !== undefined && cursor !== null) {
       const values = decodeCursor(cursor, orders.length)
@@ -380,7 +445,7 @@ class Builder<R extends Row> implements QueryBuilder<R> {
   chunkById(size: number, options: { readonly column?: string; readonly after?: DbValue } = {}): AsyncIterable<readonly R[]> {
     assertCount('size', size, 1)
     const { orders, limit, offset } = this.#state
-    if (orders.length > 0 || limit !== undefined || offset !== undefined) throw invalid('chunkById() orders by the key itself, so it cannot be combined with orderBy(), limit() or offset().')
+    if (orders.length > 0 || this.#state.vectorOrders.length > 0 || limit !== undefined || offset !== undefined) throw invalid('chunkById() orders by the key itself, so it cannot be combined with orderBy(), limit() or offset().')
     const column = options.column ?? 'id'
     const key = rowKey(column)
     const runner = this.#runner
@@ -415,7 +480,7 @@ class Builder<R extends Row> implements QueryBuilder<R> {
   async #aggregate(fn: 'min' | 'max' | 'sum', column: string, options?: QueryOptions): Promise<DbValue | null> {
     if (this.#state.groups.length > 0) throw invalid(`${fn}() returns one value, so it cannot be combined with groupBy().`)
     const dialect = this.#runner.dialect
-    const inner = this.#compileSelect({ ...this.#state, orders: [], limit: undefined, offset: undefined, columns: [column] })
+    const inner = this.#compileSelect({ ...this.#state, orders: [], vectorOrders: [], limit: undefined, offset: undefined, lock: undefined, columns: [column] })
     const alias = dialect.subqueryAlias?.(dialect.quoteIdentifier('fct_agg')) ?? `as ${dialect.quoteIdentifier('fct_agg')}`
     const sql = `select ${fn}(${dialect.quoteIdentifier(rowKey(column))}) as ${dialect.quoteIdentifier('aggregate')} from (${inner.sql}) ${alias}`
     const row = (await this.#runner.query(sql, inner.bindings, options)).rows[0]
@@ -515,7 +580,7 @@ class Builder<R extends Row> implements QueryBuilder<R> {
   }
 }
 
-const EMPTY: State = { table: '', columns: [], wheres: [], joins: [], orders: [], groups: [], limit: undefined, offset: undefined }
+const EMPTY: State = { table: '', columns: [], wheres: [], joins: [], orders: [], groups: [], limit: undefined, offset: undefined, lock: undefined, vectorOrders: [] }
 
 /** A new immutable query builder for `table`, running through `runner`. */
 export function createQueryBuilder<R extends Row = Row>(runner: Runner, table: string): QueryBuilder<R> {

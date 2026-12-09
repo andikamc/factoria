@@ -78,6 +78,44 @@ A preflight (`OPTIONS` with `Access-Control-Request-Method`) from an allowed ori
 Actual responses to an allowed origin get `Access-Control-Allow-Origin`, `Vary: Origin` and, with `credentials`,
 `Access-Control-Allow-Credentials`. A disallowed origin gets **no** `Access-Control-*` header.
 
+The `cors()` middleware only sees responses that come back from the route. A guard or middleware that **throws**
+(a 401 from an auth guard, a 422 from validation, a 413 from an upload limit) answers before the middleware returns, so
+the browser gets an error without `Access-Control-Allow-Origin` and cannot read the status or body. Set
+`applyOnError: true` to fix that: the `security()` plugin then adds the same headers to every response with status 400 and up,
+through an `http:response` filter. Responses below 400 are not touched, preflights are skipped, a response that already has
+`Access-Control-Allow-Origin` is left as it is, and `origins`, `originSuffixes`, `paths`, `rejectUnlistedMethods`,
+`exposeHeaders` and `credentials` apply as usual.
+
+<!-- no-test -->
+```ts
+security({ cors: { origins: ['https://app.example.com'], applyOnError: true } })
+```
+
+### Browser uploads from a domain suffix
+
+To allow every `https://*.factoria.id` site on a few upload paths only, and only for `POST` preflights:
+
+```ts
+import { security } from '@factoria-js/security'
+
+security({
+  cors: {
+    origins: [],
+    originSuffixes: ['factoria.id'],
+    methods: ['POST'],
+    allowHeaders: ['authorization', 'content-type'],
+    paths: ['/files', '/images'],
+    rejectUnlistedMethods: true,
+  },
+})
+```
+
+Then add `use: ['cors']` to the upload routes. The options work like this:
+
+- `originSuffixes` also allows an origin whose host equals a suffix or ends with `.` plus the suffix. Only `https:` origins match, and the `Origin` header must equal its `URL.origin` exactly (no path, trailing slash or credentials). Browsers send the host in lower case; an `Origin` with upper-case letters is refused, because it differs from its `URL.origin`. The suffixes themselves may be written in any case. Matched origins are echoed, never `*`, and get `Vary: Origin`. Suffixes must be bare hosts, otherwise FCT_E024 is thrown.
+- `paths` limits the preflight answer to exact pathnames. It applies to the `security()` plugin's preflight. The `cors()` middleware ignores it, because it is already attached per route.
+- `rejectUnlistedMethods` answers a preflight only when its `Access-Control-Request-Method` (case-insensitive) is in `methods`, or in the default list. Any other preflight gets no answer and no `Access-Control-*` header, so routing returns its normal 404 or 405.
+
 ## Rate limiting
 
 `rateLimit: { limit, windowMs }` counts requests per key in fixed windows with the cache's atomic `increment`.
@@ -138,6 +176,44 @@ router.post('/tenants/:id/delete', (ctx) => {
 })
 ```
 
+## Breached passwords
+
+`isPasswordBreached(password, options?)` checks the HaveIBeenPwned range API with k-anonymity (OWASP AFCT 5.0, NIST SP 800-63B).
+Only the first five hex characters of the SHA-1 leave the process, with `Add-Padding: true`; the suffix is compared locally.
+The password and the full hash are never sent or logged.
+
+<!-- no-test -->
+```ts
+import { assertNotBreached } from '@factoria-js/security'
+
+// Call it in the handler that sets a password, after your own validation rules.
+// `router` and `users` are your app's own.
+router.post('/password', async (ctx) => {
+  const { password } = ctx.body as { password: string }
+  await assertNotBreached(password) // throws FCT_E154 (422) when breached
+  await users.setPassword(ctx.state.user, password)
+  return { ok: true }
+})
+```
+
+Options: `minCount` (default 1), `timeoutMs` (default 3000), `failClosed` (default `false`: a failed lookup lets the password through and logs a warning) and an injectable `fetch`.
+`@factoria-js/validator` does not depend on this package, so combine the two yourself.
+
+## Turnstile captcha
+
+`turnstile({ secretKey, field?, action?, hostname? })` is middleware that verifies a Cloudflare Turnstile token at the siteverify endpoint.
+The token comes from the body field `cf-turnstile-response` (or `field`), else from the header of the same name. A missing or failed token answers `422` with `FCT_E155` and the handler does not run.
+
+<!-- no-test -->
+```ts
+import { turnstile } from '@factoria-js/security'
+
+// `router` is your app's own. The secret comes from config, never a literal.
+router.post('/contact', { use: [turnstile({ secretKey: process.env.TURNSTILE_SECRET! })] }, () => ({ ok: true }))
+```
+
+`verifyTurnstile(token, options)` does the same check as a plain function and resolves `true` or `false`. The secret and token are never logged.
+
 ## Signed tokens
 
 `signToken(claims, { secret, ttlMs, now? })` returns a token: `base64url(JSON payload) + '.' + base64url(HMAC-SHA256(secret, payload))`. The payload holds the claims and `exp` (epoch ms). `verifyToken(token, { secret, expect?, now? })` returns the claims when the signature is valid, the token has not expired (now ≥ `exp` is expired), and every `expect` claim equals its value exactly. Otherwise it returns `undefined`. Malformed input never throws.
@@ -174,7 +250,11 @@ import type {} from '@factoria-js/cache'
 import type {} from '@factoria-js/http'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
-export { cors, corsPreflight } from './cors.ts'
+/**
+ * The `http:response` filter behind `cors.applyOnError`: adds the CORS headers to error responses (400 and up)
+ * for an allowed origin. Returns the response unchanged for everything else.
+ */
+export { cors, corsErrorHeaders, corsPreflight } from './cors.ts'
 export { CSRF_COOKIE, csrf, csrfToken } from './csrf.ts'
 export { security } from './plugin.ts'
 export { attemptLimiter } from './attempt-limiter.ts'
@@ -182,4 +262,8 @@ export { rateLimit, rateLimitKey } from './rate-limit.ts'
 export { assertTypedConfirmation } from './typed-confirmation.ts'
 export { signToken, verifyToken } from './tokens.ts'
 export type { TokenClaims, TokenOptions, VerifyTokenOptions } from './tokens.ts'
+export { assertNotBreached, isPasswordBreached } from './breach.ts'
+export type { BreachedPasswordOptions } from './breach.ts'
+export { turnstile, verifyTurnstile } from './turnstile.ts'
+export type { TurnstileOptions, TurnstileVerifyOptions } from './turnstile.ts'
 ```

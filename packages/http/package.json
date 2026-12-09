@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -48,6 +48,7 @@
   },
   "peerDependencies": {
     "@factoria-js/core": "workspace:^",
+    "@factoria-js/support": "workspace:^",
     "@factoria-js/testing": "workspace:^"
   },
   "peerDependenciesMeta": {
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*",
+    "@factoria-js/support": "workspace:*",
     "@factoria-js/testing": "workspace:*",
     "@factoria-js/validator": "workspace:*",
     "fast-check": "4.11.0"

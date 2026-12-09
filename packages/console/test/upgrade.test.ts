@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { execFile } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { join } from 'node:path'
 import { after, it } from 'node:test'
 import { promisify } from 'node:util'

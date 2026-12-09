@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { createWriteStream } from 'node:fs'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { createWriteStream } from '@factoria-js/support/fs'
+import { mkdtemp, rm } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
-import { FactoriaError } from '@factoria-js/core'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import { parseMultipart } from '@factoria-js/http'
 import type { DetectedType, SniffOptions, SpooledUpload, SpooledUploads, SpoolUploadOptions, StoredUpload, StoredUploads, StreamingUploadOptions, UploadOptions } from './contracts.ts'
@@ -172,26 +172,38 @@ export function sniffType(bytes: Uint8Array, options?: SniffOptions): DetectedTy
   return undefined
 }
 
-function refuse(reason: string, meta: Record<string, unknown> = {}): never {
-  throw new FactoriaError('FCT_E104', `The upload was refused: ${reason}.`, { meta: { reason, ...meta }, expose: false })
+function refuse(reason: string, meta: Record<string, unknown> = {}, status?: number): never {
+  throw new FactoriaError('FCT_E104', `The upload was refused: ${reason}.`, { meta: { reason, ...meta }, expose: false, ...(status === undefined ? {} : { status }) })
 }
 
 /** A harmless label for the client's file name: base name only, no control characters, at most 120 characters. */
-function labelOf(name: string): string {
+function labelOf(name: string, maxLength: number): string {
   const base = name.replaceAll('\\', '/').split('/').pop() ?? ''
   // eslint-disable-next-line no-control-regex
   const cleaned = base.replace(/[\u0000-\u001f\u007f]/g, '').trim()
-  return cleaned.slice(0, 120)
+  return cleaned.slice(0, maxLength)
 }
 
-/** Refuses a client name with an executable part or an extension that does not fit the sniffed type. */
-function checkName(label: string, detected: DetectedType): string {
+/** `parseMultipart` reasons for an exceeded count or size limit; every other FCT_E124 reason is a malformed body. */
+const LIMIT_REASONS: ReadonlySet<string> = new Set(['the body has more files than maxFiles', 'the body has more fields than maxFields', 'the body has more parts than maxParts', 'a field is larger than maxFieldSize'])
+
+/** Checks `limitStatus` and `maxLabelLength` and returns their values, defaulting to 400 and 120. */
+function resolveLimits(options: { readonly limitStatus?: 400 | 422; readonly maxLabelLength?: number }): { readonly limitStatus: 400 | 422; readonly maxLabelLength: number } {
+  const limitStatus = options.limitStatus ?? 400
+  if (limitStatus !== 400 && limitStatus !== 422) throw new RangeError(`limitStatus must be 400 or 422, got ${String(limitStatus)}`)
+  const maxLabelLength = options.maxLabelLength ?? 120
+  if (!Number.isInteger(maxLabelLength) || maxLabelLength < 1 || maxLabelLength > 255) throw new RangeError(`maxLabelLength must be an integer from 1 to 255, got ${String(maxLabelLength)}`)
+  return { limitStatus, maxLabelLength }
+}
+
+/** Refuses a client name with an executable part or, unless `checkExtension` is false, an extension that does not fit the sniffed type. */
+function checkName(label: string, detected: DetectedType, checkExtension: boolean): string {
   const parts = label.toLowerCase().split('.').slice(1)
   if (parts.some((part) => EXECUTABLE_PARTS.has(part))) refuse('the file name has an executable extension', { detected })
   const last = parts.at(-1)
   const { extension, accepted, keepsName } = TYPES[detected]
-  if (last !== undefined && !accepted.includes(last)) refuse(`the file name extension ".${last}" does not match the content (${detected})`, { detected })
-  return keepsName === true && last !== undefined ? last : extension
+  if (checkExtension && last !== undefined && !accepted.includes(last)) refuse(`the file name extension ".${last}" does not match the content (${detected})`, { detected })
+  return keepsName === true && last !== undefined && accepted.includes(last) ? last : extension
 }
 
 function checkDisk(options: UploadOptions): string {
@@ -217,6 +229,7 @@ interface GuardOptions {
   readonly maxBytes: number
   readonly allowedTypes: readonly DetectedType[]
   readonly checksum?: 'sha256'
+  readonly checkExtension?: boolean
 }
 
 /**
@@ -234,7 +247,7 @@ function guardedStream(source: ReadableStream<Uint8Array>, options: GuardOptions
     const detected = sniffType(head, sniffOptions)
     if (detected === undefined) refuse('the file content is not a recognised type')
     if (!options.allowedTypes.includes(detected)) refuse(`the type ${detected} is not allowed`, { detected })
-    decision = { detected, extension: checkName(label, detected) }
+    decision = { detected, extension: checkName(label, detected, options.checkExtension !== false) }
     hash?.update(head)
     controller.enqueue(head)
   }
@@ -295,7 +308,10 @@ interface MultipartConsumeOptions {
   readonly maxFiles?: number
   readonly maxFieldSize?: number
   readonly maxFields?: number
+  readonly limitStatus?: 400 | 422
+  readonly maxLabelLength?: number
   readonly checksum?: 'sha256'
+  readonly checkExtension?: boolean
 }
 
 /**
@@ -316,8 +332,10 @@ async function consumeMultipart(
   }) => Promise<void>,
 ): Promise<Readonly<Record<string, string | readonly string[]>>> {
   const maxFiles = options.maxFiles ?? 1
+  // Option errors are the caller's, so they are reported before the request is looked at.
+  const { limitStatus, maxLabelLength } = resolveLimits(options)
   const contentType = (ctx.headers.get('content-type') ?? '').toLowerCase()
-  if (!contentType.startsWith('multipart/form-data')) refuse('the request is not multipart/form-data')
+  if (!contentType.startsWith('multipart/form-data')) refuse('the request is not multipart/form-data', {}, 415)
 
   const fields: Record<string, string | string[]> = Object.create(null)
   let fileCount = 0
@@ -327,22 +345,30 @@ async function consumeMultipart(
     maxFieldSize: options.maxFieldSize ?? 65_536,
     maxFields: options.maxFields ?? 100,
   })
-  for await (const part of parts) {
-    if (part.kind === 'field') {
-      if (UNSAFE_FIELD_NAMES.has(part.name)) continue
-      const existing = fields[part.name]
-      fields[part.name] = existing === undefined ? part.value : [...(Array.isArray(existing) ? existing : [existing]), part.value]
-      continue
+  try {
+    for await (const part of parts) {
+      if (part.kind === 'field') {
+        if (UNSAFE_FIELD_NAMES.has(part.name)) continue
+        const existing = fields[part.name]
+        fields[part.name] = existing === undefined ? part.value : [...(Array.isArray(existing) ? existing : [existing]), part.value]
+        continue
+      }
+      if (options.fields !== undefined && !options.fields.includes(part.name)) {
+        await part.stream.cancel()
+        refuse(`the form field "${part.name}" does not accept files`)
+      }
+      const label = labelOf(part.filename, maxLabelLength)
+      const guarded = guardedStream(part.stream, options, label)
+      const { decision, stream } = await guarded.open()
+      await onFile({ field: part.name, label, decision, stream, size: guarded.size, checksum: guarded.checksum })
+      fileCount++
     }
-    if (options.fields !== undefined && !options.fields.includes(part.name)) {
-      await part.stream.cancel()
-      refuse(`the form field "${part.name}" does not accept files`)
+  } catch (error) {
+    // Only a count or size limit is answered with `limitStatus`; a malformed body keeps its 400.
+    if (limitStatus === 422 && isFactoriaError(error) && error.code === 'FCT_E124' && LIMIT_REASONS.has(String(error.meta.reason))) {
+      throw new FactoriaError('FCT_E124', error.message, { status: 422, meta: error.meta, expose: error.expose, cause: error })
     }
-    const label = labelOf(part.filename)
-    const guarded = guardedStream(part.stream, options, label)
-    const { decision, stream } = await guarded.open()
-    await onFile({ field: part.name, label, decision, stream, size: guarded.size, checksum: guarded.checksum })
-    fileCount++
+    throw error
   }
   if (fileCount === 0) refuse('the form has no file')
   return fields
@@ -359,7 +385,7 @@ async function consumeMultipart(
  * oversized file is cut off as soon as it crosses the limit.
  *
  * On any refusal or error, every file this call stored (including a partly written one) is deleted
- * before the error is thrown. Refusals are FCT_E104 (422); a malformed body or exceeded part limit is
+ * before the error is thrown. Refusals are FCT_E104 (422), or 415 when the request is not `multipart/form-data`; a malformed body or exceeded part limit is
  * FCT_E124 (400); a file over `maxBytes` is FCT_E043 (413); the route's `bodyLimit` still applies (FCT_E043, 413), so raise it for upload routes.
  */
 export async function storeUploads(ctx: Pick<HttpContext, 'request' | 'headers'>, options: StreamingUploadOptions): Promise<StoredUploads> {
@@ -453,19 +479,22 @@ const UNSAFE_FIELD_NAMES: ReadonlySet<string> = new Set(['__proto__', 'construct
  * - Reads `multipart/form-data` with `request.formData()`; the HTTP kernel's body limit applies.
  * - Refuses the file when it is larger than `maxBytes`, empty, or not a `File` (FCT_E104).
  * - Decides the type from the first bytes, never from the client's `Content-Type` or file name.
- * - Refuses file names with an executable part (`shell.php.png`) or an extension that does not fit the real type.
+ * - Refuses file names with an executable part (`shell.php.png`) or, unless `checkExtension` is false, an extension that does not fit the real type.
+ * - Refuses a request that is not `multipart/form-data` with 415 (FCT_E104).
  * - Writes to `<directory>/<uuid>.<extension>`: the name is generated here, the client's name is never a path.
  * - Refuses disks whose `visibility` is `public` unless `allowPublicDisk` is set.
  */
 export async function storeUpload(ctx: Pick<HttpContext, 'request' | 'headers'>, field: string, options: UploadOptions): Promise<StoredUpload> {
   const directory = checkDisk(options)
 
+  // Option errors are the caller's, so they are reported before the request is looked at.
+  const { maxLabelLength } = resolveLimits(options)
   const declared = Number(ctx.headers.get('content-length'))
   // Multipart framing adds a little to the file size; anything far beyond maxBytes is refused before it is read.
   if (Number.isFinite(declared) && declared > options.maxBytes + 1_048_576) refuse('the request body is larger than the size limit', { maxBytes: options.maxBytes })
 
   const contentType = (ctx.headers.get('content-type') ?? '').toLowerCase()
-  if (!contentType.startsWith('multipart/form-data')) refuse('the request is not multipart/form-data')
+  if (!contentType.startsWith('multipart/form-data')) refuse('the request is not multipart/form-data', {}, 415)
 
   let form: FormData
   try {
@@ -484,9 +513,10 @@ export async function storeUpload(ctx: Pick<HttpContext, 'request' | 'headers'>,
   if (detected === undefined) refuse('the file content is not a recognised type')
   if (!options.allowedTypes.includes(detected)) refuse(`the type ${detected} is not allowed`, { detected })
 
-  const extension = checkName(labelOf(file.name), detected)
+  const label = labelOf(file.name, maxLabelLength)
+  const extension = checkName(label, detected, options.checkExtension !== false)
 
   const path = `${directory}/${randomUUID()}.${extension}`
   await options.disk.put(path, bytes, { contentType: detected })
-  return { path, size: bytes.byteLength, mimeType: detected, originalName: labelOf(file.name) }
+  return { path, size: bytes.byteLength, mimeType: detected, originalName: label }
 }

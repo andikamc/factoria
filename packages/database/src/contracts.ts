@@ -57,6 +57,8 @@ export type ColumnType =
   | 'date'
   | 'datetime'
   | 'timestamptz'
+  | 'enum'
+  | 'vector'
 
 export interface ColumnDefinition {
   readonly name: string
@@ -69,6 +71,12 @@ export interface ColumnDefinition {
   /** `string` length, `decimal` [precision, scale]. */
   readonly length?: number
   readonly precision?: readonly [number, number]
+  /** `enum` columns: the allowed values (MySQL ENUM, SQLite CHECK). */
+  readonly enumValues?: readonly string[]
+  /** `enum` columns on PostgreSQL: the native enum type created with `createEnum()`. */
+  readonly enumType?: string
+  /** `vector` columns: the number of dimensions (1 to 16000, pgvector's limit). */
+  readonly dimensions?: number
   readonly references?: { readonly table: string; readonly column: string; readonly onDelete?: 'cascade' | 'restrict' | 'set null' }
 }
 
@@ -130,12 +138,20 @@ export interface Dialect {
   dropIndexSql?(table: string, name: string): string
   /** Optional (ADR 0014): true when a column's `default` must come before its constraints (Oracle). Default false. */
   readonly defaultBeforeConstraints?: boolean
+  /**
+   * Optional: the row-lock suffix of a SELECT (`for update …`), or `''` when the engine has no row locks
+   * (SQLite). Engines without this member reject `forUpdate()`/`forShare()` with FCT_E075.
+   */
+  rowLock?(mode: RowLockMode, options: RowLockOptions): string
+  /** Optional: the statement for a native enum type operation. Engines without it reject the enum operations with FCT_E075. */
+  enumTypeSql?(operation: EnumTypeOperation): string
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Connection and driver
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** SQL text with its bindings in placeholder order, as `toSQL()` returns it. */
 export interface CompiledQuery {
   readonly sql: string
   readonly bindings: readonly DbValue[]
@@ -192,6 +208,7 @@ export interface ConnectionConfig<Options = unknown> {
   readonly pool?: { readonly max?: number }
 }
 
+/** The named connections of an app and which one is the default. Built with `defineDatabaseConfig()`. */
 export interface DatabaseConfig<Names extends string = string> {
   readonly default: Names
   readonly connections: { readonly [K in Names]: ConnectionConfig }
@@ -201,9 +218,33 @@ export interface DatabaseConfig<Names extends string = string> {
 // Query builder
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Comparison operators accepted by `where()`. */
 export type Operator = '=' | '!=' | '<>' | '<' | '<=' | '>' | '>=' | 'like' | 'not like' | 'ilike'
+/** Sort direction for `orderBy()`. */
 export type Direction = 'asc' | 'desc'
 
+/** `update` takes an exclusive row lock (`FOR UPDATE`); `share` a shared one (`FOR SHARE`). */
+export type RowLockMode = 'update' | 'share'
+
+export interface RowLockOptions {
+  /** Skip rows another transaction has locked instead of waiting. PostgreSQL, MySQL 8+. */
+  readonly skipLocked?: boolean
+  /** Fail at once with FCT_E165 when a row is locked. PostgreSQL, MySQL 8+. Cannot be combined with `skipLocked`. */
+  readonly noWait?: boolean
+  /** PostgreSQL only: lock the rows of this table in a join (`FOR UPDATE OF t`). */
+  readonly of?: string
+}
+
+/** The distance measures of pgvector: `cosine` (`<=>`), `l2` (`<->`) and `inner` (negative inner product `<#>`). */
+export type VectorMetric = 'cosine' | 'l2' | 'inner'
+
+/** A native enum change: `create type`, `drop type` or `alter type … add value`. Built by the schema builder. */
+export type EnumTypeOperation =
+  | { readonly kind: 'create'; readonly name: string; readonly values: readonly string[] }
+  | { readonly kind: 'drop'; readonly name: string }
+  | { readonly kind: 'addValue'; readonly name: string; readonly value: string; readonly before?: string; readonly after?: string }
+
+/** One page of an offset-paginated query, as `paginate()` returns it. */
 export interface Page<R extends Row> {
   readonly data: readonly R[]
   readonly page: number
@@ -290,6 +331,20 @@ export interface QueryBuilder<R extends Row = Row> {
   max(column: string, options?: QueryOptions): Promise<DbValue | null>
   /** Sum of `column` over the matching rows, or `null` when there are none. Same rules as `min()`. */
   sum(column: string, options?: QueryOptions): Promise<DbValue | null>
+  /**
+   * Locks the selected rows until the transaction ends: `for update`. Use it inside a transaction; outside one the lock
+   * ends with the statement. SQLite has one writer, so it is a no-op there. MSSQL and Oracle reject it (FCT_E075).
+   */
+  forUpdate(options?: RowLockOptions): QueryBuilder<R>
+  /** A shared row lock (`for share`; MySQL `lock in share mode` when no modifier is given). Same rules as `forUpdate()`. */
+  forShare(options?: RowLockOptions): QueryBuilder<R>
+  /**
+   * PostgreSQL (pgvector) only: orders by the distance from `column` to `vector`, nearest first by default.
+   * `vector` is bound as a parameter, never spliced into the SQL. Cannot be combined with cursorPaginate().
+   */
+  orderByVectorDistance(column: string, vector: readonly number[], options?: { readonly metric?: VectorMetric; readonly direction?: Direction }): QueryBuilder<R>
+  /** PostgreSQL (pgvector) only: keeps the rows whose distance to `vector` compares true against `max`, e.g. `'<', 0.3`. */
+  whereVectorDistance(column: string, vector: readonly number[], operator: '<' | '<=' | '>' | '>=', max: number, options?: { readonly metric?: VectorMetric }): QueryBuilder<R>
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -334,6 +389,7 @@ export interface DatabaseManager extends Database {
 // Schema builder and migrations
 // ─────────────────────────────────────────────────────────────────────────────
 
+/** Modifiers chained after a column definition in a `createTable()` callback. */
 export interface ColumnBuilder {
   nullable(): ColumnBuilder
   unique(): ColumnBuilder
@@ -360,6 +416,13 @@ export interface TableBuilder {
   timestamptz(name: string): ColumnBuilder
   /** `created_at` and `updated_at` as `timestamptz`. */
   timestamps(): void
+  /**
+   * An enum column. PostgreSQL uses the native type `enumType` (created with `createEnum()`); MySQL uses an inline
+   * ENUM of `values`; SQLite stores text with a CHECK constraint.
+   */
+  enum(name: string, options: { readonly values?: readonly string[]; readonly enumType?: string }): ColumnBuilder
+  /** pgvector `vector(dimensions)` column. PostgreSQL only; other engines throw FCT_E075. */
+  vector(name: string, dimensions: number): ColumnBuilder
 }
 
 export interface IndexOptions {
@@ -367,6 +430,10 @@ export interface IndexOptions {
   readonly unique?: boolean
   /** Required for PostgreSQL indexes on existing tables unless `safetyAssured`. */
   readonly concurrently?: boolean
+  /** PostgreSQL index method: `btree` (default), `hash`, `gin`, `gist`, `brin`, `hnsw` or `ivfflat` (pgvector). Other engines reject it. */
+  readonly using?: 'btree' | 'hash' | 'gin' | 'gist' | 'brin' | 'hnsw' | 'ivfflat'
+  /** PostgreSQL operator class applied to every indexed column, e.g. `vector_cosine_ops`. Other engines reject it. */
+  readonly opclass?: string
 }
 
 export interface SchemaBuilder {
@@ -378,6 +445,12 @@ export interface SchemaBuilder {
   renameColumn(table: string, from: string, to: string): SchemaBuilder
   createIndex(table: string, columns: readonly string[], options?: IndexOptions): SchemaBuilder
   dropIndex(table: string, name: string): SchemaBuilder
+  /** PostgreSQL `create type … as enum (…)`. Other engines throw FCT_E075. */
+  createEnum(name: string, values: readonly string[]): SchemaBuilder
+  /** PostgreSQL `drop type`. The type must no longer be used by a column. Other engines throw FCT_E075. */
+  dropEnum(name: string): SchemaBuilder
+  /** PostgreSQL `alter type … add value`, optionally `before` or `after` an existing value. Other engines throw FCT_E075. */
+  addEnumValue(name: string, value: string, options?: { readonly before?: string; readonly after?: string }): SchemaBuilder
   /** Raw DDL; runs as is. Use only for what the builder cannot express. */
   raw(sql: string): SchemaBuilder
   /** The planned statements, in order. */
@@ -402,12 +475,14 @@ export interface Migration {
   readonly transaction?: boolean
 }
 
+/** A migration's name, the batch it ran in and when, or `undefined` for a pending one. */
 export interface MigrationStatus {
   readonly name: string
   readonly batch: number | undefined
   readonly ranAt: Temporal.Instant | undefined
 }
 
+/** A migration operation that the safety checks refuse, with the statement and how to fix it. */
 export interface SafetyViolation {
   readonly migration: string
   readonly statement: string
@@ -437,6 +512,7 @@ export interface Migrator {
   reset(options?: MigrationRunOptions): Promise<MigrationRunResult>
 }
 
+/** A seeder for `fct db:seed`, made with `defineSeeder()`. */
 export interface Seeder {
   readonly kind: 'seeder'
   run(db: Database): Promise<void>

@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, mkdirSync, realpathSync, writeFileSync } from 'node:fs'
+import { chmodSync, mkdirSync, realpathSync, writeFileSync } from '@factoria-js/support/fs'
 import { dirname, resolve } from 'node:path'
 import { defineCommand } from '../command.ts'
 import type { PackageManager } from '../contracts.ts'

@@ -16,7 +16,7 @@ Each section lives in its own file, so read only the sections you need.
 
 ## Key decisions at a glance
 
-- Node.js 26 LTS (≥ 26.13.0), ESM only, no backward compatibility ([ADR 0001](../adr/0001-node-26-lts-only.md)).
+- Node.js 26 LTS (≥ 26.14.0), ESM only, no backward compatibility ([ADR 0001](../adr/0001-node-26-lts-only.md)).
 - No decorators and no `enum`: application `.ts` files run directly on Node without a build step ([§2](02-principles.md), [§14.6](14-lessons-from-other-frameworks.md#146-node-platform-and-web-standards), [ADR 0002](../adr/0002-no-decorators.md)).
 - Dependency injection through `inject()`; singletons by default; per-request data lives in `AsyncLocalStorage`, not in request-scoped services ([§6](06-core.md), [ADR 0003](../adr/0003-no-request-scope.md)).
 - Every subsystem (HTTP server, database, view, cache, queue, mail, storage, search) sits behind a driver contract, verified by a conformance suite ([§2](02-principles.md)).

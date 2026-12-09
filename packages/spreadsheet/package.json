@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -41,7 +41,8 @@
   "peerDependencies": {
     "@factoria-js/core": "workspace:^",
     "@factoria-js/reports": "workspace:^",
-    "@factoria-js/storage": "workspace:^"
+    "@factoria-js/storage": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "peerDependenciesMeta": {
     "@factoria-js/reports": {
@@ -53,13 +54,14 @@
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*",
+    "@factoria-js/database": "workspace:*",
+    "@factoria-js/orm": "workspace:*",
+    "@factoria-js/queue": "workspace:*",
     "@factoria-js/reports": "workspace:*",
     "@factoria-js/storage": "workspace:*",
-    "@factoria-js/database": "workspace:*",
-    "@factoria-js/queue": "workspace:*",
+    "@factoria-js/support": "workspace:*",
     "@factoria-js/validator": "workspace:*",
-    "fast-check": "4.11.0",
-    "@factoria-js/orm": "workspace:*"
+    "fast-check": "4.11.0"
   },
   "repository": {
     "type": "git",

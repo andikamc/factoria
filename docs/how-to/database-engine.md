@@ -20,7 +20,7 @@ DB_CONNECTION=mysql    DATABASE_URL=mysql://app:secret@db:3306/app      # MySQL 
 DATABASE_URL=postgres://app:secret@db:5432/app                          # the scheme picks PostgreSQL
 ```
 
-To use a server engine, install its client library in the app: `pnpm add mysql2` or `pnpm add pg`. An app that only uses SQLite never loads either library.
+The clients for the server engines (`mysql2` and `pg`) ship with `@factoria-js/database`, so the app installs nothing extra. A client loads only when a connection uses its engine: an app that only uses SQLite never loads either library.
 
 ## A MySQL database that works in local time
 
@@ -35,6 +35,8 @@ mysql({ url: process.env.REPORTS_URL!, timezone: 'server' }) // keep whatever ti
 ```
 
 TIMESTAMP columns still come back as the same `Temporal.Instant`, whatever the zone. Other `mysql2` connection options go in `driverOptions`. Details: the [`@factoria-js/database` README](../../packages/database/README.md#mysql-session-time-zone-and-driver-options).
+
+A `caching_sha2_password` account (MySQL 8's default) connecting without TLS needs `driverOptions: { allowPublicKeyRetrieval: true }` or `serverPublicKey`, since `mysql2` 3.26. Prefer TLS; see the README for the trade-off.
 
 ## Client databases known only at run time
 

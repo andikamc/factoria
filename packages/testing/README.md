@@ -191,7 +191,7 @@ Each `TestResponse` has `status`, `headers`, `text`, `json()`, and the raw `Resp
 
 ```ts
 import assert from 'node:assert/strict'
-import { access } from 'node:fs/promises'
+import { access } from '@factoria-js/support/fs/promises'
 import { test } from 'node:test'
 import { tempDir } from '@factoria-js/testing'
 

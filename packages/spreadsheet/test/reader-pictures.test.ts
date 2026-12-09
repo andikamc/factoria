@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdir } from 'node:fs/promises'
+import { mkdir } from '@factoria-js/support/fs/promises'
 import { dirname } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { isFactoriaError } from '@factoria-js/core'

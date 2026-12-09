@@ -1,5 +1,5 @@
-import { createReadStream } from 'node:fs'
-import { stat } from 'node:fs/promises'
+import { createReadStream } from '@factoria-js/support/fs'
+import { readFile, stat } from '@factoria-js/support/fs/promises'
 import { request as httpRequest } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -43,8 +43,10 @@ export interface AzureFileStat extends FileStat {
 }
 
 /** Azure Blob supports the common storage operations, but not visibility or temporary URL APIs. */
-export type AzureDisk = Omit<import('./contracts.ts').FullDisk, 'stat' | 'temporaryUrl' | 'makeDirectory' | 'getVisibility' | 'setVisibility'> & {
+export type AzureDisk = Omit<import('./contracts.ts').FullDisk, 'stat' | 'temporaryUrl' | 'makeDirectory' | 'getVisibility' | 'setVisibility' | 'delete'> & {
   stat(path: string): Promise<AzureFileStat>
+  /** Deletes the file. `signal` cancels the request; an aborted delete rejects with FCT_E125 and is not retried. */
+  delete(path: string, options?: { readonly signal?: AbortSignal }): Promise<void>
 }
 
 function invalidOptions(message: string): never {
@@ -68,16 +70,18 @@ function safeUrl(value: URL): string {
   return safe.href
 }
 
-function errorForStatus(method: string, url: URL, status: number, key: string): FactoriaError {
+/** `x-ms-error-code` names the Azure failure (for example `BlobNotFound`); it never carries the SAS. */
+function errorForStatus(method: string, url: URL, status: number, key: string, errorCode: string | null): FactoriaError {
   return new FactoriaError('FCT_E107', `Storage request failed: ${method} ${safeUrl(url)} answered ${status}.`, {
-    meta: { method, url: safeUrl(url), key, status },
+    meta: { method, url: safeUrl(url), key, status, ...(errorCode === null ? {} : { errorCode }) },
   })
 }
 
 async function ensureOk(response: Response, method: string, key: string, url: URL): Promise<void> {
   if (response.ok) return
+  const errorCode = response.headers.get('x-ms-error-code')
   await response.body?.cancel()
-  throw errorForStatus(method, url, response.status, key)
+  throw errorForStatus(method, url, response.status, key, errorCode)
 }
 
 function notFound(path: string): FactoriaError {
@@ -406,9 +410,10 @@ export function azure(options: AzureDiskOptions): AzureDisk {
       const info = await stat(localFilePath)
       if (!info.isFile()) throw new FactoriaError('FCT_E105', `Not a file: ${localFilePath}.`, { meta: { path: localFilePath } })
       if (info.size === 0 && mode !== 'dfs') return putBlob(key, new Uint8Array(0), putOptions)
+      if (info.size <= blockSize && mode !== 'dfs') return putBlob(key, new Uint8Array(await readFile(localFilePath)), putOptions)
       const stream = Readable.toWeb(createReadStream(localFilePath, { highWaterMark: Math.min(blockSize, 1024 * 1024) })) as ReadableStream<Uint8Array>
       if (mode === 'dfs') return putDfs(key, partsOf(stream, blockSize, putOptions.signal, key), putOptions)
-      await putBlocks(key, partsOf(stream, blockSize), putOptions)
+      await putBlocks(key, partsOf(stream, blockSize, putOptions.signal, key), putOptions)
     },
 
     async get(path: string): Promise<Uint8Array> {
@@ -467,9 +472,9 @@ export function azure(options: AzureDiskOptions): AzureDisk {
       return result
     },
 
-    async delete(path: string): Promise<void> {
+    async delete(path: string, deleteOptions: { readonly signal?: AbortSignal } = {}): Promise<void> {
       const key = fullKey(normalizePath(path))
-      const response = await call('DELETE', key)
+      const response = await call('DELETE', key, {}, {}, undefined, deleteOptions.signal)
       if (response.status !== 404) await ensureOk(response, 'DELETE', key, blobUrl(key))
       await response.body?.cancel()
     },
@@ -538,6 +543,8 @@ export function azure(options: AzureDiskOptions): AzureDisk {
       const localPrefix = dir === '' ? '' : `${dir}/`
       const queryPrefix = `${rootPrefix}${localPrefix}`
       const recursive = listOptions.recursive === true
+      const signal = listOptions.signal
+      throwIfAborted(signal, queryPrefix)
       if (mode === 'dfs') {
         const seenDirectories = new Set<string>()
         let continuation: string | undefined
@@ -545,7 +552,8 @@ export function azure(options: AzureDiskOptions): AzureDisk {
           const query: Record<string, string> = { resource: 'filesystem', recursive: String(recursive) }
           if (queryPrefix !== '') query.directory = queryPrefix.replace(/\/$/, '')
           if (continuation !== undefined) query.continuation = continuation
-          const response = await call('GET', '', query)
+          throwIfAborted(signal, queryPrefix)
+          const response = await call('GET', '', query, {}, undefined, signal)
           await ensureOk(response, 'List Paths', queryPrefix, blobUrl(''))
           let result: { paths?: unknown; continuation?: unknown }
           try {
@@ -579,7 +587,8 @@ export function azure(options: AzureDiskOptions): AzureDisk {
         if (queryPrefix !== '') query.prefix = queryPrefix
         if (!recursive) query.delimiter = '/'
         if (marker !== undefined) query.marker = marker
-        const response = await call('GET', '', query)
+        throwIfAborted(signal, queryPrefix)
+        const response = await call('GET', '', query, {}, undefined, signal)
         await ensureOk(response, 'List Blobs', queryPrefix, blobUrl(''))
         const xml = await response.text()
         for (const full of xmlItems(xml, 'BlobPrefix')) {

@@ -12,7 +12,7 @@ HTTP driver for `@factoria-js/http` on [Fastify](https://fastify.dev). Fastify o
 lifecycle; the Factoria kernel owns every request: routing, bodies, limits, compression and errors.
 Fastify never parses a body or matches a route, so an app behaves the same on `node`, `fastify` and `hono`.
 
-`fastify` is a **peer dependency**: install the version you want next to this package.
+`fastify` ships with this package as a dependency, so an app installs only `@factoria-js/fastify`.
 
 ## Use it
 
@@ -28,7 +28,11 @@ await server.listen()
 ## Options
 
 `fastify({ configure })` runs `configure(instance)` on the Fastify instance before it starts listening, for
-plugins, hooks or decorators. It cannot change how requests are handled: every request ends in the kernel.
+plugins, hooks or decorators. Its hooks and plugins run on real requests: every request passes through the
+Fastify lifecycle first (`onRequest`, `preHandler` and the rest), then the driver hands it to the kernel with
+`reply.hijack()`. Factoria still owns routing, bodies and errors, so a hook can observe or reject a request, but
+it cannot change how the kernel routes or parses it. Fastify never parses a body: the driver registers a
+pass-through parser for every content type.
 
 ```ts
 import { fastify } from '@factoria-js/fastify'

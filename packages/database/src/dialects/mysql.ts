@@ -1,5 +1,16 @@
-import type { ColumnDefinition, ColumnType, DbValue, Dialect } from '../contracts.ts'
-import { createDialect, fromDriverValue, lengthOf, precisionOf, temporalOrText } from './base.ts'
+import type { ColumnDefinition, ColumnType, DbValue, Dialect, RowLockMode, RowLockOptions } from '../contracts.ts'
+import { createDialect, enumLiterals, fromDriverValue, lengthOf, notSupported, precisionOf, temporalOrText } from './base.ts'
+
+/**
+ * `for update` / `for share` with MySQL 8 and MariaDB modifiers. A plain share lock uses `lock in share mode`, which
+ * both servers accept; a share lock with SKIP LOCKED or NOWAIT needs `for share`.
+ */
+function rowLock(mode: RowLockMode, options: RowLockOptions): string {
+  if (options.of !== undefined) throw notSupported('mysql', 'forUpdate({ of }), which locks the rows of one joined table')
+  const wait = options.noWait === true ? ' nowait' : options.skipLocked === true ? ' skip locked' : ''
+  if (mode === 'share') return wait === '' ? ' lock in share mode' : ` for share${wait}`
+  return ` for update${wait}`
+}
 
 function columnType(column: ColumnDefinition): string {
   switch (column.type) {
@@ -36,6 +47,11 @@ function columnType(column: ColumnDefinition): string {
     // 2038-01-19; use datetime(6) and Temporal.PlainDateTime for later values.
     case 'timestamptz':
       return 'timestamp(6)'
+    // A native ENUM with the listed values; the schema builder's enum() always supplies them.
+    case 'enum':
+      return `enum(${enumLiterals(column.enumValues ?? [], true).join(', ')})`
+    case 'vector':
+      throw notSupported('mysql', 'vector columns (pgvector)')
   }
 }
 
@@ -71,6 +87,7 @@ export function mysqlDialectFor(timeZone: string): Dialect {
     transactionalDdl: false,
     columnType,
     toDriver,
+    rowLock,
     // UTC keeps the shared conversion, so the default dialect is exactly what it was.
     ...(timeZone === 'UTC' ? {} : { fromDriver }),
   })

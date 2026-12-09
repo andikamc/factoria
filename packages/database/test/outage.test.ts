@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { mkdtemp, readdir, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -47,7 +47,8 @@ describe('outage guard', () => {
   it('down → one alert per cooldown, across two guards sharing the marker dir', async () => {
     const dir = await markerDir()
     let now = 0
-    const options = { markerDir: dir, cooldownMs: 300, probeAttempts: 2, probeDelayMs: 1 }
+    const cooldownMs = 2000
+    const options = { markerDir: dir, cooldownMs, probeAttempts: 2, probeDelayMs: 1 }
     const a = createOutageGuard(manager, { ...options, probe: fakeProbe(() => false).probe })
     const b = createOutageGuard(manager, { ...options, probe: fakeProbe(() => false).probe })
     assert.equal(a.markerFile, b.markerFile)
@@ -60,8 +61,8 @@ describe('outage guard', () => {
 
     // After the cooldown, the next verdict alerts again, once.
     now = Date.now()
-    await new Promise((resolve) => setTimeout(resolve, 320))
-    assert.ok(Date.now() - now >= 300)
+    await new Promise((resolve) => setTimeout(resolve, cooldownMs + 50))
+    assert.ok(Date.now() - now >= cooldownMs)
     const again = await Promise.all([a.check(), b.check()])
     assert.equal(again.filter((verdict) => verdict.outage && verdict.alert).length, 1)
   })
@@ -101,7 +102,7 @@ describe('outage guard', () => {
     const dir = await markerDir()
     const { probe, calls } = fakeProbe(() => true)
     const guard = createOutageGuard(manager, { markerDir: dir, probe, probeAttempts: 1, probeTimeoutMs: 1, probeDelayMs: 1 })
-    const { writeFile, utimes } = await import('node:fs/promises')
+    const { writeFile, utimes } = await import('@factoria-js/support/fs/promises')
     const lock = guard.markerFile.replace(/\.marker$/, '.probe.lock')
     await writeFile(lock, '99999 0')
     const old = new Date(Date.now() - 60_000)

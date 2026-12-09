@@ -1,5 +1,6 @@
-import { FactoriaError } from '@factoria-js/core'
-import type { RequestBody, FakeResponder, FakeTable, HttpClient, HttpClientOptions, RecordedRequest, RequestOptions, RetryOptions, TransportOptions } from './contracts.ts'
+import { FactoriaError, traceCarrier } from '@factoria-js/core'
+import { createCircuits } from './circuit-breaker.ts'
+import type { CircuitState, RequestBody, FakeResponder, FakeTable, HttpClient, HttpClientOptions, RecordedRequest, RequestOptions, RetryOptions, TransportOptions } from './contracts.ts'
 import { parseProxyUrl, shouldBypassProxy } from './proxy.ts'
 import { assertUserUrlShape, defaultResolver, sanitizeUrl, vetUserUrl } from './ssrf.ts'
 import { nodeTransport } from './transport.ts'
@@ -9,7 +10,10 @@ const DEFAULT_CONCURRENCY = 8
 const DEFAULT_MAX_REDIRECTS = 5
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 /** Headers that must not follow a redirect to another origin. */
-const CREDENTIAL_HEADERS = ['authorization', 'cookie', 'proxy-authorization']
+const SENSITIVE_HEADERS = ['authorization', 'cookie', 'proxy-authorization', 'x-api-key', 'api-key', 'x-auth-token', 'x-access-token']
+const DEFAULT_MAX_RESPONSE_BYTES = 10 * 1024 * 1024
+/** Methods retried by default; anything else needs an `Idempotency-Key` header or an explicit `retries.methods`. */
+const IDEMPOTENT_METHODS = ['GET', 'HEAD', 'OPTIONS', 'PUT', 'DELETE', 'TRACE']
 
 interface CompiledFake {
   readonly pattern: RegExp
@@ -126,19 +130,70 @@ function buildUrl(input: string, baseUrl: string | undefined, query: RequestOpti
   return url
 }
 
+function assertByteCap(value: number | undefined, label: string): void {
+  if (value !== undefined && !(Number.isSafeInteger(value) && value > 0)) throw new TypeError(`${label} must be a positive safe integer.`)
+}
+
+/**
+ * Enforces `cap` on the bytes actually read. A declared Content-Length above the cap is refused without reading
+ * the body; otherwise the body is wrapped and fails with FCT_E107 once the running total exceeds the cap.
+ */
+async function capResponse(response: Response, cap: number | undefined, url: URL): Promise<Response> {
+  if (cap === undefined) return response
+  const safeUrl = sanitizeUrl(url)
+  const tooLarge = (): FactoriaError => new FactoriaError('FCT_E107', `Outbound request failed: the response from ${safeUrl} is larger than ${cap} bytes.`, { meta: { url: safeUrl, limit: cap } })
+  const declared = response.headers.get('content-length')
+  if (declared !== null && Number(declared) > cap) {
+    await response.body?.cancel()
+    throw tooLarge()
+  }
+  if (response.body === null) return response
+  const reader = response.body.getReader()
+  let total = 0
+  const body = new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const chunk = await reader.read()
+      if (chunk.done) {
+        controller.close()
+        return
+      }
+      total += chunk.value.byteLength
+      if (total > cap) {
+        const error = tooLarge()
+        await reader.cancel()
+        controller.error(error)
+        return
+      }
+      controller.enqueue(chunk.value)
+    },
+    cancel: (reason) => reader.cancel(reason),
+  })
+  return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers })
+}
+
 /** Creates an HTTP client over `fetch`-style requests. See the package README. */
 export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
+  assertByteCap(options.maxResponseBytes, 'maxResponseBytes')
   const resolver = options.resolver ?? defaultResolver
   const transport = options.transport ?? nodeTransport
   const pool = createPool(options.concurrency ?? DEFAULT_CONCURRENCY)
   const fakes: CompiledFake[] = []
   const recorded: RecordedRequest[] = []
   let preventStray = false
+  const circuits = options.circuitBreaker === undefined ? undefined : createCircuits(options.circuitBreaker)
+
+  function circuitState(key: string): CircuitState
+  function circuitState(): Readonly<Record<string, CircuitState>>
+  function circuitState(key?: string): CircuitState | Readonly<Record<string, CircuitState>> {
+    if (circuits === undefined) return key === undefined ? {} : 'closed'
+    return key === undefined ? circuits.states() : circuits.state(key)
+  }
 
   const retryPolicy = (override: Partial<RetryOptions> | undefined): RetryOptions => ({
     count: override?.count ?? options.retries?.count ?? 0,
     backoffMs: override?.backoffMs ?? options.retries?.backoffMs ?? [100],
     on: override?.on ?? options.retries?.on ?? [502, 503, 504],
+    methods: (override?.methods ?? options.retries?.methods ?? IDEMPOTENT_METHODS).map((method) => method.toUpperCase()),
   })
 
   const record = async (request: Request, faked: boolean): Promise<void> => {
@@ -185,6 +240,8 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     untrusted: boolean,
     allowedHosts: readonly string[] | undefined,
     timeoutMs: number,
+    sensitive: readonly string[],
+    maxBytes: number | undefined,
   ): Promise<Response> => {
     const maxRedirects = opts.maxRedirects ?? options.maxRedirects ?? DEFAULT_MAX_REDIRECTS
     let url = start
@@ -203,13 +260,18 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
       const request = new Request(url, { method, headers, body: body === undefined ? null : body, redirect: 'manual', signal: AbortSignal.any(signals) })
       const response = await hop(request, untrusted, opts)
       const location = response.headers.get('location')
-      if (!REDIRECT_STATUSES.has(response.status) || location === null) return response
+      if (!REDIRECT_STATUSES.has(response.status) || location === null) return capResponse(response, maxBytes, url)
       await response.body?.cancel()
       if (redirects >= maxRedirects) {
         throw new FactoriaError('FCT_E107', `Outbound request failed: more than ${maxRedirects} redirects.`, { meta: { url: sanitizeUrl(start) } })
       }
       const next = new URL(location, url)
-      if (next.origin !== url.origin) for (const name of CREDENTIAL_HEADERS) headers.delete(name)
+      if (untrusted && url.protocol === 'https:' && next.protocol === 'http:') {
+        throw new FactoriaError('FCT_E106', `Outbound request refused: redirect from ${sanitizeUrl(url)} to ${sanitizeUrl(next)} downgrades https to http.`, {
+          meta: { url: sanitizeUrl(next), reason: 'redirect downgrades https to http' },
+        })
+      }
+      if (next.origin !== url.origin) for (const name of sensitive) headers.delete(name)
       if (response.status === 303 || ((response.status === 301 || response.status === 302) && method === 'POST')) {
         if (method !== 'HEAD') method = 'GET'
         body = undefined
@@ -225,6 +287,9 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     const allowedHosts = opts.allowedHosts ?? options.allowedHosts
     const url = buildUrl(input, options.baseUrl, opts.query)
     const headers = new Headers({ ...options.headers, ...opts.headers })
+    if (options.propagateTrace ?? !untrusted) {
+      for (const [name, value] of Object.entries(traceCarrier() ?? {})) if (!headers.has(name)) headers.set(name, value)
+    }
     let rawBody: RequestBody | null | undefined = opts.body
     if (opts.json !== undefined) {
       rawBody = JSON.stringify(opts.json)
@@ -237,19 +302,24 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     const prepared = rawBody == null ? headers : probe.headers
     const policy = retryPolicy(opts.retries)
     const timeoutMs = opts.timeoutMs ?? options.timeoutMs ?? DEFAULT_TIMEOUT_MS
+    assertByteCap(opts.maxResponseBytes, 'maxResponseBytes')
+    const maxBytes = opts.maxResponseBytes ?? options.maxResponseBytes ?? (untrusted ? DEFAULT_MAX_RESPONSE_BYTES : undefined)
+    const sensitive = [...SENSITIVE_HEADERS, ...(options.sensitiveHeaders ?? []), ...(opts.sensitiveHeaders ?? [])]
+    // Retries replay the request bytes, so only idempotent methods, or requests that declare an Idempotency-Key, get them.
+    const maxAttempts = policy.methods.includes(method) || prepared.has('idempotency-key') ? policy.count : 0
 
-    return pool(async () => {
+    const attempts = async (): Promise<Response> => {
       let lastError: unknown
       let nextDelayMs: number | undefined
-      for (let attempt = 0; attempt <= policy.count; attempt += 1) {
+      for (let attempt = 0; attempt <= maxAttempts; attempt += 1) {
         if (attempt > 0) {
           const fallback = policy.backoffMs[Math.min(attempt - 1, policy.backoffMs.length - 1)] ?? 0
           await sleep(nextDelayMs ?? fallback, opts.signal)
           nextDelayMs = undefined
         }
         try {
-          const response = await exchange(url, { method, headers: prepared, body: bytes }, opts, untrusted, allowedHosts, timeoutMs)
-          if (attempt < policy.count && policy.on.includes(response.status)) {
+          const response = await exchange(url, { method, headers: prepared, body: bytes }, opts, untrusted, allowedHosts, timeoutMs, sensitive, maxBytes)
+          if (attempt < maxAttempts && policy.on.includes(response.status)) {
             if (response.status === 429) {
               const retryAfterMs = parseRetryAfterMs(response.headers.get('retry-after'))
               if (retryAfterMs !== undefined) {
@@ -269,11 +339,12 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
         }
       }
       if (lastError instanceof FactoriaError) throw lastError
-      throw new FactoriaError('FCT_E107', `Outbound request failed: ${method} ${url.origin}${url.pathname} did not succeed after ${policy.count + 1} attempt(s).`, {
-        meta: { url: sanitizeUrl(url), attempts: policy.count + 1 },
+      throw new FactoriaError('FCT_E107', `Outbound request failed: ${method} ${url.origin}${url.pathname} did not succeed after ${maxAttempts + 1} attempt(s).`, {
+        meta: { url: sanitizeUrl(url), attempts: maxAttempts + 1 },
         cause: lastError,
       })
-    })
+    }
+    return pool(() => (circuits === undefined ? attempts() : circuits.guard(url, attempts, opts.signal)))
   }
 
   const verb = (method: string) => (url: string, opts: RequestOptions = {}) => send(url, { ...opts, method })
@@ -311,6 +382,7 @@ export function createHttpClient(options: HttpClientOptions = {}): HttpClient {
     clearRecorded() {
       recorded.length = 0
     },
+    circuitState,
   }
   return client
 }

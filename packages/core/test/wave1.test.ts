@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { existsSync } from 'node:fs'
+import { existsSync } from '@factoria-js/support/fs'
 import { describe, it } from 'node:test'
 import { Env, FactoriaError, batchAsync, loadEnv, defineEnv, mapConcurrent, sleep, toProblemDetails, withAbort, withTempDir } from '../src/index.ts'
 import type { StandardSchemaV1 } from '../src/index.ts'

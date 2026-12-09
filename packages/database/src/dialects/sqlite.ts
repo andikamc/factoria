@@ -1,5 +1,10 @@
 import type { ColumnDefinition, ColumnType, DbValue } from '../contracts.ts'
-import { createDialect, fromDriverValue, lengthOf, precisionOf } from './base.ts'
+import { createDialect, enumLiterals, fromDriverValue, lengthOf, notSupported, precisionOf, quoteWith } from './base.ts'
+
+/** SQLite has one writer and no row locks, so there is no clause to add. */
+function rowLock(): string {
+  return ''
+}
 
 /** SQLite declared types: the names are kept so `columns()` and the Temporal mapping can read them back. */
 function columnType(column: ColumnDefinition): string {
@@ -33,6 +38,11 @@ function columnType(column: ColumnDefinition): string {
       return 'datetime'
     case 'timestamptz':
       return 'timestamptz'
+    // SQLite has no enum type: text restricted by a column CHECK to the listed values.
+    case 'enum':
+      return `text check (${quoteWith(column.name, '"')} in (${enumLiterals(column.enumValues ?? []).join(', ')}))`
+    case 'vector':
+      throw notSupported('sqlite', 'vector columns (pgvector)')
   }
 }
 
@@ -71,4 +81,5 @@ export const sqliteDialect = createDialect({
   columnType,
   toDriver,
   fromDriver: (value, type) => fromDriverValue(value, type),
+  rowLock,
 })

@@ -4,10 +4,13 @@ import type { RouteDescription, Router } from '@factoria-js/http'
 import { isOptional, toJsonSchema } from '@factoria-js/validator'
 import type {
   OpenApiDocument,
+  OpenApiMediaType,
   OpenApiOperation,
   OpenApiOptions,
   OpenApiParameter,
   OpenApiResponse,
+  OpenApiSecurityScheme,
+  OpenApiVersion,
   RouteDocs,
   RouteResponseDoc,
 } from './contracts.ts'
@@ -47,6 +50,20 @@ function resolveSchemaValue(
     return definitions === undefined ? toJsonSchema(value) : toJsonSchema(value, { definitions })
   }
   return value
+}
+
+function omitKeys<T extends object>(value: T, keys: readonly string[]): T {
+  return Object.fromEntries(Object.entries(value).filter(([key]) => !keys.includes(key))) as T
+}
+
+/** OpenAPI 3.1 has none of the 3.2 security scheme fields, so a 3.1 document drops them. */
+function securitySchemesFor31(schemes: Readonly<Record<string, OpenApiSecurityScheme>>): Record<string, OpenApiSecurityScheme> {
+  return Object.fromEntries(
+    Object.entries(schemes).map(([name, scheme]): [string, OpenApiSecurityScheme] => {
+      const base = omitKeys(scheme, ['oauth2MetadataUrl', 'deprecated'])
+      return [name, base.flows === undefined ? base : { ...base, flows: omitKeys(base.flows, ['deviceAuthorization']) }]
+    }),
+  )
 }
 
 function parametersOf(
@@ -125,6 +142,7 @@ function defaultMediaSchema(contentType: string): Readonly<Record<string, unknow
 function buildResponseObject(
   doc: RouteResponseDoc,
   definitions: ReadonlyMap<StandardSchemaV1, string> | undefined,
+  version: OpenApiVersion,
   fallbackSchema?: StandardSchemaV1,
 ): OpenApiResponse {
   const contentType = doc.contentType
@@ -133,9 +151,12 @@ function buildResponseObject(
     fallbackSchema !== undefined &&
     (contentType === undefined || contentType === 'application/json')
   const schemaSource = doc.schema ?? (useFallback ? fallbackSchema : undefined)
-  let content: Readonly<Record<string, { readonly schema?: unknown }>> | undefined
+  let content: Readonly<Record<string, OpenApiMediaType>> | undefined
   if (schemaSource !== undefined) {
-    content = { [contentType ?? 'application/json']: { schema: resolveSchemaValue(schemaSource, definitions) } }
+    const mediaType = contentType ?? 'application/json'
+    const value = resolveSchemaValue(schemaSource, definitions)
+    // OpenAPI 3.2 describes each event of a `text/event-stream` body with `itemSchema`.
+    content = { [mediaType]: version === '3.2.0' && mediaType === 'text/event-stream' ? { itemSchema: value } : { schema: value } }
   } else if (contentType !== undefined) {
     content = { [contentType]: { schema: defaultMediaSchema(contentType) } }
   }
@@ -154,6 +175,7 @@ function buildResponseObject(
   }
   return {
     description: doc.description,
+    ...(version === '3.2.0' && doc.summary !== undefined ? { summary: doc.summary } : {}),
     ...(headers === undefined ? {} : { headers }),
     ...(content === undefined ? {} : { content }),
   }
@@ -163,6 +185,7 @@ function buildResponses(
   route: RouteDescription,
   docs: RouteDocs | undefined,
   definitions: ReadonlyMap<StandardSchemaV1, string> | undefined,
+  version: OpenApiVersion,
 ): Record<string, OpenApiResponse> {
   const responses: Record<string, OpenApiResponse> = {}
   const custom = docs?.responses
@@ -184,7 +207,7 @@ function buildResponses(
       }
       const doc = entry as RouteResponseDoc
       const isSuccess = /^2\d\d$/.test(status) && status !== '204'
-      responses[status] = buildResponseObject(doc, definitions, isSuccess ? route.schemas.response : undefined)
+      responses[status] = buildResponseObject(doc, definitions, version, isSuccess ? route.schemas.response : undefined)
     }
   }
 
@@ -239,6 +262,7 @@ function buildRequestBody(
  * the kernel can send.
  */
 export function buildOpenApi(router: Router, options: OpenApiOptions): OpenApiDocument {
+  const version: OpenApiVersion = options.openapiVersion ?? '3.1.0'
   const definitions = options.schemas === undefined ? undefined : new Map<StandardSchemaV1, string>(Object.entries(options.schemas).map(([name, s]) => [s, name]))
   const schemas: Record<string, unknown> = { Problem: PROBLEM }
   if (options.schemas !== undefined && definitions !== undefined) {
@@ -249,7 +273,7 @@ export function buildOpenApi(router: Router, options: OpenApiOptions): OpenApiDo
   const sharedResponses =
     options.responses === undefined
       ? undefined
-      : Object.fromEntries(Object.entries(options.responses).map(([key, doc]) => [key, buildResponseObject(doc, definitions)]))
+      : Object.fromEntries(Object.entries(options.responses).map(([key, doc]) => [key, buildResponseObject(doc, definitions, version)]))
 
   const paths: Record<string, Record<string, OpenApiOperation>> = {}
   for (const route of describeRoutes(router)) {
@@ -277,21 +301,23 @@ export function buildOpenApi(router: Router, options: OpenApiOptions): OpenApiDo
       ...(route.deprecated || docs?.deprecated === true ? { deprecated: true } : {}),
       ...(parameters.length > 0 ? { parameters } : {}),
       ...(requestBody === undefined ? {} : { requestBody }),
-      responses: buildResponses(route, docs, definitions),
+      responses: buildResponses(route, docs, definitions, version),
     }
     paths[path] ??= {}
     paths[path][route.method.toLowerCase()] = operation
   }
+  const is32 = version === '3.2.0'
   return {
-    openapi: '3.1.0',
+    ...(is32 && options.self !== undefined ? { $self: options.self } : {}),
+    openapi: version,
     info: { title: options.title, version: options.version, ...(options.description === undefined ? {} : { description: options.description }) },
-    ...(options.servers === undefined ? {} : { servers: options.servers }),
-    ...(options.tags === undefined ? {} : { tags: options.tags }),
+    ...(options.servers === undefined ? {} : { servers: is32 ? options.servers : options.servers.map(({ name: _name, ...server }) => server) }),
+    ...(options.tags === undefined ? {} : { tags: is32 ? options.tags : options.tags.map(({ summary: _summary, parent: _parent, kind: _kind, ...tag }) => tag) }),
     ...(options.security === undefined ? {} : { security: options.security }),
     paths,
     components: {
       schemas,
-      ...(options.securitySchemes === undefined ? {} : { securitySchemes: options.securitySchemes }),
+      ...(options.securitySchemes === undefined ? {} : { securitySchemes: is32 ? options.securitySchemes : securitySchemesFor31(options.securitySchemes) }),
       ...(sharedResponses === undefined ? {} : { responses: sharedResponses }),
     },
   }

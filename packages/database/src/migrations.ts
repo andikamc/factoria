@@ -1,4 +1,4 @@
-import { readdirSync } from 'node:fs'
+import { readdirSync } from '@factoria-js/support/fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FactoriaError } from '@factoria-js/core'

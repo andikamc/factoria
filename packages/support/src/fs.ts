@@ -1,907 +1,939 @@
 /**
- * Filesystem helpers: creation, copy, move, atomic writes, safe path resolution, a walker, a glob and a lock file.
- *
- * The two functions a security review cares about are {@link resolveInside} and {@link writeFileAtomic}. The first
- * refuses a path that leaves its root through `..`, an absolute path, a NUL byte or a symlink whose real location is
- * outside; the second writes beside the target and renames, so a reader never sees a half-written file and a `0600`
- * `.env` stays `0600`.
+ * `@factoria-js/support/fs`: `node:fs` unchanged, plus extra-fs style helpers. Every export of `node:fs` is re-exported as
+ * it is, so this module is a drop-in: swapping the specifier is the whole migration. No addition reuses a `node:fs`
+ * name. Async helpers take the bare name and their `Sync` twin ends in `Sync`; `pathExists` replaces `exists`, which
+ * `node:fs` still exports with callback semantics. Inspired by @nodef/extra-fs and @std/fs (MIT).
  */
-import {
-  chmod,
-  copyFile,
-  cp,
-  lstat,
-  mkdir,
-  mkdtemp,
-  open,
-  opendir,
-  readFile,
-  readlink,
-  realpath,
-  rename,
-  rm,
-  stat,
-  symlink,
-  link as hardLink,
-  unlink,
-  writeFile,
-} from 'node:fs/promises'
-import {
-  chmodSync,
-  closeSync,
-  copyFileSync,
-  cpSync,
-  existsSync,
-  globSync,
-  lstatSync,
-  mkdirSync,
-  mkdtempSync,
-  openSync,
-  readFileSync,
-  readdirSync,
-  realpathSync,
-  renameSync,
-  rmSync,
-  statSync,
-  unlinkSync,
-  writeFileSync,
-} from 'node:fs'
-import { createWriteStream, type WriteStream } from 'node:fs'
-import { glob } from 'node:fs/promises'
-import { hostname } from 'node:os'
-import { tmpdir } from 'node:os'
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { randomUUID } from 'node:crypto'
+import { accessSync, chmodSync, closeSync, constants as fsConstants, cpSync, fchmodSync, fchownSync, fsyncSync, globSync, linkSync, lstatSync, mkdirSync, mkdtempSync, openSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync, type Stats } from 'node:fs'
+import { access, chmod, cp, glob, lstat, mkdir, mkdtemp, open, readdir, readFile, realpath, rename, rm, stat, symlink, link, utimes, writeFile, type FileHandle } from 'node:fs/promises'
+import { EOL, hostname, tmpdir } from 'node:os'
+import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
+import { Readable } from 'node:stream'
 
-/** One entry {@link walk} yields. */
-export interface WalkEntry {
-  /** The absolute path of the entry. */
+export * from 'node:fs'
+export { default } from 'node:fs'
+
+/** Options for {@link pathExists}. Every option given must hold for the result to be `true`. */
+export interface FsPathExistsOptions {
+  /** Require a regular file. */
+  isFile?: boolean
+  /** Require a directory. */
+  isDirectory?: boolean
+  /** Require the path to be readable by this process. */
+  isReadable?: boolean
+}
+
+/** Options for {@link copy} and {@link copySync}. */
+export interface FsCopyOptions {
+  /** Replace what is at the destination. Default `false`: an existing destination is an `EEXIST` error. */
+  overwrite?: boolean
+  /** Keep the source's access and modification times. Default `false`. */
+  preserveTimestamps?: boolean
+}
+
+/** Options for {@link move} and {@link moveSync}. */
+export interface FsMoveOptions {
+  /** Replace what is at the destination. Default `false`: an existing destination is an `EEXIST` error. */
+  overwrite?: boolean
+}
+
+/** One item yielded by {@link walk} and {@link expandGlob}. */
+export interface FsWalkEntry {
+  /** The path: joined from the walked root for `walk`, as `glob` returned it for `expandGlob`. */
+  path: string
+  /** The last segment of `path`. */
+  name: string
+  /** `true` for a regular file. A symlink is never a file unless `followSymlinks` is set. */
+  isFile: boolean
+  /** `true` for a directory. A symlink is never a directory unless `followSymlinks` is set. */
+  isDirectory: boolean
+  /** `true` for a symbolic link, whether or not it was followed. */
+  isSymlink: boolean
+}
+
+/** Options for {@link walk} and {@link walkSync}. */
+export interface FsWalkOptions {
+  /** How many levels below the root to read: `1` yields only the root's direct children. Default unlimited. */
+  maxDepth?: number
+  /** Yield non-directory entries. Default `true`. */
+  includeFiles?: boolean
+  /** Yield directories. Default `true`. Directories are still read when this is `false`. */
+  includeDirs?: boolean
+  /** Descend into symlinked directories and report their targets. Cycles are detected. Default `false`. */
+  followSymlinks?: boolean
+  /** Yield only non-directory entries whose extension is listed, with the dot: `['.ts', '.mjs']`. */
+  exts?: readonly string[]
+  /** Yield only entries whose path matches at least one of these patterns. Walking is not affected. */
+  match?: readonly RegExp[]
+  /** Neither yield nor read entries whose path matches any of these patterns. */
+  skip?: readonly RegExp[]
+}
+
+/** Options for {@link expandGlob} and {@link expandGlobSync}. */
+export interface FsGlobOptions {
+  /** The directory the patterns are relative to. Default the process working directory. */
+  cwd?: string
+  /** Glob patterns for paths to leave out. */
+  exclude?: readonly string[]
+}
+
+/** Options for {@link writeTextFile} and {@link writeTextFileSync}. */
+export interface FsTextWriteOptions {
+  /** Line ending written to the file. Default the operating system's `EOL`. */
+  eol?: '\n' | '\r\n'
+}
+
+/** Options for {@link writeJsonFile} and {@link writeJsonFileSync}. */
+export interface FsJsonWriteOptions {
+  /** Indentation passed to `JSON.stringify`. Default `2`. */
+  spaces?: number
+  /** Create the parent directory first. Default `false`. */
+  ensureDir?: boolean
+}
+
+/** Options for {@link writeFileAtomic} and {@link writeFileAtomicSync}. */
+export interface FsAtomicWriteOptions {
+  /** Create the parent directory first. Default `false`. */
+  ensureDir?: boolean
+  /**
+   * Permission bits of the written file. Default: the mode of the file being replaced, or the umask default for a new file.
+   * It is applied with `chmod`, so the umask cannot narrow it.
+   */
+  mode?: number
+  /**
+   * Flush the data to disk before the rename and the parent directory after it, so the write survives a power loss.
+   * Default `false` (faster): after a crash soon following the write, the new name can point at empty or missing data.
+   */
+  fsync?: boolean
+}
+
+/** Options for {@link writeStreamAtomic}. */
+export interface FsStreamWriteOptions extends FsAtomicWriteOptions {
+  /** Abort the write: the temporary file is removed, the target is left as it was, and the call rejects with `signal.reason`. */
+  signal?: AbortSignal
+}
+
+/** Options for {@link resolveInside} and {@link resolveInsideSync}. */
+export interface FsResolveInsideOptions {
+  /** Require the target to exist: a missing path is an `ENOENT` error. Default `false`. */
+  mustExist?: boolean
+}
+
+/** Options for {@link withFileLock}. */
+export interface FsLockOptions {
+  /** Attempts to make after the first one fails. Default `0`: fail at once. */
+  retries?: number
+  /** Base wait between attempts in milliseconds, jittered to between half and one and a half of it. Default `50`. */
+  retryDelayMs?: number
+  /**
+   * A lock whose modification time is older than this many milliseconds is stale and is taken over, once per attempt.
+   * The holder refreshes the lock every half of this while it works. Default: a lock is never taken over.
+   */
+  staleMs?: number
+  /** Stop waiting for the lock when this aborts; the call rejects with `signal.reason`. */
+  signal?: AbortSignal
+}
+
+/** Options for {@link makeTempDir}, {@link makeTempDirSync}, {@link withTempDir} and {@link withTempDirSync}. */
+export interface FsTempDirOptions {
+  /** The parent directory. Default `os.tmpdir()`. */
+  dir?: string
+  /** Permission bits of the new directory. Default `0o700`. */
+  mode?: number
+}
+
+/** A temporary directory from {@link makeTempDir}. `await using` removes it recursively. */
+export interface FsTempDir extends AsyncDisposable {
+  /** The absolute path of the directory. */
   readonly path: string
-  /** The entry's own name, without its directory. */
-  readonly name: string
-  readonly isFile: boolean
-  readonly isDirectory: boolean
-  readonly isSymlink: boolean
 }
 
-/** Options for {@link walk}. */
-export interface WalkOptions {
-  /** How deep to descend. `1` means the direct children only. Omit for no limit. */
-  readonly maxDepth?: number
-  /** Yield files. Default `true`. */
-  readonly includeFiles?: boolean
-  /** Yield directories. Default `true`. */
-  readonly includeDirs?: boolean
-  /** Follow a symbolic link to a directory, with cycle detection. Default `false`. */
-  readonly followSymlinks?: boolean
-  /** Keep only entries whose name ends with one of these extensions, for example `['.ts']`. */
-  readonly exts?: readonly string[]
-  /** Keep only entries whose path matches one of these expressions. */
-  readonly match?: readonly RegExp[]
-  /** Skip entries whose path matches one of these expressions, and do not descend into them. */
-  readonly skip?: readonly RegExp[]
+/** A temporary directory from {@link makeTempDirSync}. `using` removes it recursively. */
+export interface FsTempDirSync extends Disposable {
+  /** The absolute path of the directory. */
+  readonly path: string
 }
 
-/** Options for {@link pathExists}. */
-export interface PathExistsOptions {
-  /** Require it to be a file. */
-  readonly isFile?: boolean
-  /** Require it to be a directory. */
-  readonly isDirectory?: boolean
+/** `true` when `child` is `parent` or lies inside it. */
+function isInside(parent: string, child: string): boolean {
+  const rel = relative(resolve(parent), resolve(child))
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))
 }
 
-function shouldKeep(entry: WalkEntry, options: WalkOptions): boolean {
-  if (entry.isDirectory && options.includeDirs === false) return false
-  if (entry.isFile && options.includeFiles === false) return false
-  if (options.exts !== undefined && entry.isFile && !options.exts.some((ext) => entry.name.endsWith(ext))) return false
-  if (options.match !== undefined && options.match.length > 0 && !options.match.some((pattern) => pattern.test(entry.path))) return false
+function alreadyExists(path: string): Error {
+  return Object.assign(new Error(`EEXIST: already exists, ${path}`), { code: 'EEXIST' })
+}
+
+function isExdev(error: unknown): boolean {
+  return (error as { code?: unknown }).code === 'EXDEV'
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function tempPath(path: string): string {
+  return join(dirname(path), `.${basename(path)}.${randomUUID()}.tmp`)
+}
+
+function toEol(text: string, eol: '\n' | '\r\n' | undefined): string {
+  const lf = text.replace(/\r\n?/g, '\n')
+  const target = eol ?? EOL
+  return target === '\n' ? lf : lf.replaceAll('\n', target)
+}
+
+function jsonText(data: unknown, spaces = 2): string {
+  const text: string | undefined = JSON.stringify(data, null, spaces)
+  if (text === undefined) throw new TypeError('Cannot write undefined or a function as JSON')
+  return `${text}\n`
+}
+
+function parseJson<T>(path: string, text: string): T {
+  try {
+    return JSON.parse(text) as T
+  } catch (error) {
+    throw new Error(`Invalid JSON in ${path}: ${errorMessage(error)}`, { cause: error })
+  }
+}
+
+function include(entry: FsWalkEntry, options: FsWalkOptions): boolean {
+  if (entry.isDirectory ? options.includeDirs === false : options.includeFiles === false) return false
+  if (!entry.isDirectory && options.exts && !options.exts.includes(extname(entry.name))) return false
+  if (options.match && !options.match.some((pattern) => testPattern(pattern, entry.path))) return false
   return true
 }
 
-function isSkipped(path: string, options: WalkOptions): boolean {
-  return options.skip !== undefined && options.skip.some((pattern) => pattern.test(path))
+function skipped(path: string, options: FsWalkOptions): boolean {
+  return options.skip?.some((pattern) => testPattern(pattern, path)) ?? false
+}
+
+function testPattern(pattern: RegExp, text: string): boolean {
+  pattern.lastIndex = 0
+  return pattern.test(text)
+}
+
+function entryOf(path: string, name: string, kind: { isFile: boolean; isDirectory: boolean; isSymlink: boolean }): FsWalkEntry {
+  return { path, name, isFile: kind.isFile, isDirectory: kind.isDirectory, isSymlink: kind.isSymlink }
 }
 
 /**
- * Yields the entries under `root` depth first. Symbolic links to directories are not followed unless `followSymlinks`,
- * and a link that would revisit a directory already on the path is skipped, so a cycle cannot hang the walk.
+ * `true` when the path exists and meets every option given. Symlinks are followed, so a dangling link is `false`.
+ * Any error while checking (a missing path, or no permission to reach it) also gives `false`.
  */
-export async function* walk(root: string, options: WalkOptions = {}): AsyncGenerator<WalkEntry> {
-  const maxDepth = options.maxDepth ?? Number.POSITIVE_INFINITY
-  const followed = new Set<string>()
-  yield* walkDirectory(resolve(root), 1, options, maxDepth, followed)
-}
-
-async function* walkDirectory(directory: string, depth: number, options: WalkOptions, maxDepth: number, followed: Set<string>): AsyncGenerator<WalkEntry> {
-  const handle = await opendir(directory)
-  const entries: WalkEntry[] = []
-  for await (const item of handle) {
-    const path = join(directory, item.name)
-    entries.push({ path, name: item.name, isFile: item.isFile(), isDirectory: item.isDirectory(), isSymlink: item.isSymbolicLink() })
-  }
-  entries.sort((left, right) => left.name.localeCompare(right.name))
-  for (const entry of entries) {
-    if (isSkipped(entry.path, options)) continue
-    if (shouldKeep(entry, options)) yield entry
-    if (depth >= maxDepth) continue
-    if (entry.isDirectory) {
-      yield* walkDirectory(entry.path, depth + 1, options, maxDepth, followed)
-      continue
-    }
-    if (!entry.isSymlink || options.followSymlinks !== true) continue
-    let real: string
-    try {
-      real = await realpath(entry.path)
-    } catch {
-      continue
-    }
-    const target = await stat(real).catch(() => undefined)
-    if (target?.isDirectory() !== true || followed.has(real)) continue
-    followed.add(real)
-    yield* walkDirectory(real, depth + 1, options, maxDepth, followed)
+export async function pathExists(path: string, options: FsPathExistsOptions = {}): Promise<boolean> {
+  try {
+    const info = await stat(path)
+    if (options.isFile && !info.isFile()) return false
+    if (options.isDirectory && !info.isDirectory()) return false
+    if (options.isReadable) await access(path, fsConstants.R_OK)
+    return true
+  } catch {
+    return false
   }
 }
 
-/** The synchronous form of {@link walk}; see that function for the options. */
-export function* walkSync(root: string, options: WalkOptions = {}): Generator<WalkEntry> {
-  const maxDepth = options.maxDepth ?? Number.POSITIVE_INFINITY
-  const followed = new Set<string>()
-  yield* walkDirectorySync(resolve(root), 1, options, maxDepth, followed)
-}
-
-function* walkDirectorySync(directory: string, depth: number, options: WalkOptions, maxDepth: number, followed: Set<string>): Generator<WalkEntry> {
-  const names = readdirSyncEntries(directory)
-  for (const name of names) {
-    const path = join(directory, name)
-    if (isSkipped(path, options)) continue
-    const info = lstatSync(path)
-    const entry: WalkEntry = { path, name, isFile: info.isFile(), isDirectory: info.isDirectory(), isSymlink: info.isSymbolicLink() }
-    if (shouldKeep(entry, options)) yield entry
-    if (depth >= maxDepth) continue
-    if (entry.isDirectory) {
-      yield* walkDirectorySync(path, depth + 1, options, maxDepth, followed)
-      continue
-    }
-    if (!info.isSymbolicLink() || options.followSymlinks !== true) continue
-    let real: string
-    try {
-      real = realpathSync(path)
-    } catch {
-      continue
-    }
-    const target = statSync(real, { throwIfNoEntry: false })
-    if (target?.isDirectory() !== true || followed.has(real)) continue
-    followed.add(real)
-    yield* walkDirectorySync(real, depth + 1, options, maxDepth, followed)
+/** Synchronous {@link pathExists}. */
+export function pathExistsSync(path: string, options: FsPathExistsOptions = {}): boolean {
+  try {
+    const info = statSync(path)
+    if (options.isFile && !info.isFile()) return false
+    if (options.isDirectory && !info.isDirectory()) return false
+    if (options.isReadable) accessSync(path, fsConstants.R_OK)
+    return true
+  } catch {
+    return false
   }
 }
 
-/** The names in a directory, sorted, for the sync walker. */
-function readdirSyncEntries(directory: string): string[] {
-  return readdirSync(directory).toSorted((left, right) => left.localeCompare(right))
-}
-
-/** Options for {@link expandGlob}. */
-export interface GlobOptions {
-  /** The directory a relative pattern is resolved against. Default `process.cwd()`. */
-  readonly cwd?: string
-  /** Patterns to leave out of the result. */
-  readonly exclude?: readonly string[]
-}
-
-/** Yields the paths matching `pattern`, using Node's built-in glob. `exclude` patterns are filtered out. */
-export async function* expandGlob(pattern: string, options: GlobOptions = {}): AsyncGenerator<string> {
-  const cwd = options.cwd ?? process.cwd()
-  const excluded = options.exclude ?? []
-  for await (const path of glob(pattern, { cwd })) {
-    const absolute = resolve(cwd, path)
-    if (excluded.some((exclude) => globMatch(absolute, resolve(cwd, exclude)))) continue
-    yield absolute
-  }
-}
-
-/** The synchronous form of {@link expandGlob}. */
-export function* expandGlobSync(pattern: string, options: GlobOptions = {}): Generator<string> {
-  const cwd = options.cwd ?? process.cwd()
-  const excluded = options.exclude ?? []
-  for (const path of globSync(pattern, { cwd })) {
-    const absolute = resolve(cwd, path)
-    if (excluded.some((exclude) => globMatch(absolute, resolve(cwd, exclude)))) continue
-    yield absolute
-  }
-}
-
-/** A small glob matcher for the `exclude` list: `**` spans directories, `*` stays inside one, `?` is one character. */
-function globMatch(path: string, pattern: string): boolean {
-  const source = pattern
-    .replaceAll(/[.+^${}()|[\]\\]/g, '\\$&')
-    .replaceAll('**', '\u0000')
-    .replaceAll('*', '[^/]*')
-    .replaceAll('\u0000', '.*')
-    .replaceAll('?', '[^/]')
-  return new RegExp(`^${source}$`).test(path)
-}
-
-/** Creates a directory and its parents. Does nothing when it already exists. */
+/** Creates the directory and any missing parents. Does nothing when it already exists. */
 export async function ensureDir(path: string): Promise<void> {
   await mkdir(path, { recursive: true })
 }
 
-/** The synchronous form of {@link ensureDir}. */
+/** Synchronous {@link ensureDir}. */
 export function ensureDirSync(path: string): void {
   mkdirSync(path, { recursive: true })
 }
 
-/** Creates an empty file and its parents. An existing file keeps its content. */
+/** Creates an empty file and its missing parent directories. An existing file keeps its content. */
 export async function ensureFile(path: string): Promise<void> {
-  await ensureDir(dirname(path))
-  const handle = await open(path, 'a')
-  await handle.close()
+  await mkdir(dirname(path), { recursive: true })
+  await writeFile(path, '', { flag: 'a' })
 }
 
-/** The synchronous form of {@link ensureFile}. */
+/** Synchronous {@link ensureFile}. */
 export function ensureFileSync(path: string): void {
-  ensureDirSync(dirname(path))
-  closeSync(openSync(path, 'a'))
+  mkdirSync(dirname(path), { recursive: true })
+  writeFileSync(path, '', { flag: 'a' })
 }
 
-/** Creates a symbolic link with its parents. An existing entry at `path` is kept, not replaced. */
+/** Creates a symbolic link at `path` to `target`, with missing parent directories. An existing entry at `path` is kept, whatever it is. */
 export async function ensureSymlink(target: string, path: string): Promise<void> {
-  await ensureDir(dirname(path))
-  try {
-    await symlink(target, path)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-  }
+  if (await lexists(path)) return
+  await mkdir(dirname(path), { recursive: true })
+  await symlink(target, path)
 }
 
-/** Creates a hard link with its parents. An existing entry at `path` is kept, not replaced. */
+/** Synchronous {@link ensureSymlink}. */
+export function ensureSymlinkSync(target: string, path: string): void {
+  if (lexistsSync(path)) return
+  mkdirSync(dirname(path), { recursive: true })
+  symlinkSync(target, path)
+}
+
+/** Creates a hard link at `path` to the existing file `existing`, with missing parent directories. An existing entry at `path` is kept. */
 export async function ensureLink(existing: string, path: string): Promise<void> {
-  await ensureDir(dirname(path))
-  try {
-    await hardLink(existing, path)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-  }
+  if (await lexists(path)) return
+  await mkdir(dirname(path), { recursive: true })
+  await link(existing, path)
 }
 
-/** Creates the directory if it is missing, otherwise deletes everything inside it. */
+/** Synchronous {@link ensureLink}. */
+export function ensureLinkSync(existing: string, path: string): void {
+  if (lexistsSync(path)) return
+  mkdirSync(dirname(path), { recursive: true })
+  linkSync(existing, path)
+}
+
+/** Makes the directory exist and empty: creates it when missing, otherwise deletes everything inside it. */
 export async function emptyDir(dir: string): Promise<void> {
-  await rm(dir, { recursive: true, force: true })
   await mkdir(dir, { recursive: true })
+  for (const name of await readdir(dir)) await rm(join(dir, name), { recursive: true, force: true })
 }
 
-/** The synchronous form of {@link emptyDir}. */
+/** Synchronous {@link emptyDir}. */
 export function emptyDirSync(dir: string): void {
-  rmSync(dir, { recursive: true, force: true })
   mkdirSync(dir, { recursive: true })
+  for (const name of readdirSync(dir)) rmSync(join(dir, name), { recursive: true, force: true })
 }
 
-/** Options for {@link copy} and {@link move}. */
-export interface CopyOptions {
-  /** Replace an existing destination. Default `false`, which raises `EEXIST`. */
-  readonly overwrite?: boolean
-  /** Copy the modification time too. Default `false`. */
-  readonly preserveTimestamps?: boolean
+/**
+ * Copies a file or a directory tree. Refuses to copy a path into itself, and refuses an existing destination unless
+ * `overwrite` is set. Missing parents of the destination are not created.
+ */
+export async function copy(src: string, dest: string, options: FsCopyOptions = {}): Promise<void> {
+  if (isInside(src, dest)) throw new Error(`Cannot copy ${src} into itself (${dest})`)
+  if (!options.overwrite && (await lexists(dest))) throw alreadyExists(dest)
+  await cp(src, dest, { recursive: true, force: true, preserveTimestamps: options.preserveTimestamps ?? false })
 }
 
-/** Copies a file or a tree. Throws when `dest` is inside `src`, and when `dest` exists without `overwrite`. */
-export async function copy(src: string, dest: string, options: CopyOptions = {}): Promise<void> {
-  const from = resolve(src)
-  const to = resolve(dest)
-  assertNotInside(from, to)
-  await ensureDir(dirname(to))
-  if (existsSync(to) && options.overwrite !== true) {
-    const error = new Error(`The destination ${to} already exists.`) as NodeJS.ErrnoException
-    error.code = 'EEXIST'
-    throw error
-  }
-  const info = await lstat(from)
-  if (info.isDirectory()) {
-    await cp(from, to, { recursive: true, force: options.overwrite === true, preserveTimestamps: options.preserveTimestamps === true, errorOnExist: options.overwrite !== true })
-    return
-  }
-  await copyFile(from, to)
-  if (options.preserveTimestamps === true) {
-    await chmod(to, info.mode)
-    await touch(to, info.atime, info.mtime)
-  }
+/** Synchronous {@link copy}. */
+export function copySync(src: string, dest: string, options: FsCopyOptions = {}): void {
+  if (isInside(src, dest)) throw new Error(`Cannot copy ${src} into itself (${dest})`)
+  if (!options.overwrite && lexistsSync(dest)) throw alreadyExists(dest)
+  cpSync(src, dest, { recursive: true, force: true, preserveTimestamps: options.preserveTimestamps ?? false })
 }
 
-/** The synchronous form of {@link copy}. */
-export function copySync(src: string, dest: string, options: CopyOptions = {}): void {
-  const from = resolve(src)
-  const to = resolve(dest)
-  assertNotInside(from, to)
-  ensureDirSync(dirname(to))
-  if (existsSync(to) && options.overwrite !== true) {
-    const error = new Error(`The destination ${to} already exists.`) as NodeJS.ErrnoException
-    error.code = 'EEXIST'
-    throw error
-  }
-  const info = lstatSync(from)
-  if (info.isDirectory()) {
-    cpSync(from, to, { recursive: true, force: options.overwrite === true, preserveTimestamps: options.preserveTimestamps === true, errorOnExist: options.overwrite !== true })
-    return
-  }
-  copyFileSync(from, to)
-  if (options.preserveTimestamps === true) chmodSync(to, info.mode)
-}
-
-async function touch(path: string, atime: Date, mtime: Date): Promise<void> {
-  const { utimes } = await import('node:fs/promises')
-  await utimes(path, atime, mtime)
-}
-
-/** Renames, falling back to copy-then-remove across devices. A destination that exists needs `overwrite`. */
-export async function move(src: string, dest: string, options: CopyOptions = {}): Promise<void> {
-  const from = resolve(src)
-  const to = resolve(dest)
-  assertNotInside(from, to)
-  await ensureDir(dirname(to))
-  if (existsSync(to) && options.overwrite !== true) {
-    const error = new Error(`The destination ${to} already exists.`) as NodeJS.ErrnoException
-    error.code = 'EEXIST'
-    throw error
+/**
+ * Moves a file or a directory. Renames when it can and copies then removes across devices. Refuses an existing
+ * destination unless `overwrite` is set, and refuses to move a path into itself.
+ */
+export async function move(src: string, dest: string, options: FsMoveOptions = {}): Promise<void> {
+  if (isInside(src, dest)) throw new Error(`Cannot move ${src} into itself (${dest})`)
+  await lstat(src)
+  if (await lexists(dest)) {
+    if (!options.overwrite) throw alreadyExists(dest)
+    await rm(dest, { recursive: true, force: true })
   }
   try {
-    await rename(from, to)
+    await rename(src, dest)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error
-    await copy(from, to, { ...options, overwrite: true })
-    await rm(from, { recursive: true, force: true })
+    if (!isExdev(error)) throw error
+    await cp(src, dest, { recursive: true, preserveTimestamps: true })
+    await rm(src, { recursive: true, force: true })
   }
 }
 
-/** The synchronous form of {@link move}. */
-export function moveSync(src: string, dest: string, options: CopyOptions = {}): void {
-  const from = resolve(src)
-  const to = resolve(dest)
-  assertNotInside(from, to)
-  ensureDirSync(dirname(to))
-  if (existsSync(to) && options.overwrite !== true) {
-    const error = new Error(`The destination ${to} already exists.`) as NodeJS.ErrnoException
-    error.code = 'EEXIST'
-    throw error
+/** Synchronous {@link move}. */
+export function moveSync(src: string, dest: string, options: FsMoveOptions = {}): void {
+  if (isInside(src, dest)) throw new Error(`Cannot move ${src} into itself (${dest})`)
+  lstatSync(src)
+  if (lexistsSync(dest)) {
+    if (!options.overwrite) throw alreadyExists(dest)
+    rmSync(dest, { recursive: true, force: true })
   }
   try {
-    renameSync(from, to)
+    renameSync(src, dest)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'EXDEV') throw error
-    copySync(from, to, { ...options, overwrite: true })
-    rmSync(from, { recursive: true, force: true })
+    if (!isExdev(error)) throw error
+    cpSync(src, dest, { recursive: true, preserveTimestamps: true })
+    rmSync(src, { recursive: true, force: true })
   }
 }
 
-/** Throws when `to` is `from` or sits inside it, which would make a copy or a move recurse into itself. */
-function assertNotInside(from: string, to: string): void {
-  const rest = relative(from, to)
-  if (rest === '' || (rest !== '..' && !rest.startsWith(`..${sep}`) && !isAbsolute(rest))) {
-    throw new Error(`Cannot copy or move ${from} into itself (${to}).`)
-  }
-}
-
-/** Deletes a file or a tree. A missing path is not an error. */
+/** Deletes a file or a directory tree. A missing path is not an error. */
 export async function remove(path: string): Promise<void> {
   await rm(path, { recursive: true, force: true })
 }
 
-/** The synchronous form of {@link remove}. */
+/** Synchronous {@link remove}. */
 export function removeSync(path: string): void {
   rmSync(path, { recursive: true, force: true })
 }
 
-/** Reads a UTF-8 file and normalises `\r\n` and `\r` to `\n`, so text comparison does not depend on the platform. */
-export async function readTextFile(path: string): Promise<string> {
-  return (await readFile(path, 'utf8')).replaceAll('\r\n', '\n').replaceAll('\r', '\n')
+/**
+ * Yields the entries under `root`, depth first, without `root` itself. Options decide what is yielded and read; see
+ * {@link FsWalkOptions}. Entries come in directory order, which is not sorted.
+ */
+export async function* walk(root: string, options: FsWalkOptions = {}): AsyncGenerator<FsWalkEntry> {
+  const seen = new Set<string>()
+  if (options.followSymlinks) seen.add(await realpath(root))
+  yield* walkDirectory(root, options, 1, seen)
 }
 
-/** The synchronous form of {@link readTextFile}. */
-export function readTextFileSync(path: string): string {
-  return readFileSync(path, 'utf8').replaceAll('\r\n', '\n').replaceAll('\r', '\n')
-}
-
-/** Options for {@link writeTextFile}. */
-export interface WriteTextOptions {
-  /** The line ending to write. Default: the platform's. */
-  readonly eol?: '\n' | '\r\n'
-  /** Create the parent directory first. */
-  readonly ensureDir?: boolean
-}
-
-/** Writes UTF-8 text with line endings normalised to `options.eol`. */
-export async function writeTextFile(path: string, text: string, options: WriteTextOptions = {}): Promise<void> {
-  if (options.ensureDir === true) await ensureDir(dirname(path))
-  const eol = options.eol ?? (process.platform === 'win32' ? '\r\n' : '\n')
-  const normalised = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll('\n', eol)
-  await writeFile(path, normalised, 'utf8')
-}
-
-/** The synchronous form of {@link writeTextFile}. */
-export function writeTextFileSync(path: string, text: string, options: WriteTextOptions = {}): void {
-  if (options.ensureDir === true) ensureDirSync(dirname(path))
-  const eol = options.eol ?? (process.platform === 'win32' ? '\r\n' : '\n')
-  const normalised = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n').replaceAll('\n', eol)
-  writeFileSync(path, normalised, 'utf8')
-}
-
-/** Reads and parses a JSON file. A syntax error names the file it came from. */
-export async function readJsonFile<T = unknown>(path: string): Promise<T> {
-  const text = await readFile(path, 'utf8')
-  try {
-    return JSON.parse(text) as T
-  } catch (error) {
-    throw new Error(`Cannot parse JSON in ${path}: ${(error as Error).message}`, { cause: error })
+async function* walkDirectory(dir: string, options: FsWalkOptions, depth: number, seen: Set<string>): AsyncGenerator<FsWalkEntry> {
+  for (const dirent of await readdir(dir, { withFileTypes: true })) {
+    const path = join(dir, dirent.name)
+    if (skipped(path, options)) continue
+    let kind = { isFile: dirent.isFile(), isDirectory: dirent.isDirectory(), isSymlink: dirent.isSymbolicLink() }
+    if (kind.isSymlink && options.followSymlinks) {
+      const target = await stat(path).catch(() => undefined)
+      if (target) kind = { isFile: target.isFile(), isDirectory: target.isDirectory(), isSymlink: true }
+    }
+    const entry = entryOf(path, dirent.name, kind)
+    if (include(entry, options)) yield entry
+    if (!entry.isDirectory || depth >= (options.maxDepth ?? Infinity)) continue
+    if (options.followSymlinks) {
+      const real = await realpath(path)
+      if (seen.has(real)) continue
+      seen.add(real)
+    }
+    yield* walkDirectory(path, options, depth + 1, seen)
   }
 }
 
-/** The synchronous form of {@link readJsonFile}. */
-export function readJsonFileSync<T = unknown>(path: string): T {
-  const text = readFileSync(path, 'utf8')
-  try {
-    return JSON.parse(text) as T
-  } catch (error) {
-    throw new Error(`Cannot parse JSON in ${path}: ${(error as Error).message}`, { cause: error })
+/** Synchronous {@link walk}. */
+export function* walkSync(root: string, options: FsWalkOptions = {}): Generator<FsWalkEntry> {
+  const seen = new Set<string>()
+  if (options.followSymlinks) seen.add(realpathSync(root))
+  yield* walkDirectorySync(root, options, 1, seen)
+}
+
+function* walkDirectorySync(dir: string, options: FsWalkOptions, depth: number, seen: Set<string>): Generator<FsWalkEntry> {
+  for (const dirent of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, dirent.name)
+    if (skipped(path, options)) continue
+    let kind = { isFile: dirent.isFile(), isDirectory: dirent.isDirectory(), isSymlink: dirent.isSymbolicLink() }
+    if (kind.isSymlink && options.followSymlinks) {
+      try {
+        const target = statSync(path)
+        kind = { isFile: target.isFile(), isDirectory: target.isDirectory(), isSymlink: true }
+      } catch {
+        // A dangling link stays a symlink that is neither a file nor a directory.
+      }
+    }
+    const entry = entryOf(path, dirent.name, kind)
+    if (include(entry, options)) yield entry
+    if (!entry.isDirectory || depth >= (options.maxDepth ?? Infinity)) continue
+    if (options.followSymlinks) {
+      const real = realpathSync(path)
+      if (seen.has(real)) continue
+      seen.add(real)
+    }
+    yield* walkDirectorySync(path, options, depth + 1, seen)
   }
-}
-
-/** Options for {@link writeJsonFile}. */
-export interface WriteJsonOptions {
-  /** Indentation spaces. Default `2`. */
-  readonly spaces?: number
-  /** Create the parent directory first. */
-  readonly ensureDir?: boolean
-}
-
-/** Writes JSON with indentation and a trailing newline, which keeps a diff of the file to one line per change. */
-export async function writeJsonFile(path: string, data: unknown, options: WriteJsonOptions = {}): Promise<void> {
-  if (options.ensureDir === true) await ensureDir(dirname(path))
-  await writeFile(path, `${JSON.stringify(data, null, options.spaces ?? 2)}\n`, 'utf8')
-}
-
-/** The synchronous form of {@link writeJsonFile}. */
-export function writeJsonFileSync(path: string, data: unknown, options: WriteJsonOptions = {}): void {
-  if (options.ensureDir === true) ensureDirSync(dirname(path))
-  writeFileSync(path, `${JSON.stringify(data, null, options.spaces ?? 2)}\n`, 'utf8')
 }
 
 /**
- * Moves the contents of a directory up while it holds exactly one directory, and returns the first directory it
- * unwrapped, or `undefined`. An archive that adds a single top-level folder is common, and this removes it.
+ * Yields the entries that match a glob pattern (or any of several), using Node's `glob`. Each entry carries the same
+ * fields as {@link walk}. A match that disappears before it is described is left out.
+ */
+export async function* expandGlob(pattern: string | readonly string[], options: FsGlobOptions = {}): AsyncGenerator<FsWalkEntry> {
+  const cwd = options.cwd ?? process.cwd()
+  for await (const path of glob(pattern, { cwd, exclude: options.exclude })) {
+    const entry = await describeAsync(path, resolve(cwd, path))
+    if (entry) yield entry
+  }
+}
+
+/** Synchronous {@link expandGlob}. */
+export function* expandGlobSync(pattern: string | readonly string[], options: FsGlobOptions = {}): Generator<FsWalkEntry> {
+  const cwd = options.cwd ?? process.cwd()
+  for (const path of globSync(pattern, { cwd, exclude: options.exclude })) {
+    const entry = describeSync(path, resolve(cwd, path))
+    if (entry) yield entry
+  }
+}
+
+/** Reads a UTF-8 text file with every line ending turned into `\n`. */
+export async function readTextFile(path: string): Promise<string> {
+  return (await readFile(path, 'utf8')).replace(/\r\n?/g, '\n')
+}
+
+/** Synchronous {@link readTextFile}. */
+export function readTextFileSync(path: string): string {
+  return readFileSync(path, 'utf8').replace(/\r\n?/g, '\n')
+}
+
+/** Writes UTF-8 text with every line ending set to `options.eol` (default the operating system's `EOL`). */
+export async function writeTextFile(path: string, text: string, options: FsTextWriteOptions = {}): Promise<void> {
+  await writeFile(path, toEol(text, options.eol), 'utf8')
+}
+
+/** Synchronous {@link writeTextFile}. */
+export function writeTextFileSync(path: string, text: string, options: FsTextWriteOptions = {}): void {
+  writeFileSync(path, toEol(text, options.eol), 'utf8')
+}
+
+/** Reads and parses a JSON file. A syntax error throws an `Error` whose message names the file. */
+export async function readJsonFile<T = unknown>(path: string): Promise<T> {
+  return parseJson<T>(path, await readFile(path, 'utf8'))
+}
+
+/** Synchronous {@link readJsonFile}. */
+export function readJsonFileSync<T = unknown>(path: string): T {
+  return parseJson<T>(path, readFileSync(path, 'utf8'))
+}
+
+/** Writes data as JSON with indentation (default 2 spaces) and a trailing newline. */
+export async function writeJsonFile(path: string, data: unknown, options: FsJsonWriteOptions = {}): Promise<void> {
+  const text = jsonText(data, options.spaces)
+  if (options.ensureDir) await ensureDir(dirname(path))
+  await writeFile(path, text, 'utf8')
+}
+
+/** Synchronous {@link writeJsonFile}. */
+export function writeJsonFileSync(path: string, data: unknown, options: FsJsonWriteOptions = {}): void {
+  const text = jsonText(data, options.spaces)
+  if (options.ensureDir) ensureDirSync(dirname(path))
+  writeFileSync(path, text, 'utf8')
+}
+
+/**
+ * While `dir` holds exactly one entry and that entry is a directory, moves the directory's contents up into `dir` and
+ * removes the directory. Returns the path of the first such directory, or `undefined` when nothing was unwrapped.
  */
 export async function unwrapDir(dir: string): Promise<string | undefined> {
-  let first: string | undefined
-  let current = dir
+  let seed: string | undefined
   for (;;) {
-    const names = await readdirNames(current)
-    if (names.length !== 1) return first
-    const [name] = names
-    if (name === undefined) return first
-    const child = join(current, name)
-    const info = await stat(child).catch(() => undefined)
-    if (info?.isDirectory() !== true) return first
-    first ??= child
-    for (const entry of await readdirNames(child)) await rename(join(child, entry), join(current, entry))
-    await rm(child, { recursive: true, force: true })
+    const entries = await readdir(dir, { withFileTypes: true })
+    const only = entries[0]
+    if (entries.length !== 1 || !only?.isDirectory()) return seed
+    const path = join(dir, only.name)
+    seed ??= path
+    const staging = await mkdtemp(join(dir, '.unwrap-'))
+    await rename(path, join(staging, 'seed'))
+    for (const name of await readdir(join(staging, 'seed'))) await rename(join(staging, 'seed', name), join(dir, name))
+    await rm(staging, { recursive: true, force: true })
   }
 }
 
-/** The synchronous form of {@link unwrapDir}. */
+/** Synchronous {@link unwrapDir}. */
 export function unwrapDirSync(dir: string): string | undefined {
-  let first: string | undefined
-  let current = dir
+  let seed: string | undefined
   for (;;) {
-    const names = readdirSyncEntries(current)
-    if (names.length !== 1) return first
-    const [name] = names
-    if (name === undefined) return first
-    const child = join(current, name)
-    const info = statSync(child, { throwIfNoEntry: false })
-    if (info?.isDirectory() !== true) return first
-    first ??= child
-    for (const entry of readdirSyncEntries(child)) renameSync(join(child, entry), join(current, entry))
-    rmSync(child, { recursive: true, force: true })
+    const entries = readdirSync(dir, { withFileTypes: true })
+    const only = entries[0]
+    if (entries.length !== 1 || !only?.isDirectory()) return seed
+    const path = join(dir, only.name)
+    seed ??= path
+    const staging = mkdtempSync(join(dir, '.unwrap-'))
+    renameSync(path, join(staging, 'seed'))
+    for (const name of readdirSync(join(staging, 'seed'))) renameSync(join(staging, 'seed', name), join(dir, name))
+    rmSync(staging, { recursive: true, force: true })
   }
 }
 
-async function readdirNames(directory: string): Promise<string[]> {
-  const names: string[] = []
-  const handle = await opendir(directory)
-  for await (const item of handle) names.push(item.name)
-  return names.toSorted((left, right) => left.localeCompare(right))
+function errorCode(error: unknown): string | undefined {
+  return (error as { code?: string }).code
 }
 
-/** Throws an error with code `EOUTSIDE` when a value is outside its root. */
-export class OutsideRootError extends Error {
-  readonly code = 'EOUTSIDE'
-  constructor(path: string, root: string) {
-    super(`The path "${path}" leaves the root "${root}".`)
-    this.name = 'OutsideRootError'
+/** `true` when the error means the path (or one of its parents) is not there. */
+function isMissing(error: unknown): boolean {
+  const code = errorCode(error)
+  return code === 'ENOENT' || code === 'ENOTDIR'
+}
+
+/** The error for a path that leaves the root, by name or through a symlink. */
+function outsideError(path: string): Error {
+  return Object.assign(new Error(`EOUTSIDE: path leaves the root, ${path}`), { code: 'EOUTSIDE', path })
+}
+
+/** Errors from fsync on a directory on platforms that cannot do it (Windows, some network filesystems). */
+const DIRECTORY_SYNC_UNSUPPORTED = new Set(['EISDIR', 'EPERM', 'EINVAL'])
+
+/** The owner is kept only when running as root: an ordinary user cannot change it, and `EPERM` is ignored. */
+const canChownTo = (existing: Stats | undefined): existing is Stats => existing !== undefined && process.getuid?.() === 0
+
+/** The temporary file's permission bits: the option, else the existing target's, else `undefined` (umask default). */
+function replacementMode(existing: Stats | undefined, mode: number | undefined): number | undefined {
+  if (mode !== undefined) return mode
+  return existing === undefined ? undefined : existing.mode & 0o7777
+}
+
+async function statOrUndefined(path: string): Promise<Stats | undefined> {
+  try {
+    return await stat(path)
+  } catch (error) {
+    if (isMissing(error)) return undefined
+    throw error
   }
 }
 
-/** Options for {@link resolveInside}. */
-export interface ResolveInsideOptions {
-  /** Require the target to exist, so a missing one is `ENOENT`. */
-  readonly mustExist?: boolean
+function statOrUndefinedSync(path: string): Stats | undefined {
+  try {
+    return statSync(path)
+  } catch (error) {
+    if (isMissing(error)) return undefined
+    throw error
+  }
+}
+
+/** Flushes a directory's entries to disk, so a rename inside it survives a crash. */
+async function syncDirectory(dir: string): Promise<void> {
+  try {
+    const handle = await open(dir, 'r')
+    try {
+      await handle.sync()
+    } finally {
+      await handle.close()
+    }
+  } catch (error) {
+    if (!DIRECTORY_SYNC_UNSUPPORTED.has(errorCode(error) ?? '')) throw error
+  }
+}
+
+function syncDirectorySync(dir: string): void {
+  try {
+    const fd = openSync(dir, 'r')
+    try {
+      fsyncSync(fd)
+    } finally {
+      closeSync(fd)
+    }
+  } catch (error) {
+    if (!DIRECTORY_SYNC_UNSUPPORTED.has(errorCode(error) ?? '')) throw error
+  }
 }
 
 /**
- * The absolute path of `path` under `root`, or an error with code `EOUTSIDE` when it leaves root: through `..`, an
- * absolute path, a NUL byte, or a symbolic link whose real location is outside. When `root` does not exist yet the
- * check is lexical only, because there is nothing to resolve.
+ * Writes the temporary file beside `path` through `write`, then renames it over `path`. The file is created with `wx`
+ * so a planted temporary path is never followed, and its mode is set before any data is written.
  */
-export async function resolveInside(root: string, path: string, options: ResolveInsideOptions = {}): Promise<string> {
-  const base = resolve(root)
-  if (path.includes('\u0000')) throw new OutsideRootError(path, base)
-  const candidate = resolve(base, path)
-  assertLexicallyInside(candidate, base, path)
-  const realBase = await realpath(base).catch(() => undefined)
-  if (realBase === undefined) return await withExistence(candidate, options)
-  let realCandidate: string
+async function replaceAtomically(path: string, options: FsAtomicWriteOptions, write: (handle: FileHandle) => Promise<void>): Promise<void> {
+  const existing = await statOrUndefined(path)
+  const mode = replacementMode(existing, options.mode)
+  const temp = tempPath(path)
+  let handle: FileHandle | undefined
   try {
-    realCandidate = await realpath(candidate)
+    handle = await open(temp, 'wx', mode ?? 0o666)
+    if (canChownTo(existing)) await handle.chown(existing.uid, existing.gid).catch((error: unknown) => {
+      if (errorCode(error) !== 'EPERM') throw error
+    })
+    if (mode !== undefined) await handle.chmod(mode)
+    await write(handle)
+    if (options.fsync) await handle.sync()
+    await handle.close()
+    handle = undefined
+    await rename(temp, path)
+    if (options.fsync) await syncDirectory(dirname(path))
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT' && options.mustExist !== true) {
-      // The target does not exist: check the deepest existing ancestor, so a symlinked parent is still caught.
-      const ancestor = await deepestExisting(candidate)
-      if (ancestor !== undefined) {
-        const realAncestor = await realpath(ancestor)
-        if (!isWithin(realAncestor, realBase)) throw new OutsideRootError(path, base)
+    await handle?.close().catch(() => undefined)
+    await rm(temp, { force: true }).catch(() => undefined)
+    throw error
+  }
+}
+
+/** Synchronous {@link replaceAtomically}. */
+function replaceAtomicallySync(path: string, options: FsAtomicWriteOptions, write: (fd: number) => void): void {
+  const existing = statOrUndefinedSync(path)
+  const mode = replacementMode(existing, options.mode)
+  const temp = tempPath(path)
+  let fd: number | undefined
+  try {
+    fd = openSync(temp, 'wx', mode ?? 0o666)
+    if (canChownTo(existing)) {
+      try {
+        fchownSync(fd, existing.uid, existing.gid)
+      } catch (error) {
+        if (errorCode(error) !== 'EPERM') throw error
       }
-      return candidate
+    }
+    if (mode !== undefined) fchmodSync(fd, mode)
+    write(fd)
+    if (options.fsync) fsyncSync(fd)
+    closeSync(fd)
+    fd = undefined
+    renameSync(temp, path)
+    if (options.fsync) syncDirectorySync(dirname(path))
+  } catch (error) {
+    if (fd !== undefined) {
+      try {
+        closeSync(fd)
+      } catch {
+        // The original error is the one worth reporting.
+      }
+    }
+    try {
+      rmSync(temp, { force: true })
+    } catch {
+      // The original error is the one worth reporting.
     }
     throw error
   }
-  if (!isWithin(realCandidate, realBase)) throw new OutsideRootError(path, base)
-  return realCandidate
 }
 
-function assertLexicallyInside(candidate: string, base: string, original: string): void {
-  if (!isWithin(candidate, base)) throw new OutsideRootError(original, base)
+/**
+ * Writes a file so a reader never sees half of it: the data goes to a temporary file beside the target, which then
+ * replaces the target in one rename. The new file keeps the target's mode unless `mode` is given. A failed write
+ * removes the temporary file and rethrows.
+ */
+export async function writeFileAtomic(path: string, data: string | Uint8Array, options: FsAtomicWriteOptions = {}): Promise<void> {
+  if (options.ensureDir) await ensureDir(dirname(path))
+  await replaceAtomically(path, options, (handle) => handle.writeFile(data))
 }
 
-function isWithin(candidate: string, base: string): boolean {
-  if (candidate === base) return true
-  const rest = relative(base, candidate)
-  return rest !== '' && rest !== '..' && !rest.startsWith(`..${sep}`) && !isAbsolute(rest)
+/** Synchronous {@link writeFileAtomic}. */
+export function writeFileAtomicSync(path: string, data: string | Uint8Array, options: FsAtomicWriteOptions = {}): void {
+  if (options.ensureDir) ensureDirSync(dirname(path))
+  replaceAtomicallySync(path, options, (fd) => writeFileSync(fd, data))
 }
 
-async function deepestExisting(path: string): Promise<string | undefined> {
-  let current = path
+/** The lexical part of {@link resolveInside}: no I/O. Returns the absolute target or throws `EOUTSIDE`. */
+function resolveLexically(root: string, path: string): string {
+  if (path.includes('\0')) throw outsideError(path)
+  const target = resolve(root, path)
+  if (!isInside(root, target)) throw outsideError(path)
+  return target
+}
+
+/** The absolute path of `path` under `root`, refusing one that leaves it lexically or through a symlink. */
+export async function resolveInside(root: string, path: string, options: FsResolveInsideOptions = {}): Promise<string> {
+  const target = resolveLexically(resolve(root), path)
+  let realRoot: string
+  try {
+    realRoot = await realpath(root)
+  } catch (error) {
+    if (isMissing(error)) return target // nothing exists yet, so no symlink can redirect a write
+    throw error
+  }
+  // Walk up to the deepest existing ancestor: a symlink anywhere on the way must still land inside the root.
+  let probe = target
   for (;;) {
     try {
-      await lstat(current)
-      return current
+      const real = await realpath(probe)
+      if (!isInside(realRoot, real)) throw outsideError(path)
+      break
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT') return undefined
+      if (errorCode(error) === 'EOUTSIDE') throw error
+      if (!isMissing(error)) throw error
+      if (options.mustExist && probe === target) throw Object.assign(new Error(`ENOENT: no such file or directory, ${path}`), { code: 'ENOENT', path })
+      const parent = dirname(probe)
+      if (parent === probe) break
+      probe = parent
     }
-    const parent = dirname(current)
-    if (parent === current) return undefined
-    current = parent
   }
+  return target
 }
 
-async function withExistence(candidate: string, options: ResolveInsideOptions): Promise<string> {
-  if (options.mustExist !== true) return candidate
-  await lstat(candidate)
-  return candidate
-}
-
-/** The synchronous form of {@link resolveInside}. */
-export function resolveInsideSync(root: string, path: string, options: ResolveInsideOptions = {}): string {
-  const base = resolve(root)
-  if (path.includes('\u0000')) throw new OutsideRootError(path, base)
-  const candidate = resolve(base, path)
-  assertLexicallyInside(candidate, base, path)
-  const realBase = realpathSyncSafe(base)
-  if (realBase === undefined) {
-    if (options.mustExist === true) lstatSync(candidate)
-    return candidate
-  }
-  const realCandidate = realpathSyncSafe(candidate)
-  if (realCandidate === undefined) {
-    if (options.mustExist === true) lstatSync(candidate)
-    return candidate
-  }
-  if (!isWithin(realCandidate, realBase)) throw new OutsideRootError(path, base)
-  return realCandidate
-}
-
-function realpathSyncSafe(path: string): string | undefined {
+/** Synchronous {@link resolveInside}. */
+export function resolveInsideSync(root: string, path: string, options: FsResolveInsideOptions = {}): string {
+  const target = resolveLexically(resolve(root), path)
+  let realRoot: string
   try {
-    return realpathSync(path)
+    realRoot = realpathSync(root)
+  } catch (error) {
+    if (isMissing(error)) return target
+    throw error
+  }
+  let probe = target
+  for (;;) {
+    try {
+      const real = realpathSync(probe)
+      if (!isInside(realRoot, real)) throw outsideError(path)
+      break
+    } catch (error) {
+      if (errorCode(error) === 'EOUTSIDE') throw error
+      if (!isMissing(error)) throw error
+      if (options.mustExist && probe === target) throw Object.assign(new Error(`ENOENT: no such file or directory, ${path}`), { code: 'ENOENT', path })
+      const parent = dirname(probe)
+      if (parent === probe) break
+      probe = parent
+    }
+  }
+  return target
+}
+
+async function lexists(path: string): Promise<boolean> {
+  try {
+    await lstat(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function lexistsSync(path: string): boolean {
+  try {
+    lstatSync(path)
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function describeAsync(path: string, absolute: string): Promise<FsWalkEntry | undefined> {
+  try {
+    const info = await lstat(absolute)
+    return entryOf(path, basename(path), { isFile: info.isFile(), isDirectory: info.isDirectory(), isSymlink: info.isSymbolicLink() })
   } catch {
     return undefined
   }
 }
 
-/** Options for {@link writeFileAtomic}. */
-export interface AtomicWriteOptions {
-  /** Create the parent directory first. */
-  readonly ensureDir?: boolean
-  /** The permission bits for the new file, applied even for a new file and overriding the umask. */
-  readonly mode?: number
-  /** Flush the data before the rename and the directory after it, so the write survives a power loss. Default `false`. */
-  readonly fsync?: boolean
-}
-
-/**
- * Writes to a temporary file beside the target, then renames it over the target. A failed write removes the temporary
- * file. The new file keeps the mode of the file it replaces, so a `0600` `.env` does not become `0644`; the owner is
- * preserved too when running as root. A reader therefore never sees a half-written file.
- */
-export async function writeFileAtomic(path: string, data: string | Uint8Array, options: AtomicWriteOptions = {}): Promise<void> {
-  const target = resolve(path)
-  if (options.ensureDir === true) await ensureDir(dirname(target))
-  const previous = await lstat(target).catch(() => undefined)
-  const mode = options.mode ?? (previous === undefined ? undefined : previous.mode & 0o777)
-  // The temporary file lives beside the target, so the rename is a rename within one filesystem and therefore atomic.
-  const temporary = join(dirname(target), `.${randomUUID()}.tmp`)
-  let handle: Awaited<ReturnType<typeof open>> | undefined
+function describeSync(path: string, absolute: string): FsWalkEntry | undefined {
   try {
-    handle = await open(temporary, 'w', mode ?? 0o666)
-    await handle.writeFile(data)
-    if (options.fsync === true) await handle.sync()
-    await handle.close()
-    handle = undefined
-    if (mode !== undefined) await chmod(temporary, mode)
-    if (previous !== undefined) await preserveOwner(temporary, previous)
-    await rename(temporary, target)
-    if (options.fsync === true) await syncDirectory(dirname(target))
-  } catch (error) {
-    await handle?.close().catch(() => undefined)
-    await unlink(temporary).catch(() => undefined)
-    throw error
+    const info = lstatSync(absolute)
+    return entryOf(path, basename(path), { isFile: info.isFile(), isDirectory: info.isDirectory(), isSymlink: info.isSymbolicLink() })
+  } catch {
+    return undefined
   }
 }
 
-/** The synchronous form of {@link writeFileAtomic}. */
-export function writeFileAtomicSync(path: string, data: string | Uint8Array, options: AtomicWriteOptions = {}): void {
-  const target = resolve(path)
-  if (options.ensureDir === true) ensureDirSync(dirname(target))
-  const previous = lstatSync(target, { throwIfNoEntry: false })
-  const mode = options.mode ?? (previous === undefined ? undefined : previous.mode & 0o777)
-  const temporary = join(dirname(target), `.${randomUUID()}.tmp`)
-  try {
-    writeFileSync(temporary, data, { mode: mode ?? 0o666 })
-    if (mode !== undefined) chmodSync(temporary, mode)
-    renameSync(temporary, target)
-  } catch (error) {
-    try {
-      unlinkSync(temporary)
-    } catch {
-      // The temporary file was never created, or is already gone.
-    }
-    throw error
-  }
-}
-
-async function preserveOwner(path: string, previous: { uid: number; gid: number }): Promise<void> {
-  if (typeof process.getuid !== 'function' || process.getuid() !== 0) return
-  const { chown } = await import('node:fs/promises')
-  await chown(path, previous.uid, previous.gid).catch(() => undefined)
-}
-
-async function syncDirectory(directory: string): Promise<void> {
-  const handle = await open(directory, 'r').catch(() => undefined)
-  if (handle === undefined) return
-  await handle.sync().catch(() => undefined)
-  await handle.close()
-}
-
-/** What {@link writeStreamAtomic} resolves with. */
-export interface AtomicStreamResult {
-  readonly bytes: number
-}
-
-/** Options for {@link writeStreamAtomic}. */
-export interface AtomicStreamOptions extends AtomicWriteOptions {
-  /** Aborts the write: the temporary file is removed, the target untouched, and the promise rejects with the reason. */
-  readonly signal?: AbortSignal
-}
+/** A source for {@link writeStreamAtomic}: chunks from an async iterable, a Node readable or a web stream. */
+export type FsStreamSource = AsyncIterable<Uint8Array> | Readable | ReadableStream<Uint8Array>
 
 /**
- * Writes an async iterable, a Node `Readable` or a web `ReadableStream` the way {@link writeFileAtomic} writes a
- * buffer, and resolves with the byte count. An abort or a failing source removes the temporary file, leaves the
- * target untouched and rejects with the signal's reason.
+ * Writes a stream to `path` the way {@link writeFileAtomic} writes data: the chunks go to a temporary file beside the
+ * target, which replaces it in one rename once the source ends. An abort or a failing source removes the temporary
+ * file and leaves the target as it was. Resolves with the number of bytes written.
  */
-export async function writeStreamAtomic(path: string, source: AsyncIterable<Uint8Array> | ReadableStream<Uint8Array> | NodeJS.ReadableStream, options: AtomicStreamOptions = {}): Promise<AtomicStreamResult> {
-  const target = resolve(path)
-  if (options.ensureDir === true) await ensureDir(dirname(target))
-  const previous = await lstat(target).catch(() => undefined)
-  const mode = options.mode ?? (previous === undefined ? undefined : previous.mode & 0o777)
-  const temporary = join(dirname(target), `.${randomUUID()}.tmp`)
-  const sink: WriteStream = createWriteStream(temporary, { mode: mode ?? 0o666 })
+export async function writeStreamAtomic(path: string, source: FsStreamSource, options: FsStreamWriteOptions = {}): Promise<{ bytes: number }> {
+  if (options.ensureDir) await ensureDir(dirname(path))
+  const signal = options.signal
+  signal?.throwIfAborted()
   let bytes = 0
   try {
-    for await (const chunk of asChunks(source, options.signal)) {
-      bytes += chunk.byteLength
-      if (sink.write(chunk) === false) await onceDrain(sink)
-    }
-    await new Promise<void>((resolvePromise, rejectPromise) => {
-      sink.end((error?: Error | null) => (error === null || error === undefined ? resolvePromise() : rejectPromise(error)))
+    await replaceAtomically(path, options, async (handle) => {
+      for await (const chunk of toAsyncIterable(source)) {
+        signal?.throwIfAborted()
+        let offset = 0
+        while (offset < chunk.byteLength) {
+          const { bytesWritten } = await handle.write(chunk, offset, chunk.byteLength - offset)
+          offset += bytesWritten
+        }
+        bytes += chunk.byteLength
+      }
     })
-    if (mode !== undefined) await chmod(temporary, mode)
-    await rename(temporary, target)
-    if (options.fsync === true) await syncDirectory(dirname(target))
-    return { bytes }
   } catch (error) {
-    sink.destroy()
-    await unlink(temporary).catch(() => undefined)
+    if (signal?.aborted === true) throw signal.reason
     throw error
   }
+  return { bytes }
 }
 
-function onceDrain(sink: WriteStream): Promise<void> {
-  return new Promise<void>((resolvePromise, rejectPromise) => {
-    const onDrain = (): void => {
-      sink.off('error', onError)
-      resolvePromise()
+/** The chunks of any supported source as an async iterable. */
+function toAsyncIterable(source: FsStreamSource): AsyncIterable<Uint8Array> {
+  if (source instanceof ReadableStream) return Readable.fromWeb(source as import('node:stream/web').ReadableStream<Uint8Array>)
+  return source
+}
+
+/** Waits `ms` with jitter, or stops early when the signal aborts. */
+async function backoff(ms: number, signal: AbortSignal | undefined): Promise<void> {
+  const jittered = ms * (0.5 + Math.random())
+  await new Promise<void>((settle) => {
+    const timer = setTimeout(done, jittered)
+    function done(): void {
+      clearTimeout(timer)
+      signal?.removeEventListener('abort', done)
+      settle()
     }
-    const onError = (error: Error): void => {
-      sink.off('drain', onDrain)
-      rejectPromise(error)
-    }
-    sink.once('drain', onDrain)
-    sink.once('error', onError)
+    signal?.addEventListener('abort', done, { once: true })
   })
+  signal?.throwIfAborted()
 }
 
-async function* asChunks(source: AsyncIterable<Uint8Array> | ReadableStream<Uint8Array> | NodeJS.ReadableStream, signal?: AbortSignal): AsyncGenerator<Uint8Array> {
-  if (typeof (source as ReadableStream<Uint8Array>).getReader === 'function') {
-    const reader = (source as ReadableStream<Uint8Array>).getReader()
-    try {
-      for (;;) {
-        if (signal?.aborted === true) throw signal.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError')
-        const { done, value } = await reader.read()
-        if (done === true) return
-        yield value
-      }
-    } finally {
-      reader.releaseLock()
-    }
-  }
-  for await (const chunk of source as AsyncIterable<Uint8Array | string>) {
-    if (signal?.aborted === true) throw signal.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError')
-    yield typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk
-  }
+async function createLockFile(path: string, token: string): Promise<void> {
+  const body = JSON.stringify({ pid: process.pid, hostname: hostname(), acquiredAt: new Date().toISOString(), token })
+  await writeFile(path, body, { flag: 'wx' })
 }
 
-/** The error a held {@link withFileLock} raises: code `ELOCKED`. */
-export class FileLockedError extends Error {
-  readonly code = 'ELOCKED'
-  constructor(path: string) {
-    super(`The lock file ${path} is held by another process.`)
-    this.name = 'FileLockedError'
-  }
-}
-
-/** Options for {@link withFileLock}. */
-export interface FileLockOptions {
-  /** How many times to retry a held lock before failing. Default `0`. */
-  readonly retries?: number
-  /** Delay between retries, in ms. Default `50`, jittered. */
-  readonly retryDelayMs?: number
-  /** Takes over a lock whose holder has not refreshed it for this many ms; the holder refreshes at half that. */
-  readonly staleMs?: number
-  /** Stops the wait for the lock. */
-  readonly signal?: AbortSignal
-}
-
-interface LockFile {
-  readonly pid: number
-  readonly hostname: string
-  readonly acquiredAt: string
+/** `true` when `path` exists and was last touched at least `staleMs` ago. */
+async function isStaleFile(path: string, staleMs: number): Promise<boolean> {
+  const info = await statOrUndefined(path)
+  return info !== undefined && Date.now() - info.mtimeMs >= staleMs
 }
 
 /**
- * Runs `work` while holding a lock file, created with `wx` and holding `{ pid, hostname, acquiredAt }`. The lock is
- * removed afterwards, also when `work` throws. A held lock fails with `ELOCKED` after `retries` attempts, unless
- * `staleMs` lets this process take over a lock that was not refreshed for that long.
- *
- * The lock is advisory: a process that does not ask for it is not stopped.
+ * Takes the lock at `path` by creating it with `wx`, writing `token` into it. Returns `false` when another holder has
+ * it. Taking over a stale lock is guarded by a second `wx` file (`<path>.steal`): only the guard's holder may remove the
+ * stale lock, and it checks staleness again while holding the guard, so two processes that both saw the old lock cannot
+ * both take it, and a lock that was taken over and refreshed meanwhile is left alone.
  */
-export async function withFileLock<T>(path: string, work: () => Promise<T> | T, options: FileLockOptions = {}): Promise<T> {
-  const lockPath = resolve(path)
-  await ensureDir(dirname(lockPath))
-  const retries = options.retries ?? 0
-  const delayMs = options.retryDelayMs ?? 50
-  const holder: LockFile = { pid: process.pid, hostname: osHostname(), acquiredAt: new Date().toISOString() }
-  let acquired = false
-  let refresh: ReturnType<typeof setInterval> | undefined
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    if (options.signal?.aborted === true) throw options.signal.reason instanceof Error ? options.signal.reason : new DOMException('Aborted', 'AbortError')
-    try {
-      const handle = await open(lockPath, 'wx')
-      await handle.writeFile(JSON.stringify(holder))
-      await handle.close()
-      acquired = true
-      break
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
-      if (options.staleMs !== undefined && (await isStale(lockPath, options.staleMs))) {
-        await rm(lockPath, { force: true })
-        attempt--
-        continue
-      }
-      if (attempt === retries) throw new FileLockedError(lockPath)
-      const wait = Math.round(delayMs * (1 + Math.random()))
-      await waitMs(wait, options.signal)
-    }
+async function tryAcquire(path: string, staleMs: number | undefined, token: string): Promise<boolean> {
+  try {
+    await createLockFile(path, token)
+    return true
+  } catch (error) {
+    if (errorCode(error) !== 'EEXIST') throw error
   }
-  if (!acquired) throw new FileLockedError(lockPath)
-  if (options.staleMs !== undefined) {
-    const stale = options.staleMs
-    refresh = setInterval(() => {
-      const now = new Date().toISOString()
-      void writeFile(lockPath, JSON.stringify({ ...holder, acquiredAt: now })).catch(() => undefined)
-    }, Math.max(1, Math.floor(stale / 2)))
-    refresh.unref?.()
+  if (staleMs === undefined || !(await isStaleFile(path, staleMs))) return false
+  const guard = `${path}.steal`
+  try {
+    await writeFile(guard, String(process.pid), { flag: 'wx' })
+  } catch (error) {
+    if (errorCode(error) !== 'EEXIST') throw error
+    // A guard this old belongs to a process that died while taking over; clear it for the next attempt.
+    if (await isStaleFile(guard, staleMs)) await rm(guard, { force: true })
+    return false
   }
   try {
-    return await work()
+    const info = await statOrUndefined(path)
+    if (info !== undefined && Date.now() - info.mtimeMs < staleMs) return false
+    await rm(path, { force: true })
+    try {
+      await createLockFile(path, token)
+      return true
+    } catch (error) {
+      if (errorCode(error) === 'EEXIST') return false
+      throw error
+    }
   } finally {
-    if (refresh !== undefined) clearInterval(refresh)
-    await rm(lockPath, { force: true })
+    await rm(guard, { force: true })
   }
 }
 
-async function isStale(lockPath: string, staleMs: number): Promise<boolean> {
-  const info = await stat(lockPath).catch(() => undefined)
-  if (info === undefined) return true
-  return Date.now() - info.mtimeMs > staleMs
+/** Removes the lock at `path` only while it still carries `token`, so a lock taken over by another holder is kept. */
+async function releaseLock(path: string, token: string): Promise<void> {
+  let owner: unknown
+  try {
+    owner = (JSON.parse(await readFile(path, 'utf8')) as { token?: unknown }).token
+  } catch {
+    return
+  }
+  if (owner === token) await rm(path, { force: true })
 }
 
-function waitMs(ms: number, signal?: AbortSignal): Promise<void> {
-  if (signal?.aborted === true) return Promise.reject(signal.reason instanceof Error ? signal.reason : new DOMException('Aborted', 'AbortError'))
-  return new Promise<void>((resolvePromise, rejectPromise) => {
-    const timer = setTimeout(() => {
-      signal?.removeEventListener('abort', onAbort)
-      resolvePromise()
-    }, ms)
-    function onAbort(): void {
-      clearTimeout(timer)
-      rejectPromise(signal!.reason instanceof Error ? signal!.reason : new DOMException('Aborted', 'AbortError'))
-    }
-    signal?.addEventListener('abort', onAbort, { once: true })
-  })
-}
-
-function osHostname(): string {
-  // `os.hostname()` is cheap and stable, and the lock file records which machine holds it.
-  return hostname()
-}
-
-/** A temporary directory that removes itself at the end of an `await using` block. */
-export interface AsyncTempDir {
-  /** The absolute path of the directory. */
-  readonly path: string
-  /** Removes the directory recursively. Idempotent. */
-  [Symbol.asyncDispose](): Promise<void>
-}
-
-/** A temporary directory that removes itself at the end of a `using` block. */
-export interface SyncTempDir {
-  /** The absolute path of the directory. */
-  readonly path: string
-  /** Removes the directory recursively. Idempotent. */
-  [Symbol.dispose](): void
-}
-
-/** Options for {@link makeTempDir}. */
-export interface TempDirOptions {
-  /** Where to create it. Default `os.tmpdir()`. */
-  readonly dir?: string
-  /** The permission bits. Default `0o700`, so another account cannot read it. */
-  readonly mode?: number
-}
-
-/** Creates a temporary directory that `await using` removes recursively, also when the block throws. */
-export async function makeTempDir(prefix: string, options: TempDirOptions = {}): Promise<AsyncTempDir> {
+/** Creates a new temporary directory and sets its mode, so the mode holds whatever the umask. */
+async function createTempDir(prefix: string, options: FsTempDirOptions): Promise<string> {
   const path = await mkdtemp(join(options.dir ?? tmpdir(), prefix))
-  if (options.mode !== undefined) await chmod(path, options.mode)
-  else await chmod(path, 0o700).catch(() => undefined)
+  try {
+    await chmod(path, options.mode ?? 0o700)
+  } catch (error) {
+    await rm(path, { recursive: true, force: true }).catch(() => undefined)
+    throw error
+  }
+  return path
+}
+
+function createTempDirSync(prefix: string, options: FsTempDirOptions): string {
+  const path = mkdtempSync(join(options.dir ?? tmpdir(), prefix))
+  try {
+    chmodSync(path, options.mode ?? 0o700)
+  } catch (error) {
+    rmSync(path, { recursive: true, force: true })
+    throw error
+  }
+  return path
+}
+
+/**
+ * Creates a temporary directory whose name starts with `prefix`, and returns it with `await using` support: the
+ * directory is removed recursively when the scope ends.
+ */
+export async function makeTempDir(prefix: string, options: FsTempDirOptions = {}): Promise<FsTempDir> {
+  const path = await createTempDir(prefix, options)
   return {
     path,
     async [Symbol.asyncDispose]() {
@@ -910,10 +942,9 @@ export async function makeTempDir(prefix: string, options: TempDirOptions = {}):
   }
 }
 
-/** The synchronous form of {@link makeTempDir}: a directory that a `using` block removes. */
-export function makeTempDirSync(prefix: string, options: TempDirOptions = {}): SyncTempDir {
-  const path = mkdtempSync(join(options.dir ?? tmpdir(), prefix))
-  chmodSync(path, options.mode ?? 0o700)
+/** Synchronous {@link makeTempDir}, with `using` support. */
+export function makeTempDirSync(prefix: string, options: FsTempDirOptions = {}): FsTempDirSync {
+  const path = createTempDirSync(prefix, options)
   return {
     path,
     [Symbol.dispose]() {
@@ -922,10 +953,12 @@ export function makeTempDirSync(prefix: string, options: TempDirOptions = {}): S
   }
 }
 
-/** Runs `work` with a new temporary directory and removes it afterwards, also when `work` throws. */
-export async function withTempDir<T>(prefix: string, work: (path: string) => Promise<T> | T, options: TempDirOptions = {}): Promise<T> {
-  const path = mkdtempSync(join(options.dir ?? tmpdir(), prefix))
-  chmodSync(path, options.mode ?? 0o700)
+/**
+ * Creates a temporary directory, runs `work` with its path and removes the directory recursively afterwards, also when
+ * `work` throws. Resolves with `work`'s result.
+ */
+export async function withTempDir<T>(prefix: string, work: (path: string) => Promise<T> | T, options: FsTempDirOptions = {}): Promise<T> {
+  const path = await createTempDir(prefix, options)
   try {
     return await work(path)
   } finally {
@@ -933,10 +966,9 @@ export async function withTempDir<T>(prefix: string, work: (path: string) => Pro
   }
 }
 
-/** The synchronous form of {@link withTempDir}. */
-export function withTempDirSync<T>(prefix: string, work: (path: string) => T, options: TempDirOptions = {}): T {
-  const path = mkdtempSync(join(options.dir ?? tmpdir(), prefix))
-  chmodSync(path, options.mode ?? 0o700)
+/** Synchronous {@link withTempDir}. */
+export function withTempDirSync<T>(prefix: string, work: (path: string) => T, options: FsTempDirOptions = {}): T {
+  const path = createTempDirSync(prefix, options)
   try {
     return work(path)
   } finally {
@@ -944,38 +976,33 @@ export function withTempDirSync<T>(prefix: string, work: (path: string) => T, op
   }
 }
 
-/** Whether a path exists, optionally requiring it to be a file or a directory. */
-export async function pathExists(path: string, options: PathExistsOptions = {}): Promise<boolean> {
-  const info = await stat(path).catch(() => undefined)
-  if (info === undefined) return false
-  if (options.isFile === true && !info.isFile()) return false
-  if (options.isDirectory === true && !info.isDirectory()) return false
-  return true
-}
-
-/** The synchronous form of {@link pathExists}. */
-export function pathExistsSync(path: string, options: PathExistsOptions = {}): boolean {
-  const info = statSync(path, { throwIfNoEntry: false })
-  if (info === undefined) return false
-  if (options.isFile === true && !info.isFile()) return false
-  if (options.isDirectory === true && !info.isDirectory()) return false
-  return true
-}
-
-/** The target of a symbolic link, or `undefined` when `path` is not a link. */
-export async function readLink(path: string): Promise<string | undefined> {
-  try {
-    return await readlink(path)
-  } catch {
-    return undefined
+/**
+ * Runs `work` while holding the lock file at `path`, and removes the lock afterwards, also when `work` throws. A held
+ * lock is refused with `ELOCKED` after `retries` attempts. Use `staleMs` to take over a lock whose holder died; the
+ * holder refreshes its lock every `staleMs / 2` while `work` runs. This lock is advisory: a process that never asks for
+ * it is not stopped.
+ */
+export async function withFileLock<T>(path: string, work: () => Promise<T> | T, options: FsLockOptions = {}): Promise<T> {
+  const signal = options.signal
+  const retryDelay = options.retryDelayMs ?? 50
+  const token = randomUUID()
+  for (let attempt = 0; ; attempt++) {
+    signal?.throwIfAborted()
+    if (await tryAcquire(path, options.staleMs, token)) break
+    if (attempt >= (options.retries ?? 0)) {
+      throw Object.assign(new Error(`ELOCKED: lock is held, ${path}`), { code: 'ELOCKED', path })
+    }
+    await backoff(retryDelay, signal)
   }
-}
-
-/** Removes a file if it exists; a missing file is not an error. */
-export async function removeFile(path: string): Promise<void> {
+  const refresh = options.staleMs === undefined ? undefined : setInterval(() => {
+    const now = new Date()
+    utimes(path, now, now).catch(() => undefined)
+  }, Math.max(1, options.staleMs / 2))
+  refresh?.unref()
   try {
-    await unlink(path)
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+    return await work()
+  } finally {
+    if (refresh !== undefined) clearInterval(refresh)
+    await releaseLock(path, token)
   }
 }

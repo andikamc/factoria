@@ -48,6 +48,7 @@ Check them against your installed version with `svgo --help`.
 | `timeoutMs`  | `60000`           | Milliseconds one optimizer may run before it is killed (SIGTERM, then SIGKILL after 1 s).                  |
 | `binaries`   | none              | `{ jpegoptim: '/opt/bin/jpegoptim' }` uses that path. A bare name is looked up on PATH instead.            |
 | `logger`     | none              | A core `Logger`. Each failing optimizer is logged with `warn`.                                             |
+| `maxPixels`  | `100000000`       | Largest width × height (100 MP) of a raster image passed to an optimizer. Read from the header before any program runs; larger or unreadable images are refused as `unsupported`. SVG is not checked. Must be a positive safe integer. |
 
 `optimize(path, { signal })` takes an `AbortSignal`. Aborting kills the running optimizer and rejects with
 `signal.reason`.

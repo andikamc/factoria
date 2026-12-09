@@ -1,8 +1,10 @@
 import { randomBytes } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@factoria-js/support/fs'
 import { definePlugin, toProblemDetails } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
-import { prefersHtml } from '@factoria-js/http'
+import { escapeHtml } from '@factoria-js/support'
+import { prefersHtml, problemResponse } from '@factoria-js/http'
+import { hostAllowed } from './host.ts'
 import { buildIgniteData } from './report.ts'
 import type { ReportEnvironment } from './report.ts'
 
@@ -20,6 +22,11 @@ export interface IgnitionOptions {
   readonly theme?: 'light' | 'dark' | 'auto'
   /** Extra or replaced editors, merged over the built-in list. */
   readonly editorOptions?: Readonly<Record<string, EditorOption>>
+  /**
+   * Host names besides loopback that may see the page (a LAN IP or dev domain). Exact names; a leading `.`
+   * matches a domain and its subdomains. Other Host names get the normal Problem Details (DNS rebinding).
+   */
+  readonly hosts?: readonly string[]
 }
 
 /** Editors offered in the page's settings menu; `IgnitionOptions.editorOptions` adds to or replaces them. */
@@ -50,10 +57,6 @@ function loadAssets(): { readonly js: string; readonly css: string } {
 /** JSON safe inside an inline `<script>`: no `</script>`, `<!--` or line separators can end or alter it. */
 export function scriptJson(value: unknown): string {
   return JSON.stringify(value).replaceAll('<', '\\u003c').replaceAll('>', '\\u003e').replaceAll('&', '\\u0026').replaceAll('\u2028', '\\u2028').replaceAll('\u2029', '\\u2029')
-}
-
-function escapeHtml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
 /** The full Ignition page for `data`, with `nonce` on every inline script. */
@@ -104,6 +107,9 @@ const ignitionPlugin = definePlugin<IgnitionOptions>({
       const error = errors.get(ctx)
       errors.delete(ctx)
       if (response.status < 500 || !prefersHtml(ctx.headers.get('accept')) || !(response.headers.get('content-type') ?? '').startsWith('text/html')) return response
+      // DNS rebinding: a page on another Host name must not read the source or environment. The kernel's own
+      // debug HTML is already built at this point, so the normal Problem Details replace it.
+      if (!hostAllowed(ctx, config.hosts)) return problemResponse(toProblemDetails(error, { requestId: ctx.requestId }), { status: response.status })
       const problem = toProblemDetails(error, { requestId: ctx.requestId, debug: true })
       const nonce = randomBytes(16).toString('base64')
       const name = error instanceof Error ? error.name : typeof error

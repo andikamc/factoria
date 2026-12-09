@@ -1,4 +1,4 @@
-import { argon2, createCipheriv, createDecipheriv, randomBytes, timingSafeEqual } from 'node:crypto'
+import { argon2, createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, timingSafeEqual } from 'node:crypto'
 import { FactoriaError } from './errors.ts'
 import type { Encrypter, HashOptions, Hasher, VerifyResult } from './contracts.ts'
 
@@ -51,7 +51,22 @@ export function createEncrypter(options: { readonly key: string | undefined; rea
     throw new FactoriaError('FCT_E030', 'Decryption failed: the payload is invalid, was tampered with, or was encrypted with another key or purpose.')
   }
 
+  // One sub-key per (key, purpose) is derived on demand and cached, so each index is a cheap HMAC.
+  const blindKeys = new Map<string, Buffer>()
+  const blindSubKey = (key: Buffer, purpose: string): Buffer => {
+    const cacheKey = `${key.toString('base64')}\u0000${purpose}`
+    let sub = blindKeys.get(cacheKey)
+    if (sub === undefined) {
+      sub = Buffer.from(hkdfSync('sha256', key, Buffer.from('factoria-blind-index', 'utf8'), Buffer.from(purpose, 'utf8'), KEY_BYTES))
+      blindKeys.set(cacheKey, sub)
+    }
+    return sub
+  }
+
   return {
+    blindIndexes(value, purpose) {
+      return keys.map((key) => createHmac('sha256', blindSubKey(key, purpose)).update(value, 'utf8').digest('base64url'))
+    },
     encrypt(value, purpose = '') {
       const iv = randomBytes(IV_BYTES)
       const cipher = createCipheriv('aes-256-gcm', current, iv, { authTagLength: TAG_BYTES })

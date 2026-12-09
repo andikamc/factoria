@@ -1,6 +1,6 @@
 import { FactoriaError } from '@factoria-js/core'
-import type { ColumnBuilder, ColumnDefinition, ColumnType, DbValue, Dialect, IndexOptions, Queryable, SchemaBuilder, TableBuilder } from './contracts.ts'
-import { literal } from './dialects/base.ts'
+import type { ColumnBuilder, ColumnDefinition, ColumnType, DbValue, Dialect, EnumTypeOperation, IndexOptions, Queryable, SchemaBuilder, TableBuilder } from './contracts.ts'
+import { literal, notSupported } from './dialects/base.ts'
 
 /** One planned DDL operation, kept structured so the migrator can check it for safety. */
 export type SchemaOperation =
@@ -11,6 +11,9 @@ export type SchemaOperation =
   | { readonly kind: 'renameColumn'; readonly table: string; readonly from: string; readonly to: string; readonly sql: readonly string[] }
   | { readonly kind: 'createIndex'; readonly table: string; readonly name: string; readonly concurrently: boolean; readonly sql: readonly string[] }
   | { readonly kind: 'dropIndex'; readonly table: string; readonly name: string; readonly concurrently: boolean; readonly sql: readonly string[] }
+  | { readonly kind: 'createEnum'; readonly name: string; readonly sql: readonly string[] }
+  | { readonly kind: 'dropEnum'; readonly name: string; readonly sql: readonly string[] }
+  | { readonly kind: 'addEnumValue'; readonly name: string; readonly sql: readonly string[] }
   | { readonly kind: 'raw'; readonly sql: readonly string[] }
 
 interface MutableColumn {
@@ -23,6 +26,9 @@ interface MutableColumn {
   length?: number
   precision?: readonly [number, number]
   references?: { table: string; column: string; onDelete?: 'cascade' | 'restrict' | 'set null' }
+  enumValues?: readonly string[]
+  enumType?: string
+  dimensions?: number
 }
 
 function columnBuilder(column: MutableColumn): ColumnBuilder {
@@ -65,6 +71,8 @@ function tableBuilder(columns: MutableColumn[]): TableBuilder {
       add('created_at', 'timestamptz', { nullable: true })
       add('updated_at', 'timestamptz', { nullable: true })
     },
+    enum: (name, options) => add(name, 'enum', { enumValues: options.values === undefined ? undefined : [...options.values], enumType: options.enumType }),
+    vector: (name, dimensions) => add(name, 'vector', { dimensions }),
   }
 }
 
@@ -73,7 +81,7 @@ function columnSql(dialect: Dialect, column: ColumnDefinition): string {
   const q = (name: string): string => dialect.quoteIdentifier(name)
   const parts = [q(column.name), dialect.columnType(column)]
   const auto = column.type === 'increments' || column.type === 'bigIncrements'
-  const defaultSql = column.default === undefined ? undefined : `default ${literal(column.default, dialect.name !== 'postgres')}`
+  const defaultSql = column.default === undefined ? undefined : `default ${literal(column.default, dialect.name !== 'postgres', dialect.name === 'mysql')}`
   // Oracle only accepts DEFAULT before the inline constraints (ADR 0014).
   if (defaultSql !== undefined && dialect.defaultBeforeConstraints === true) parts.push(defaultSql)
   if (column.primary) parts.push(auto && dialect.name === 'sqlite' ? 'primary key autoincrement' : 'primary key')
@@ -125,6 +133,19 @@ function catalog(dialect: Dialect, table: string): { readonly hasTable: string; 
 /** Laravel-style default index name: `posts_title_index`, `users_email_unique`. */
 function indexName(table: string, columns: readonly string[], unique: boolean): string {
   return `${table}_${columns.join('_')}_${unique ? 'unique' : 'index'}`
+}
+
+/** Index methods and operator classes are spliced into DDL unquoted, so only plain lowercase names pass. */
+function plainName(value: string, what: string): string {
+  if (!/^[a-z_][a-z0-9_]*$/.test(value)) throw new FactoriaError('FCT_E075', `${what} "${value}" must be a plain name.`)
+  return value
+}
+
+const ENUM_FEATURES = { create: 'createEnum()', drop: 'dropEnum()', addValue: 'addEnumValue()' } as const
+
+function enumSql(dialect: Dialect, operation: EnumTypeOperation): string {
+  if (dialect.enumTypeSql === undefined) throw notSupported(dialect.name, `${ENUM_FEATURES[operation.kind]} (native enum types)`)
+  return dialect.enumTypeSql(operation)
 }
 
 export interface SchemaPlan extends SchemaBuilder {
@@ -188,13 +209,28 @@ export function createSchemaBuilder(dialect: Dialect, db: Queryable): SchemaPlan
       const unique = options.unique === true
       const name = options.name ?? indexName(table, columns, unique)
       const concurrently = options.concurrently === true && dialect.name === 'postgres'
-      const sql = `create ${unique ? 'unique ' : ''}index ${concurrently ? 'concurrently ' : ''}${q(name)} on ${q(table)} (${columns.map(q).join(', ')})`
+      if ((options.using !== undefined || options.opclass !== undefined) && dialect.name !== 'postgres') throw notSupported(dialect.name, 'createIndex() with using or opclass')
+      const using = options.using === undefined ? '' : ` using ${plainName(options.using, 'Index method')}`
+      const opclass = options.opclass === undefined ? '' : ` ${plainName(options.opclass, 'Operator class')}`
+      const sql = `create ${unique ? 'unique ' : ''}index ${concurrently ? 'concurrently ' : ''}${q(name)} on ${q(table)}${using} (${columns.map((column) => `${q(column)}${opclass}`).join(', ')})`
       operations.push({ kind: 'createIndex', table, name, concurrently, sql: [sql] })
       return schema
     },
     dropIndex(table, name) {
       const sql = dialect.dropIndexSql !== undefined ? dialect.dropIndexSql(table, name) : dialect.name === 'mysql' ? `drop index ${q(name)} on ${q(table)}` : `drop index if exists ${q(name)}`
       operations.push({ kind: 'dropIndex', table, name, concurrently: false, sql: [sql] })
+      return schema
+    },
+    createEnum(name, values) {
+      operations.push({ kind: 'createEnum', name, sql: [enumSql(dialect, { kind: 'create', name, values: [...values] })] })
+      return schema
+    },
+    dropEnum(name) {
+      operations.push({ kind: 'dropEnum', name, sql: [enumSql(dialect, { kind: 'drop', name })] })
+      return schema
+    },
+    addEnumValue(name, value, options = {}) {
+      operations.push({ kind: 'addEnumValue', name, sql: [enumSql(dialect, { kind: 'addValue', name, value, ...options })] })
       return schema
     },
     raw(sql) {

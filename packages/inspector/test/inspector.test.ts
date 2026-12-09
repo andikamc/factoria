@@ -46,6 +46,24 @@ describe('inspector', () => {
     ;(await gated.http.get('/_inspector', { headers: { 'x-admin': 'yes' } })).assertStatus(200)
   })
 
+  it('serves the dashboard only for loopback or allowed Host names (DNS rebinding)', async () => {
+    await using test = await createTestApp({ environment: 'local', plugins: [http(), inspector({ hosts: ['.dev.test'] })], routes } as never)
+    for (const host of ['localhost', '127.0.0.1:3000', '[::1]:3000', 'app.localhost', 'app.dev.test']) {
+      ;(await test.http.get('/_inspector', { headers: { host } })).assertStatus(200)
+      ;(await test.http.get('/_inspector/entries', { headers: { host } })).assertStatus(200)
+    }
+    for (const host of ['attacker.test', '192.168.1.10']) {
+      ;(await test.http.get('/_inspector', { headers: { host } })).assertStatus(404)
+      ;(await test.http.get('/_inspector/entries', { headers: { host } })).assertStatus(404)
+    }
+  })
+
+  it('a non-allowed Host stays 404 even when the gate passes', async () => {
+    await using gated = await createTestApp({ environment: 'production', plugins: [http(), inspector({ gate: () => true })], routes } as never)
+    ;(await gated.http.get('/_inspector', { headers: { host: 'attacker.test' } })).assertStatus(404)
+    ;(await gated.http.get('/_inspector', { headers: { host: 'localhost' } })).assertStatus(200)
+  })
+
   it('prunes old entries and keeps a bounded ring buffer', async () => {
     await using test = await createTestApp({ environment: 'local', plugins: [http(), inspector({ limit: 5 })], routes } as never)
     const recorder = test.app.container.make('inspector' as never) as Inspector

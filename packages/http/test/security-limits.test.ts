@@ -8,6 +8,78 @@ import { acceptAnything, createTestServer, readJson } from './helpers.ts'
 
 const json = (body: string): RequestInit => ({ method: 'POST', headers: { 'content-type': 'application/json' }, body })
 
+const hostRouter = (router: Router): void => {
+  router.get('/ok', () => new Response('ok'))
+}
+const requestWithHost = (host: string, path = '/ok') => new Request(`http://${host}${path}`)
+const withHosts = (allowedHosts: readonly string[]) => createTestServer({ register: hostRouter, config: { allowedHosts } })
+let handlerCalls = 0
+const countingRouter = (router: Router): void => {
+  router.get('/ok', () => {
+    handlerCalls++
+    return new Response('ok')
+  })
+}
+
+describe('allowedHosts', () => {
+  it('passes an exact allowed host, with a port, and case-insensitively with a trailing dot', async () => {
+    const server = await withHosts(['app.example.com'])
+    assert.equal((await server.kernel.fetch(requestWithHost('app.example.com'))).status, 200)
+    assert.equal((await server.kernel.fetch(requestWithHost('app.example.com:8080'))).status, 200)
+    assert.equal((await server.kernel.fetch(requestWithHost('APP.Example.COM.'))).status, 200)
+  })
+
+  it('matches a leading-dot entry against the domain and its subdomains, not a look-alike suffix', async () => {
+    const server = await withHosts(['.example.com'])
+    assert.equal((await server.kernel.fetch(requestWithHost('api.example.com'))).status, 200)
+    assert.equal((await server.kernel.fetch(requestWithHost('example.com'))).status, 200)
+    const lookalike = await server.kernel.fetch(requestWithHost('badexample.com'))
+    assert.equal(lookalike.status, 400)
+    assert.equal((await readJson(lookalike)).code, 'FCT_E047')
+  })
+
+  it('rejects an unlisted host with FCT_E047 before the handler runs', async () => {
+    handlerCalls = 0
+    const server = await createTestServer({ register: countingRouter, config: { allowedHosts: ['app.example.com'] } })
+    const response = await server.kernel.fetch(requestWithHost('attacker.test'))
+    assert.equal(response.status, 400)
+    const problem = await readJson(response)
+    assert.equal(problem.code, 'FCT_E047')
+    assert.equal(handlerCalls, 0)
+  })
+
+  it('matches an IPv6 literal entry against the bracketed Host', async () => {
+    const server = await withHosts(['::1'])
+    assert.equal((await server.kernel.fetch(requestWithHost('[::1]:3333'))).status, 200)
+    assert.equal((await server.kernel.fetch(requestWithHost('[::2]'))).status, 400)
+  })
+
+  it('normalises entries like request hosts: brackets, a long IPv6 form, case and a trailing dot', async () => {
+    for (const entry of ['[::1]', '0:0:0:0:0:0:0:1']) {
+      assert.equal((await (await withHosts([entry])).kernel.fetch(requestWithHost('[::1]:3333'))).status, 200, entry)
+    }
+    assert.equal((await (await withHosts(['App.Example.com.'])).kernel.fetch(requestWithHost('app.example.com'))).status, 200)
+  })
+
+  it('allows any host when allowedHosts is unset', async () => {
+    const server = await createTestServer({ register: hostRouter })
+    assert.equal((await server.kernel.fetch(requestWithHost('attacker.test'))).status, 200)
+  })
+
+  it('throws FCT_E011 for an invalid allowedHosts entry at kernel creation', async () => {
+    for (const entry of ['', 'example.com/path', 'exa mple.com', '*.example.com', 'example.com:8080']) {
+      await assert.rejects(createTestServer({ config: { allowedHosts: [entry] } }), (error: unknown) => (error as { code?: string }).code === 'FCT_E011', JSON.stringify(entry))
+    }
+  })
+})
+
+const clientIpRegister = (router: Router): void => {
+  router.get('/', ({ clientIp }) => clientIp ?? '')
+}
+
+const fetchFrom = (server: { kernel: { fetch: (request: Request, options: { remoteAddress: string }) => Promise<Response> } }, forwardedFor: string, remoteAddress: string) =>
+  server.kernel.fetch(new Request('http://localhost/', { headers: { 'x-forwarded-for': forwardedFor } }), { remoteAddress })
+
 describe('security headers', () => {
   it('sets the defaults, no x-powered-by, and no HSTS over plain http', async () => {
     const server = await createTestServer({ register: (router) => router.get('/', () => 'hi') })
@@ -52,6 +124,42 @@ describe('security headers', () => {
     const stranger = await plain.kernel.fetch(new Request('http://localhost/', forwarded), { remoteAddress: '::ffff:10.0.0.8' })
     assert.equal(stranger.headers.get('strict-transport-security'), null)
     assert.equal(await stranger.text(), '::ffff:10.0.0.8')
+  })
+
+  it('uses the right-most X-Forwarded-For hop that is not a listed proxy (one proxy)', async () => {
+    const server = await createTestServer({ config: { trustProxy: ['10.0.0.9'] }, register: clientIpRegister })
+    assert.equal(await (await fetchFrom(server, '1.2.3.4, 203.0.113.7', '10.0.0.9')).text(), '203.0.113.7')
+  })
+
+  it('skips every listed proxy hop from the right (two proxies)', async () => {
+    const server = await createTestServer({ config: { trustProxy: ['10.0.0.9', '10.0.0.8'] }, register: clientIpRegister })
+    assert.equal(await (await fetchFrom(server, '1.2.3.4, 203.0.113.7, 10.0.0.8', '10.0.0.9')).text(), '203.0.113.7')
+  })
+
+  it('falls back to the left-most hop when every hop is a listed proxy', async () => {
+    const server = await createTestServer({ config: { trustProxy: ['10.0.0.9', '10.0.0.8', '10.0.0.7'] }, register: clientIpRegister })
+    assert.equal(await (await fetchFrom(server, '10.0.0.8, 10.0.0.7', '10.0.0.9')).text(), '10.0.0.8')
+  })
+
+  it('skips an IPv4-mapped listed proxy hop inside X-Forwarded-For', async () => {
+    const server = await createTestServer({ config: { trustProxy: ['10.0.0.9', '10.0.0.8'] }, register: clientIpRegister })
+    assert.equal(await (await fetchFrom(server, '1.2.3.4, 203.0.113.7, ::ffff:10.0.0.8', '10.0.0.9')).text(), '203.0.113.7')
+  })
+
+  it('keeps the left-most hop when trustProxy is true', async () => {
+    const server = await createTestServer({ config: { trustProxy: true }, register: clientIpRegister })
+    assert.equal(await (await fetchFrom(server, '1.2.3.4, 203.0.113.7', '10.0.0.9')).text(), '1.2.3.4')
+  })
+
+  it('ignores X-Forwarded-For from a peer that is not a listed proxy', async () => {
+    const server = await createTestServer({ config: { trustProxy: ['10.0.0.9'] }, register: clientIpRegister })
+    assert.equal(await (await fetchFrom(server, '1.2.3.4', '10.0.0.1')).text(), '10.0.0.1')
+  })
+
+  it('does not treat a client-supplied X-Forwarded-Proto https as secure behind one listed proxy', async () => {
+    const server = await createTestServer({ config: { trustProxy: ['10.0.0.9'] }, register: (router) => router.get('/', () => 'hi') })
+    const response = await server.kernel.fetch(new Request('http://localhost/', { headers: { 'x-forwarded-proto': 'https, http' } }), { remoteAddress: '10.0.0.9' })
+    assert.equal(response.headers.get('strict-transport-security'), null)
   })
 
   it('lets handler-set headers win, honours options, and covers error responses', async () => {

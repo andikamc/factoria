@@ -37,3 +37,30 @@ The `broadcast` binding then offers:
 | `memoryBroadcast()` | One instance, and tests |
 
 Delivery is at most once per instance and ordered by id. A client that reconnects with `Last-Event-ID` gets what it missed within the retention window.
+
+## Presence
+
+Presence tracks who is on a `presence:<name>` channel across every instance. Each connection joins with an id and optional details; the others get `joining` when a member first appears and `leaving` when its last connection goes.
+
+```ts
+import { broadcast, databaseBroadcast } from '@factoria-js/broadcast'
+
+export const plugins = [
+  broadcast({
+    driver: ({ make }) => databaseBroadcast({ database: () => make('db') }),
+    presence: { heartbeatMs: 15_000, staleMs: 45_000 },
+  }),
+]
+```
+
+```ts
+import type { Broadcaster } from '@factoria-js/broadcast'
+
+export async function enterRoom(broadcaster: Broadcaster, userId: string, name: string) {
+  const lease = await broadcaster.presence.join('room', { id: userId, info: { name } })
+  const members = await broadcaster.presence.here('room')
+  return { members, leave: () => lease.leave() }
+}
+```
+
+Each connection's row is refreshed every `heartbeatMs` (default 15 s) by the instance that holds it. A row not refreshed within `staleMs` (default 45 s) counts as left, and the next heartbeat or join on any instance removes it and announces `leaving`. Presence rows live in the `factoria_presence` table. Calling `join` or `here` without `presence` configured fails with `FCT_E116`. Client-side whisper events are not supported.

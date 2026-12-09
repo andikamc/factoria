@@ -24,12 +24,20 @@ export interface QueueConfig {
   readonly table?: string
   readonly failedTable?: string
   readonly visibilityMs?: number
+  /** Opt in to priority, unique and debounce keys and job history on the `database` driver. See `DatabaseDriverOptions.features`. */
+  readonly features?: boolean
+  /** With `features`: keep completed jobs in the history table. */
+  readonly keepCompleted?: boolean
+  /** With `features`: keep failed jobs, with their payload, in the history table. */
+  readonly keepFailed?: boolean
+  /** With `features`: the default age in ms after which `queue.prune()` deletes history rows. */
+  readonly pruneMs?: number
   /**
    * Run the worker loop inside this app: it starts when the app is ready and stops on shutdown, after the
    * job in progress. Lets a small app skip a separate `queue:work` process. Ignored by the `'sync'` driver.
    * `queue` names the queues to read (default `'default'`); `pollMs` is the idle poll interval.
    */
-  readonly inlineWorker?: boolean | { readonly queue?: string | readonly string[]; readonly pollMs?: number }
+  readonly inlineWorker?: boolean | { readonly queue?: string | readonly string[]; readonly pollMs?: number; readonly concurrency?: number }
 }
 
 /** The inline worker of each app, so `shutdown` can stop the loop its `ready` started. */
@@ -51,6 +59,10 @@ const queuePlugin = definePlugin<QueueConfig>({
               ...(config.table === undefined ? {} : { table: config.table }),
               ...(config.failedTable === undefined ? {} : { failedTable: config.failedTable }),
               ...(config.visibilityMs === undefined ? {} : { visibilityMs: config.visibilityMs }),
+              ...(config.features === undefined ? {} : { features: config.features }),
+              ...(config.keepCompleted === undefined ? {} : { keepCompleted: config.keepCompleted }),
+              ...(config.keepFailed === undefined ? {} : { keepFailed: config.keepFailed }),
+              ...(config.pruneMs === undefined ? {} : { pruneMs: config.pruneMs }),
               logger,
             })
       const appLogger = container.has(LoggerToken) ? container.make(LoggerToken) : logger
@@ -70,6 +82,7 @@ const queuePlugin = definePlugin<QueueConfig>({
       signal: controller.signal,
       ...(queues === undefined ? {} : { queue: queues }),
       ...(options.pollMs === undefined ? {} : { pollMs: options.pollMs }),
+      ...(options.concurrency === undefined ? {} : { concurrency: options.concurrency }),
     }).then(
       () => undefined,
       (error: unknown) => {

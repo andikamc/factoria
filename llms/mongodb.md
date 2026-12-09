@@ -65,6 +65,7 @@ await manager.transaction(async (session) => {
 
 - Unknown fields are rejected on `create` and `update` (no mass assignment).
 - Values are type-checked against the schema. An object such as `{ $ne: null }` is never interpreted as an operator and is refused.
+- `where(field, operator, value)` accepts only the listed operators. An unknown name, including an inherited object member such as `constructor` or `__proto__`, fails with `FCT_E070` "Unknown operator".
 - Field names starting with `$` or containing `.` are refused.
 - A unique violation becomes `FCT_E083` (422) with a `#/body/<field>` pointer; a missing document is `FCT_E073` (404).
 

@@ -1,18 +1,9 @@
 /** Shared helpers: identifiers from declarations only, value validation, model column mapping. */
 import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import type { StandardSchemaV1, ValidationIssue } from '@factoria-js/core'
+import { snakeCase } from '@factoria-js/support'
 import type { ColumnType, DbValue, Dialect, QueryBuilder, Row } from '@factoria-js/database'
 import type { ModelCtor, ModelDefinition } from '@factoria-js/orm'
-
-/** `createdAt` → `created_at` (the ORM's rule for attribute → column). */
-export function snakeCase(name: string): string {
-  let out = ''
-  for (const char of name) {
-    const lower = char.toLowerCase()
-    out += char !== lower && out.length > 0 ? `_${lower}` : lower
-  }
-  return out
-}
 
 /** Column of a model attribute (an attribute the model does not define is FCT_E128). */
 export function columnOf(definition: ModelDefinition, attribute: string): string {

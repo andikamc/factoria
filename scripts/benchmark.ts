@@ -9,7 +9,7 @@
  *   node scripts/benchmark.ts [--seconds 5] [--concurrency 32]
  *   node scripts/benchmark.ts --pictures 10000 [--distinct 10000]
  */
-import { stat, mkdtemp, rm } from 'node:fs/promises'
+import { stat, mkdtemp, rm } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { monitorEventLoopDelay } from 'node:perf_hooks'

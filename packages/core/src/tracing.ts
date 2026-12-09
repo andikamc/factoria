@@ -28,3 +28,29 @@ export function traceAsync<T>(channelName: TracingChannelName, context: object, 
   if (channel === undefined || !channel.hasSubscribers) return fn()
   return channel.tracePromise(fn, context)
 }
+
+/** Carries trace context across process boundaries (queue jobs, outgoing HTTP). Installed by a telemetry plugin. */
+export interface TracePropagator {
+  /** The current trace context as headers to send along (e.g. { traceparent }), or undefined outside a trace. */
+  inject(): Record<string, string> | undefined
+  /** Runs fn with the trace context read from carrier as the parent. */
+  run<T>(carrier: Readonly<Record<string, string>>, fn: () => T): T
+}
+
+let propagator: TracePropagator | undefined
+
+/** Installs the trace propagator, or removes it with `undefined`. */
+export function setTracePropagator(next: TracePropagator | undefined): void {
+  propagator = next
+}
+
+/** Headers that carry the current trace, or undefined when no propagator is installed or no trace is active. */
+export function traceCarrier(): Record<string, string> | undefined {
+  return propagator?.inject()
+}
+
+/** Runs fn as a child of the trace in carrier; with no propagator (or an empty carrier) it just runs fn. */
+export function withTraceCarrier<T>(carrier: Readonly<Record<string, string>> | undefined, fn: () => T): T {
+  if (propagator === undefined || carrier === undefined || Object.keys(carrier).length === 0) return fn()
+  return propagator.run(carrier, fn)
+}

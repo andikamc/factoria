@@ -11,4 +11,5 @@ import type {} from '@factoria-js/view'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { inertia } from './plugin.ts'
-export { always, defer, optional } from './props.ts'
+export { always, defer, deepMerge, merge, optional, scroll } from './props.ts'
+export type { CursorPage, DeepMergeOptions, MergeOptions, OffsetPage, ScrollablePage, ScrollOptions } from './props.ts'

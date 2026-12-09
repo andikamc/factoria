@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@factoria-js/support/fs'
 import { join } from 'node:path'
 import { parseEnv } from 'node:util'
 import { FactoriaError } from './errors.ts'

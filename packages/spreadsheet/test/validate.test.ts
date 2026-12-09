@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createWriteStream } from 'node:fs'
-import { writeFile } from 'node:fs/promises'
+import { createWriteStream } from '@factoria-js/support/fs'
+import { writeFile } from '@factoria-js/support/fs/promises'
 import { after, describe, it } from 'node:test'
 import { isFactoriaError } from '@factoria-js/core'
 import { createWorkbook, validateWorkbook, ZipArchive, ZipWriter } from '../src/index.ts'

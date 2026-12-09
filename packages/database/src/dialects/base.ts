@@ -1,5 +1,5 @@
 import { FactoriaError } from '@factoria-js/core'
-import type { ColumnDefinition, ColumnType, DbValue, Dialect } from '../contracts.ts'
+import type { ColumnDefinition, ColumnType, DbValue, Dialect, EnumTypeOperation, RowLockMode, RowLockOptions } from '../contracts.ts'
 
 /** `[A-Za-z_][A-Za-z0-9_$]*`: a plain SQL name. Anything else is never a column or table (FCT_E075). */
 function isName(part: string): boolean {
@@ -99,8 +99,11 @@ export function parseJsonColumn(value: unknown): unknown {
   }
 }
 
-/** A literal for DDL defaults, where engines do not accept bound parameters. Strings are quoted and escaped. */
-export function literal(value: DbValue, booleanAsInteger: boolean): string {
+/**
+ * A literal for DDL defaults, where engines do not accept bound parameters. Strings are quoted and escaped.
+ * `backslashEscapes` is for MySQL, which reads `\` as an escape inside a string literal, so it is doubled first.
+ */
+export function literal(value: DbValue, booleanAsInteger: boolean, backslashEscapes = false): string {
   if (value === null) return 'null'
   if (typeof value === 'boolean') return booleanAsInteger ? (value ? '1' : '0') : value ? 'true' : 'false'
   if (typeof value === 'number') {
@@ -111,9 +114,30 @@ export function literal(value: DbValue, booleanAsInteger: boolean): string {
   if (value instanceof Uint8Array) throw new FactoriaError('FCT_E075', 'Binary column defaults are not supported; set the value in a seeder.')
   const text = typeof value === 'string' ? value : value.toString()
   if (text.includes('\0')) throw new FactoriaError('FCT_E075', 'A column default cannot contain NUL.')
-  return `'${text.replaceAll("'", "''")}'`
+  const escaped = backslashEscapes ? text.replaceAll('\\', '\\\\') : text
+  return `'${escaped.replaceAll("'", "''")}'`
 }
 
+/** FCT_E075 for a feature the dialect does not have; the message names the dialect so the fix is clear. */
+export function notSupported(dialect: string, feature: string): FactoriaError {
+  return new FactoriaError('FCT_E075', `${feature} is not available on the "${dialect}" dialect.`, { meta: { dialect } })
+}
+
+/** Enum values as SQL literals. An enum needs at least one value; each value is escaped (quotes doubled). */
+export function enumLiterals(values: readonly string[], backslashEscapes = false): string[] {
+  if (values.length === 0) throw new FactoriaError('FCT_E075', 'An enum needs at least one value.')
+  return values.map((value) => literal(value, false, backslashEscapes))
+}
+
+/**
+ * True for the engine error of a row lock that could not be taken: PostgreSQL `55P03` (raised by NOWAIT, and by a
+ * lock_timeout) and MySQL `ER_LOCK_NOWAIT` / errno 3572.
+ */
+export function isRowLockRefusal(error: { readonly code?: unknown; readonly errno?: unknown }): boolean {
+  return error.code === '55P03' || error.code === 'ER_LOCK_NOWAIT' || error.errno === 3572
+}
+
+/** The engine-specific parts a dialect supplies to `createDialect()`. */
 export interface DialectSpec {
   readonly name: string
   readonly quote: string
@@ -124,6 +148,8 @@ export interface DialectSpec {
   readonly toDriver: (value: DbValue, type?: ColumnType) => unknown
   readonly fromDriver?: (value: unknown, type?: ColumnType) => DbValue
   readonly migrationPreamble?: () => string | undefined
+  readonly rowLock?: (mode: RowLockMode, options: RowLockOptions) => string
+  readonly enumTypeSql?: (operation: EnumTypeOperation) => string
 }
 
 /** Builds a frozen `Dialect` from the engine-specific parts. Dialects are pure: no I/O, no client library. */
@@ -138,6 +164,8 @@ export function createDialect(spec: DialectSpec): Dialect {
     toDriver: spec.toDriver,
     fromDriver: spec.fromDriver ?? fromDriverValue,
     migrationPreamble: spec.migrationPreamble ?? (() => undefined),
+    ...(spec.rowLock === undefined ? {} : { rowLock: spec.rowLock }),
+    ...(spec.enumTypeSql === undefined ? {} : { enumTypeSql: spec.enumTypeSql }),
   })
 }
 

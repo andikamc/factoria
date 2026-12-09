@@ -5,40 +5,127 @@
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
-  "engines": { "node": ">=26.13.0" },
+  "engines": {
+    "node": ">=26.14.0"
+  },
   "exports": {
-    ".": { "types": "./src/index.ts", "default": "./src/index.ts" },
-    "./async": { "types": "./src/async.ts", "default": "./src/async.ts" },
-    "./crypto": { "types": "./src/crypto.ts", "default": "./src/crypto.ts" },
-    "./data": { "types": "./src/data.ts", "default": "./src/data.ts" },
-    "./fs": { "types": "./src/fs.ts", "default": "./src/fs.ts" },
-    "./json": { "types": "./src/json.ts", "default": "./src/json.ts" },
-    "./net": { "types": "./src/net.ts", "default": "./src/net.ts" },
-    "./process": { "types": "./src/process.ts", "default": "./src/process.ts" },
-    "./semver": { "types": "./src/semver.ts", "default": "./src/semver.ts" },
-    "./stream": { "types": "./src/stream.ts", "default": "./src/stream.ts" },
-    "./string": { "types": "./src/string.ts", "default": "./src/string.ts" },
-    "./url": { "types": "./src/url.ts", "default": "./src/url.ts" }
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./async": {
+      "types": "./src/async.ts",
+      "default": "./src/async.ts"
+    },
+    "./crypto": {
+      "types": "./src/crypto.ts",
+      "default": "./src/crypto.ts"
+    },
+    "./data": {
+      "types": "./src/data.ts",
+      "default": "./src/data.ts"
+    },
+    "./fs": {
+      "types": "./src/fs.ts",
+      "default": "./src/fs.ts"
+    },
+    "./fs/promises": {
+      "types": "./src/fs-promises.ts",
+      "default": "./src/fs-promises.ts"
+    },
+    "./json": {
+      "types": "./src/json.ts",
+      "default": "./src/json.ts"
+    },
+    "./net": {
+      "types": "./src/net.ts",
+      "default": "./src/net.ts"
+    },
+    "./process": {
+      "types": "./src/process.ts",
+      "default": "./src/process.ts"
+    },
+    "./semver": {
+      "types": "./src/semver.ts",
+      "default": "./src/semver.ts"
+    },
+    "./stream": {
+      "types": "./src/stream.ts",
+      "default": "./src/stream.ts"
+    },
+    "./string": {
+      "types": "./src/string.ts",
+      "default": "./src/string.ts"
+    },
+    "./url": {
+      "types": "./src/url.ts",
+      "default": "./src/url.ts"
+    }
   },
   "publishConfig": {
     "access": "public",
     "exports": {
-      ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
-      "./async": { "types": "./dist/async.d.ts", "default": "./dist/async.js" },
-      "./crypto": { "types": "./dist/crypto.d.ts", "default": "./dist/crypto.js" },
-      "./data": { "types": "./dist/data.d.ts", "default": "./dist/data.js" },
-      "./fs": { "types": "./dist/fs.d.ts", "default": "./dist/fs.js" },
-      "./json": { "types": "./dist/json.d.ts", "default": "./dist/json.js" },
-      "./net": { "types": "./dist/net.d.ts", "default": "./dist/net.js" },
-      "./process": { "types": "./dist/process.d.ts", "default": "./dist/process.js" },
-      "./semver": { "types": "./dist/semver.d.ts", "default": "./dist/semver.js" },
-      "./stream": { "types": "./dist/stream.d.ts", "default": "./dist/stream.js" },
-      "./string": { "types": "./dist/string.d.ts", "default": "./dist/string.js" },
-      "./url": { "types": "./dist/url.d.ts", "default": "./dist/url.js" }
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./async": {
+        "types": "./dist/async.d.ts",
+        "default": "./dist/async.js"
+      },
+      "./crypto": {
+        "types": "./dist/crypto.d.ts",
+        "default": "./dist/crypto.js"
+      },
+      "./data": {
+        "types": "./dist/data.d.ts",
+        "default": "./dist/data.js"
+      },
+      "./fs": {
+        "types": "./dist/fs.d.ts",
+        "default": "./dist/fs.js"
+      },
+      "./fs/promises": {
+        "types": "./dist/fs-promises.d.ts",
+        "default": "./dist/fs-promises.js"
+      },
+      "./json": {
+        "types": "./dist/json.d.ts",
+        "default": "./dist/json.js"
+      },
+      "./net": {
+        "types": "./dist/net.d.ts",
+        "default": "./dist/net.js"
+      },
+      "./process": {
+        "types": "./dist/process.d.ts",
+        "default": "./dist/process.js"
+      },
+      "./semver": {
+        "types": "./dist/semver.d.ts",
+        "default": "./dist/semver.js"
+      },
+      "./stream": {
+        "types": "./dist/stream.d.ts",
+        "default": "./dist/stream.js"
+      },
+      "./string": {
+        "types": "./dist/string.d.ts",
+        "default": "./dist/string.js"
+      },
+      "./url": {
+        "types": "./dist/url.d.ts",
+        "default": "./dist/url.js"
+      }
     }
   },
-  "files": ["dist", "CHANGELOG.md"],
-  "scripts": { "build": "tsc -p tsconfig.build.json" },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/andikamc/factoria.git",

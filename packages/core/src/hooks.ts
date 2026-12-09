@@ -42,15 +42,29 @@ async function runInterceptors(entries: readonly Entry[], args: unknown[]): Prom
 }
 
 class HookRegistryImpl implements HookRegistry {
+  /** Every listener in registration order, for `listeners()`. */
   readonly #entries: Entry[] = []
+  /**
+   * Listeners per kind and hook name, in registration order. A bucket is replaced, never mutated, so a
+   * run that already holds one keeps its snapshot when listeners are added or removed mid-run.
+   */
+  readonly #buckets: Record<HookKind, Map<string, readonly Entry[]>> = { on: new Map(), filter: new Map(), intercept: new Map() }
 
   /** @internal */
   attach(kind: HookKind, name: string, fn: unknown, owner: string | undefined): Unsubscribe {
     const entry: Entry = { name, kind, owner, fn: fn as AnyFn }
     this.#entries.push(entry)
+    const buckets = this.#buckets[kind]
+    buckets.set(name, [...(buckets.get(name) ?? []), entry])
+    let attached = true
     return () => {
+      if (!attached) return
+      attached = false
       const index = this.#entries.indexOf(entry)
       if (index !== -1) this.#entries.splice(index, 1)
+      const rest = (buckets.get(name) ?? []).filter((other) => other !== entry)
+      if (rest.length === 0) buckets.delete(name)
+      else buckets.set(name, rest)
     }
   }
 
@@ -72,31 +86,56 @@ class HookRegistryImpl implements HookRegistry {
       .map((entry) => ({ hook: entry.name, kind: entry.kind, owner: entry.owner }))
   }
 
+  // With no listeners these return a resolved promise directly, without starting the async runner.
   emit<K extends HookName>(name: K, ...args: HookArgs<K>): Promise<void> {
-    return runOn(this.#select(name, 'on'), args as unknown[])
+    const entries = this.#select(name, 'on')
+    return entries === undefined ? Promise.resolve() : runOn(entries, args as unknown[])
   }
 
   applyFilters<K extends HookName>(name: K, ...args: HookArgs<K>): Promise<HookValue<K>> {
-    return runFilters(this.#select(name, 'filter'), args as unknown[]) as Promise<HookValue<K>>
+    const entries = this.#select(name, 'filter')
+    return entries === undefined
+      ? Promise.resolve((args as unknown[])[0] as HookValue<K>)
+      : (runFilters(entries, args as unknown[]) as Promise<HookValue<K>>)
   }
 
   runInterceptors<K extends HookName>(name: K, ...args: HookArgs<K>): Promise<HookResult<K> | undefined> {
-    return runInterceptors(this.#select(name, 'intercept'), args as unknown[]) as Promise<HookResult<K> | undefined>
+    const entries = this.#select(name, 'intercept')
+    return entries === undefined
+      ? Promise.resolve(undefined)
+      : (runInterceptors(entries, args as unknown[]) as Promise<HookResult<K> | undefined>)
   }
 
   scoped(allow: (owner: string | undefined) => boolean): HookEmitter {
     return {
-      emit: (name, ...args) => runOn(this.#select(name, 'on', allow), args as unknown[]),
-      applyFilters: (name, ...args) =>
-        runFilters(this.#select(name, 'filter', allow), args as unknown[]) as Promise<HookValue<typeof name>>,
-      runInterceptors: (name, ...args) =>
-        runInterceptors(this.#select(name, 'intercept', allow), args as unknown[]) as Promise<HookResult<typeof name> | undefined>,
+      emit: (name, ...args) => {
+        const entries = this.#select(name, 'on', allow)
+        return entries === undefined ? Promise.resolve() : runOn(entries, args as unknown[])
+      },
+      applyFilters: (name, ...args) => {
+        const entries = this.#select(name, 'filter', allow)
+        return entries === undefined
+          ? Promise.resolve((args as unknown[])[0] as HookValue<typeof name>)
+          : (runFilters(entries, args as unknown[]) as Promise<HookValue<typeof name>>)
+      },
+      runInterceptors: (name, ...args) => {
+        const entries = this.#select(name, 'intercept', allow)
+        return entries === undefined
+          ? Promise.resolve(undefined)
+          : (runInterceptors(entries, args as unknown[]) as Promise<HookResult<typeof name> | undefined>)
+      },
     }
   }
 
-  /** Snapshot, so listeners added or removed while hooks run do not change this run. */
-  #select(name: string, kind: HookKind, allow?: (owner: string | undefined) => boolean): Entry[] {
-    return this.#entries.filter((entry) => entry.name === name && entry.kind === kind && (allow === undefined || allow(entry.owner)))
+  /**
+   * The listeners for `name` of `kind`, in registration order, narrowed by `allow`; `undefined` when
+   * none apply. An O(1) lookup; the bucket is not copied, because buckets are replaced on change.
+   */
+  #select(name: string, kind: HookKind, allow?: (owner: string | undefined) => boolean): readonly Entry[] | undefined {
+    const bucket = this.#buckets[kind].get(name)
+    if (bucket === undefined || allow === undefined) return bucket
+    const allowed = bucket.filter((entry) => allow(entry.owner))
+    return allowed.length === 0 ? undefined : allowed
   }
 }
 

@@ -29,13 +29,25 @@ export type {
 export { deprecate, deprecated } from './deprecation.ts'
 export type { DeprecationInfo } from './deprecation.ts'
 export { InjectionToken, createContainer, inject } from './container.ts'
-export { createRequestContext, currentActor, currentContext, markRequestBound, requireContext, runWithContext, setActor, warnIfCaptured } from './context.ts'
+export {
+  createRequestContext,
+  currentActor,
+  currentContext,
+  disposeRequestContext,
+  markRequestBound,
+  registerContextDisposable,
+  requireContext,
+  runWithContext,
+  setActor,
+  warnIfCaptured,
+} from './context.ts'
 export type { Actor } from './context.ts'
 export { memo } from './memo.ts'
 export { singleFlight } from './single-flight.ts'
 export type { SingleFlightOptions } from './single-flight.ts'
 export { createHookRegistry } from './hooks.ts'
-export { traceAsync, tracingChannels } from './tracing.ts'
+export { setTracePropagator, traceAsync, traceCarrier, tracingChannels, withTraceCarrier } from './tracing.ts'
+export type { TracePropagator } from './tracing.ts'
 export { EventEmitter } from './events.ts'
 export { createLogger, redact, redactText } from './logger.ts'
 export type { RedactLimits, RedactTextOptions } from './logger.ts'

@@ -1,5 +1,5 @@
 import { AssertionError, deepStrictEqual } from 'node:assert'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from '@factoria-js/support/fs/promises'
 import { dirname } from 'node:path'
 
 export interface GoldenOptions {

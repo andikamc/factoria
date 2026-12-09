@@ -24,7 +24,7 @@ const seen = createMemoryStore() // use the shared cache in production so every 
 export function routes(router: Router) {
   router.post(
     '/webhooks/billing',
-    { use: [webhookReceiver({ driver: 'standard', secret: process.env.BILLING_WEBHOOK_SECRET ?? '', cache: seen })] },
+    { use: [webhookReceiver({ driver: 'standard', secret: process.env.BILLING_WEBHOOK_SECRET!, cache: seen })] },
     (ctx) => {
       const event = webhookEvent(ctx) // verified and first-seen
       return { received: event.id }
@@ -40,11 +40,13 @@ Anything wrong gets `401 FCT_E108` with the same fixed body. The reason (bad sig
 | Driver | Header(s) | Signed value | Replay id |
 |---|---|---|---|
 | `standard` | `webhook-id`, `webhook-timestamp`, `webhook-signature` (`v1,<base64>`, several allowed) | HMAC-SHA256 of `id.timestamp.body`, secret `whsec_<base64>` | `webhook-id` |
-| `github` | `X-Hub-Signature-256` | HMAC-SHA256 of the body | `X-GitHub-Delivery` |
+| `github` | `X-Hub-Signature-256` | HMAC-SHA256 of the body | `github:` + SHA-256 of the body |
 | `stripe` | `Stripe-Signature` (`t=…,v1=…`) | HMAC-SHA256 of `t.body`; timestamp tolerance applies | event `id` |
 | `midtrans` | `signature_key` in the JSON body | SHA-512 of `order_id + status_code + gross_amount + serverKey` | `order_id:transaction_id:transaction_status` |
 
-`secret` can be a list during a rotation. `toleranceSeconds` (default 300) applies to `standard` and `stripe`.
+For `github`, GitHub does not sign `X-GitHub-Delivery`, so a captured delivery resent under a new delivery id would pass a cache keyed on it. The replay key is therefore derived from the signed body. The header value is kept as `event.deliveryId` for your logs and is never used for dedupe.
+
+`secret` can be a list during a rotation. `toleranceSeconds` (default 300) applies to `standard` and `stripe`. An empty secret (an unset variable) never verifies: every delivery is refused with `FCT_E108` until a real secret is set, so read the secret from the environment without a `?? ''` fallback.
 
 ### Process off the request
 
@@ -59,7 +61,7 @@ const pending: WebhookEvent[] = []
 
 export const receiver = webhookReceiver({
   driver: 'github',
-  secret: process.env.GITHUB_WEBHOOK_SECRET ?? '',
+  secret: process.env.GITHUB_WEBHOOK_SECRET!,
   cache: createMemoryStore(),
   process: (event) => {
     pending.push(event) // in an app: await queue.dispatch(HandleGithubEvent, event.payload)

@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { join } from 'node:path'
 import { it } from 'node:test'
 import { createDatabaseManager, createMigrator, defineDatabaseConfig, importLaravelMigration, laravelMigrationName, sqlite } from '../src/index.ts'

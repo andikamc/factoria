@@ -1,4 +1,5 @@
 import { AssertionError, deepStrictEqual } from 'node:assert'
+import { isRecord } from '@factoria-js/support'
 import type { ActingAsHandler, CookieTestClient, HeadersInput, PostFormOptions, TestClient, TestRequestOptions, TestResponse } from './contracts.ts'
 
 /** Cookies a `withCookies()` client has stored, name → value. */
@@ -7,10 +8,6 @@ type CookieJar = Map<string, string>
 const BODY_EXCERPT = 200
 
 const excerpt = (text: string): string => (text.length > BODY_EXCERPT ? `${text.slice(0, BODY_EXCERPT)}…` : text)
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** Returns the first mismatch of `expected` against `actual` as a JSON-pointer-ish path and reason, or undefined. */
 function subsetMismatch(actual: unknown, expected: unknown, path: string): string | undefined {

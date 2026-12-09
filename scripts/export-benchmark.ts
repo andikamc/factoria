@@ -7,8 +7,8 @@
  *
  *   node scripts/export-benchmark.ts [--rows 200000] [--check]
  */
-import { mkdtempSync } from 'node:fs'
-import { rm as rmAsync } from 'node:fs/promises'
+import { mkdtempSync } from '@factoria-js/support/fs'
+import { rm as rmAsync } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setFlagsFromString } from 'node:v8'

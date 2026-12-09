@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { existsSync } from 'node:fs'
+import { existsSync } from '@factoria-js/support/fs'
 import { describe, it } from 'node:test'
 import { Env, defineEnv, loadEnv } from '@factoria-js/core'
 import type { StandardSchemaV1 } from '@factoria-js/core'

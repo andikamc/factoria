@@ -1,3 +1,4 @@
+import { splitList } from '@factoria-js/support/data'
 import { FACTORIA_API_VERSION } from './contracts.ts'
 import type {
   AppContext,
@@ -65,11 +66,6 @@ function parseFlag(raw: string | undefined): boolean | undefined {
   if (value === 'true' || value === '1' || value === 'yes') return true
   if (value === 'false' || value === '0' || value === 'no') return false
   return undefined
-}
-
-/** Splits a comma-separated APP_PREVIOUS_KEYS value into its non-empty entries. */
-function splitKeys(raw: string | undefined): string[] {
-  return (raw ?? '').split(',').map((part) => part.trim()).filter((part) => part !== '')
 }
 
 function describeArgs(args: readonly unknown[]): string {
@@ -143,7 +139,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
   const encrypter = (): Encrypter => {
     if (realEncrypter === undefined) {
       const { key, previous } = appKeySource()
-      realEncrypter = createEncrypter({ key, previousKeys: splitKeys(previous) })
+      realEncrypter = createEncrypter({ key, previousKeys: splitList(previous) })
     }
     return realEncrypter
   }
@@ -151,6 +147,12 @@ export function createApp(options: CreateAppOptions = {}): Application {
     encrypt: (value, purpose) => encrypter().encrypt(value, purpose),
     decrypt: (payload, purpose) => encrypter().decrypt(payload, purpose),
     decryptBytes: (payload, purpose) => encrypter().decryptBytes(payload, purpose),
+    // createEncrypter always provides blindIndexes; a missing APP_KEY throws FCT_E031 from encrypter() first.
+    blindIndexes: (value, purpose) => {
+      const { blindIndexes } = encrypter()
+      if (blindIndexes === undefined) throw new FactoriaError('FCT_E031', 'The app encrypter has no blind indexes.')
+      return blindIndexes(value, purpose)
+    },
   }
 
   const bindCoreServices = (): void => {
@@ -178,7 +180,7 @@ export function createApp(options: CreateAppOptions = {}): Application {
         try {
           // Validates APP_KEY and every APP_PREVIOUS_KEYS entry; errors name the entry index, never the key.
           const { key, previous } = appKeySource()
-          createEncrypter({ key, previousKeys: splitKeys(previous) })
+          createEncrypter({ key, previousKeys: splitList(previous) })
           return { status: 'pass' }
         } catch (error) {
           return { status: 'fail', message: error instanceof Error ? error.message : String(error), hint: 'Generate one with `node -e "console.log(\'base64:\'+crypto.randomBytes(32).toString(\'base64\'))"`.' }

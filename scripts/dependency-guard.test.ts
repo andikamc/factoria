@@ -10,7 +10,7 @@ describe('dependency guard', () => {
     const found = runtimeDependencies(root)
     assert.deepEqual(check(found), [])
     assert.deepEqual(Object.keys(found).toSorted(), Object.keys(ALLOWED_RUNTIME_DEPENDENCIES).toSorted())
-    assert.equal(Object.values(found).flat().length, 8, 'eight third-party runtime dependencies in total')
+    assert.equal(Object.values(found).flat().length, 13, 'thirteen third-party runtime dependencies in total (console adds esbuild for fct build minification)')
   })
 
   it('reports a new third-party runtime dependency, and where it came from', () => {

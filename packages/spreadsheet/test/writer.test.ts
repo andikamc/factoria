@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, stat } from 'node:fs/promises'
+import { readFile, stat } from '@factoria-js/support/fs/promises'
 import { PassThrough } from 'node:stream'
 import { after, describe, it } from 'node:test'
 import { isFactoriaError } from '@factoria-js/core'

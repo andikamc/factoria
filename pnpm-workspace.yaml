@@ -12,3 +12,5 @@ blockExoticSubdeps: true
 # oracledb runs in thin mode (pure JavaScript); its install script only builds the optional thick-mode binary.
 allowBuilds:
   oracledb: false
+# esbuild (the `fct build --minify` transform) runs from its platform optionalDependencies; its postinstall only verifies that binary.
+  esbuild: false

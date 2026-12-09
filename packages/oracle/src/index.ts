@@ -16,6 +16,7 @@
  *   pool (and its transaction queue) until the call settles.
  */
 import { FactoriaError } from '@factoria-js/core'
+import { abortReason as abortError } from '@factoria-js/support'
 import { toInteger } from '@factoria-js/database'
 import type { ConnectionConfig, DatabaseDriver, DbValue, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Row } from '@factoria-js/database'
 import type * as OracleDb from 'oracledb'
@@ -48,11 +49,6 @@ const CONNECTION_CODES: ReadonlySet<string> = new Set(['ORA-01017', 'ORA-12514',
 
 function isAborted(signal: AbortSignal | undefined): boolean {
   return signal?.aborted === true
-}
-
-function abortError(signal: AbortSignal): Error {
-  const reason: unknown = signal.reason
-  return reason instanceof Error ? reason : new DOMException('The query was aborted', 'AbortError')
 }
 
 function scrub(context: Context, message: string): string {

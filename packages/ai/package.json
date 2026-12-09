@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -31,12 +31,10 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria-js/core": "workspace:^",
-    "@factoria-js/http-client": "workspace:^"
+    "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
-    "@factoria-js/core": "workspace:*",
-    "@factoria-js/http-client": "workspace:*"
+    "@factoria-js/core": "workspace:*"
   },
   "repository": {
     "type": "git",

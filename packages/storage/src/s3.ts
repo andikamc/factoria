@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
-import { createReadStream } from 'node:fs'
-import { readFile, stat } from 'node:fs/promises'
+import { createReadStream } from '@factoria-js/support/fs'
+import { readFile, stat } from '@factoria-js/support/fs/promises'
 import { request as httpRequest } from 'node:http'
 import type { IncomingMessage } from 'node:http'
 import { request as httpsRequest } from 'node:https'
@@ -293,21 +293,21 @@ export function s3(options: S3DiskOptions): S3Disk {
      * it) is not retried and fails the upload.
      */
     const uploadPart = async (number: number, body: Uint8Array): Promise<void> => {
-      const send = async (): Promise<Response> => {
+      const sendPart = async (): Promise<Response> => {
         const response = await call('PUT', key, body, {}, { partNumber: String(number), uploadId }, uploadSignal)
         if (!response.ok) await failed(response, `UploadPart ${number}`, key)
         return response
       }
       let response: Response
       try {
-        response = await send()
+        response = await sendPart()
       } catch (cause) {
         // Retried once, and only when the failure came from the transport, not from S3. A part that was
         // cancelled because another part failed (cancelParts) or because the caller aborted must not be
         // sent again: that abort is the whole point.
         // Only a connection that never produced an answer is retried: `meta.reason` is the socket code.
         if (!isFactoriaError(cause) || cause.code !== 'FCT_E107' || typeof cause.meta.reason !== 'string' || uploadSignal.aborted || putOptions.signal?.aborted === true) throw cause
-        response = await send()
+        response = await sendPart()
       }
       const etag = response.headers.get('etag')
       await response.body?.cancel()
@@ -550,6 +550,7 @@ export function s3(options: S3DiskOptions): S3Disk {
       const prefix = directoryKey(directory)
       const listPrefix = prefix === '' ? '' : `${prefix}/`
       const recursive = listOptions.recursive === true
+      const signal = listOptions.signal
       const seenDirectories = new Set<string>()
       let token: string | undefined
       do {
@@ -557,7 +558,8 @@ export function s3(options: S3DiskOptions): S3Disk {
         if (listPrefix !== '') query.prefix = listPrefix
         if (!recursive) query.delimiter = '/'
         if (token !== undefined) query['continuation-token'] = token
-        const response = await call('GET', '', undefined, {}, query)
+        throwIfAborted(abortError(signal, listPrefix))
+        const response = await call('GET', '', undefined, {}, query, signal)
         if (!response.ok) await failed(response, 'ListObjectsV2', listPrefix)
         const xml = await response.text()
         for (const [, rawPrefix] of xml.matchAll(/<CommonPrefixes><Prefix>([^<]*)<\/Prefix><\/CommonPrefixes>/g)) {

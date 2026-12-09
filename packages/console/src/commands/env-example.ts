@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { Env, FactoriaError } from '@factoria-js/core'
 import type { EnvRule, EnvShape } from '@factoria-js/core'

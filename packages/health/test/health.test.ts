@@ -109,7 +109,7 @@ describe('health endpoints', () => {
 
   it('the database check reports degraded (200) or down (503) through an outage guard', async () => {
     const { createOutageGuard, database, defineDatabaseConfig, mysql } = await import('@factoria-js/database')
-    const { mkdtemp, rm } = await import('node:fs/promises')
+    const { mkdtemp, rm } = await import('@factoria-js/support/fs/promises')
     const { tmpdir } = await import('node:os')
     const { join } = await import('node:path')
     const dir = await mkdtemp(join(tmpdir(), 'fct-health-outage-'))

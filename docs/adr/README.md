@@ -42,3 +42,8 @@ Format: Michael Nygard, [Documenting Architecture Decisions](https://cognitect.c
 | [0024](0024-auth-user-sql-datatable-spreadsheet-errors.md) | First user from the CLI, datatables over client SQL, and translatable spreadsheet errors | Accepted |
 | [0025](0025-app-requests-and-remaining-group-c.md) | App requests and the remaining group C items | Accepted |
 | [0026](0026-github-packages-as-the-only-registry.md) | GitHub Packages as the only registry, published automatically on a change under `packages/` | Accepted |
+| [0027](0027-bundled-runtime-dependencies-and-batch-4.md) | Bundled runtime dependencies and batch 4 | Accepted |
+| [0028](0028-batch-5.md) | Batch 5 | Accepted |
+| [0029](0029-support-package.md) | The support package | Accepted |
+| [0030](0030-turbine.md) | Turbine, a cluster supervisor | Accepted |
+| [0031](0031-compiler.md) | The AOT compiler package (`@factoria-js/compiler`) | Accepted |

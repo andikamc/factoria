@@ -1,8 +1,8 @@
 import { FactoriaError, definePlugin } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import type { InertiaRoot, ViewRegistry } from '@factoria-js/view'
-import type { InertiaContext, InertiaOptions, InertiaPage } from './contracts.ts'
-import { partialOf, resolveProps } from './props.ts'
+import type { InertiaContext, InertiaOptions, InertiaPage, RenderOptions } from './contracts.ts'
+import { partialOf, resolveProps, type ResolvedProps } from './props.ts'
 
 declare module '@factoria-js/core' {
   interface HttpContext {
@@ -21,6 +21,17 @@ function withVary(headers: Headers): void {
   const vary = headers.get('vary')
   if (vary === null) headers.set('vary', 'X-Inertia')
   else if (!/(^|,)\s*x-inertia\s*(,|$)/i.test(vary)) headers.set('vary', `${vary}, X-Inertia`)
+}
+
+/** The page object fields of merged props and scroll metadata; each is present only when used. */
+function mergingFields(resolved: ResolvedProps): Partial<InertiaPage> {
+  return {
+    ...(resolved.mergeProps.length > 0 ? { mergeProps: resolved.mergeProps } : {}),
+    ...(resolved.prependProps.length > 0 ? { prependProps: resolved.prependProps } : {}),
+    ...(resolved.deepMergeProps.length > 0 ? { deepMergeProps: resolved.deepMergeProps } : {}),
+    ...(resolved.matchPropsOn.length > 0 ? { matchPropsOn: resolved.matchPropsOn } : {}),
+    ...(Object.keys(resolved.scrollProps).length > 0 ? { scrollProps: resolved.scrollProps } : {}),
+  }
 }
 
 function createContext(options: InertiaOptions, registry: ViewRegistry, ctx: HttpContext): InertiaContext {
@@ -48,7 +59,7 @@ function createContext(options: InertiaOptions, registry: ViewRegistry, ctx: Htt
       if (!isInertia(ctx)) return redirect(url)
       return new Response(null, { status: 409, headers: { 'x-inertia-location': url, vary: 'X-Inertia' } })
     },
-    async render(component, props = {}) {
+    async render(component, props = {}, renderOptions: RenderOptions = {}) {
       const current = await version()
 
       // A client with an outdated bundle must reload the whole page (GET only, as the protocol says).
@@ -60,12 +71,17 @@ function createContext(options: InertiaOptions, registry: ViewRegistry, ctx: Htt
       const sharedByOptions = (await options.share?.(ctx)) ?? {}
       const resolved = await resolveProps({ ...sharedByOptions, ...shared, ...props }, partial)
       const hasDeferred = Object.keys(resolved.deferred).length > 0
+      // `encryptHistory` is sent when it is on, or when a response sets it (so `false` can override a plugin default of `true`).
+      const encrypt = renderOptions.encryptHistory ?? options.encryptHistory ?? false
       const page: InertiaPage = {
         component,
         props: resolved.props,
         url: ctx.url.pathname + ctx.url.search,
         version: current,
         ...(hasDeferred ? { deferredProps: resolved.deferred } : {}),
+        ...(encrypt || renderOptions.encryptHistory !== undefined ? { encryptHistory: encrypt } : {}),
+        ...(renderOptions.clearHistory === true ? { clearHistory: true } : {}),
+        ...mergingFields(resolved),
       }
 
       if (isInertia(ctx)) {

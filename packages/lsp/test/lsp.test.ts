@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { spawn } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -84,6 +84,55 @@ describe('template language service', () => {
     } finally {
       server.kill()
     }
+  })
+
+  it('reports view graph problems from @factoria-js/compiler on the open file', () => {
+    const graphRoot = mkdtempSync(join(tmpdir(), 'fct-lsp-graph-'))
+    try {
+      const graphViews = join(graphRoot, 'resources', 'views')
+      mkdirSync(join(graphViews, 'components'), { recursive: true })
+      writeFileSync(join(graphViews, 'base.tpl.html'), '@layout(\'a\')\n<html>@yield("content")</html>\n')
+      writeFileSync(join(graphViews, 'a.tpl.html'), '@layout(\'b\')\n@yield("content")\n')
+      writeFileSync(join(graphViews, 'b.tpl.html'), '@layout(\'a\')\n@yield("content")\n')
+      writeFileSync(join(graphViews, 'list.tpl.html'), '@fragment(\'row\')\n<li>{{ name }}</li>\n@endfragment\n')
+      const service = createTemplateLanguageService({ viewsDir: graphViews })
+      const file = join(graphViews, 'page.tpl.html')
+
+      const missingLayout = "@layout('missing')\n<p>hi</p>\n"
+      const layoutDiagnostics = service.diagnose(missingLayout, file).filter((d) => d.source === 'factoria-compiler')
+      assert.deepEqual(layoutDiagnostics.map((d) => [d.range.start.line, d.code, d.message]), [[0, 'FCT_E109', "@layout('missing') names a view that does not exist"]])
+
+      const cycle = "@layout('a')\n<p>hi</p>\n"
+      const cycleDiagnostics = service.diagnose(cycle, join(graphViews, 'base.tpl.html')).filter((d) => d.source === 'factoria-compiler')
+      assert.ok(cycleDiagnostics.some((d) => d.code === 'FCT_E109' && d.message.startsWith('Circular @layout chain: ') && /a -> b -> a|b -> a -> b/.test(d.message)), JSON.stringify(cycleDiagnostics))
+
+      writeFileSync(join(graphViews, 'partials.tpl.html'), '<p>partial</p>\n')
+      const missingInclude = "@include('partials.missing')\n<p>hi</p>\n"
+      const includeDiagnostics = service.diagnose(missingInclude, file).filter((d) => d.source === 'factoria-compiler')
+      assert.deepEqual(includeDiagnostics.map((d) => [d.range.start.line, d.code]), [[0, 'FCT_E109']])
+
+      const unknownFragment = "@renderFragment('missing')\n"
+      const fragmentDiagnostics = service.diagnose(unknownFragment, file).filter((d) => d.source === 'factoria-compiler')
+      assert.deepEqual(fragmentDiagnostics.map((d) => [d.range.start.line, d.code]), [[0, 'FCT_E109']])
+
+      const definedFragment = "@fragment('row')\n<li>x</li>\n@endfragment\n@renderFragment('row')\n"
+      assert.deepEqual(service.diagnose(definedFragment, file).filter((d) => d.source === 'factoria-compiler'), [])
+    } finally {
+      rmSync(graphRoot, { recursive: true, force: true })
+    }
+  })
+
+  it('still reports graph problems when the file is outside viewsDir or viewsDir is missing', () => {
+    const service = createTemplateLanguageService({ viewsDir: join(tmpdir(), 'fct-lsp-no-such-views-dir') })
+    const unknownFragment = "@renderFragment('missing')\n"
+    const outside = service.diagnose(unknownFragment, join(tmpdir(), 'elsewhere', 'page.tpl.html')).filter((d) => d.source === 'factoria-compiler')
+    assert.deepEqual(outside.map((d) => [d.range.start.line, d.code]), [[0, 'FCT_E109']])
+  })
+
+  it('completes the newer template directives', () => {
+    const service = createTemplateLanguageService({ viewsDir: views })
+    const labels = service.complete('@', { line: 0, character: 1 }).map((item) => item.label)
+    for (const label of ['@fragment', '@cspNonce', '@json', '@formTrap']) assert.ok(labels.includes(label), `${label} is completed`)
   })
 
   it('ships a VS Code extension that starts the server for .tpl.html files', () => {

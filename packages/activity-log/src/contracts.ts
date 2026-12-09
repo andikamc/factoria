@@ -1,3 +1,5 @@
+import type { Database } from '@factoria-js/database/contracts'
+
 /** Who or what an entry is about: a type name (`'invoice'`) and an id. The id is stored as text. */
 export interface ActivitySubject {
   /** What kind of thing it is. Letters, digits and `_ . : -`, at most 64 characters. */
@@ -150,4 +152,38 @@ export interface ActivityLogOptions {
   readonly causerType?: string
   /** Extra dotted property paths to redact, on top of the keys `redact()` of `@factoria-js/core` already hides. */
   readonly redact?: readonly string[]
+  /**
+   * Chain every new entry to the one before it (`prev_hash`, `hash`), so an edited, deleted or reordered row is found by
+   * `verifyActivityChain()`. Needs `activityLogHashChainMigration()`. `{ key }` makes the hash an HMAC-SHA256 with that key,
+   * which an attacker with write access to the table cannot recompute. Default off.
+   */
+  readonly hashChain?: boolean | { readonly key?: string }
+}
+
+/** Options of {@link verifyActivityChain}. */
+export interface VerifyActivityChainOptions {
+  /** The database to read. Pass `() => app.container.make('db')` from a command or a job. */
+  readonly database: () => Pick<Database, 'from'>
+  /** The table name. Default `'activity_log'`. */
+  readonly table?: string
+  /** The HMAC key the chain was written with, when `hashChain` was given `{ key }`. */
+  readonly key?: string
+  /** Check entries from this id on. The entry before it anchors the chain. */
+  readonly from?: number
+  /** Check entries up to and including this id. */
+  readonly to?: number
+  /** Rows read per query, 1 to 1000. Default 500. */
+  readonly batchSize?: number
+}
+
+/** Why an entry failed the chain check: a missing hash after the chain started, a broken link, or a hash that does not match its row. */
+export type ActivityChainBreak = 'missing-hash' | 'link' | 'hash'
+
+/** Result of {@link verifyActivityChain}. `firstBad` names the first entry that fails. */
+export interface ActivityChainReport {
+  /** True when every checked entry verifies. */
+  readonly ok: boolean
+  /** Entries with a hash that were checked. Rows written before `hashChain` was on are skipped. */
+  readonly checked: number
+  readonly firstBad?: { readonly id: number; readonly reason: ActivityChainBreak }
 }

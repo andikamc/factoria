@@ -85,12 +85,19 @@ const githubHeaders = (signature: string) => new Headers({ 'x-hub-signature-256'
 test('github: X-Hub-Signature-256 over the raw body', () => {
   const secret = 'gh-secret'
   const sign = (body: string, key = secret) => `sha256=${createHmac('sha256', key).update(body).digest('hex')}`
-  assert.equal(verifyDelivery({ driver: 'github', secret, headers: githubHeaders(sign(BODY)), rawBody: BODY }).id, 'gh-1')
+  assert.equal(verifyDelivery({ driver: 'github', secret, headers: githubHeaders(sign(BODY)), rawBody: BODY }).id, `github:${createHash('sha256').update(BODY).digest('hex')}`)
   rejection(() => verifyDelivery({ driver: 'github', secret, headers: githubHeaders(sign(BODY, 'other')), rawBody: BODY }))
   rejection(() => verifyDelivery({ driver: 'github', secret, headers: githubHeaders(sign(BODY)), rawBody: `${BODY}x` }))
   rejection(() => verifyDelivery({ driver: 'github', secret, headers: githubHeaders('sha256=zz'), rawBody: BODY }))
   rejection(() => verifyDelivery({ driver: 'github', secret, headers: githubHeaders(sign(BODY).replace('sha256=', 'sha1=')), rawBody: BODY }))
   rejection(() => verifyDelivery({ driver: 'github', secret, headers: new Headers({ 'x-github-delivery': 'gh-1' }), rawBody: BODY }))
+})
+
+test('an empty signing secret verifies nothing (an HMAC with an empty key is public)', () => {
+  const forged = `sha256=${createHmac('sha256', '').update(BODY).digest('hex')}`
+  rejection(() => verifyDelivery({ driver: 'github', secret: '', headers: new Headers({ 'x-hub-signature-256': forged, 'x-github-delivery': 'gh-empty' }), rawBody: BODY }))
+  rejection(() => verifyDelivery({ driver: 'standard', secret: '', headers: new Headers(standardHeaders('msg_empty', BODY, nowSeconds, '')), rawBody: BODY, now: () => NOW }))
+  rejection(() => verifyDelivery({ driver: 'standard', secret: ['', SECRET], headers: new Headers(standardHeaders('msg_empty', BODY, nowSeconds, '')), rawBody: BODY, now: () => NOW }))
 })
 
 test('stripe: t= and v1= with the timestamp window', () => {
@@ -232,6 +239,47 @@ test('replay protection works across receivers sharing the cache (separate proce
   ;(await first.http.post('/hooks', { headers, body })).assertStatus(200)
   ;(await second.http.post('/hooks', { headers, body })).assertProblem(401, 'FCT_E108')
   assert.equal(handled.length, 1)
+})
+
+test('github: the replay id is SHA-256 of the signed body; X-GitHub-Delivery is exposed, never the key', () => {
+  const secret = 'gh-secret'
+  const signature = `sha256=${createHmac('sha256', secret).update(BODY).digest('hex')}`
+  const bodyKey = `github:${createHash('sha256').update(BODY).digest('hex')}`
+  const first = verifyDelivery({ driver: 'github', secret, headers: new Headers({ 'x-hub-signature-256': signature, 'x-github-delivery': 'gh-a' }), rawBody: BODY })
+  const resent = verifyDelivery({ driver: 'github', secret, headers: new Headers({ 'x-hub-signature-256': signature, 'x-github-delivery': 'gh-b' }), rawBody: BODY })
+  assert.equal(first.id, bodyKey)
+  assert.equal(resent.id, bodyKey)
+  assert.equal(first.deliveryId, 'gh-a')
+  assert.equal(resent.deliveryId, 'gh-b')
+})
+
+test('github: a signed delivery without X-GitHub-Delivery is still refused', () => {
+  const secret = 'gh-secret'
+  const signature = `sha256=${createHmac('sha256', secret).update(BODY).digest('hex')}`
+  rejection(() => verifyDelivery({ driver: 'github', secret, headers: new Headers({ 'x-hub-signature-256': signature }), rawBody: BODY }))
+  rejection(() => verifyDelivery({ driver: 'github', secret, headers: new Headers({ 'x-hub-signature-256': signature, 'x-github-delivery': '' }), rawBody: BODY }))
+})
+
+test('github: a captured delivery resent with a new X-GitHub-Delivery is refused as a replay', async () => {
+  const handled: WebhookEvent[] = []
+  await using app = await receiverApp({ driver: 'github', secret: 'gh' }, handled)
+  const body = '{"zen":"keep it logically awesome"}'
+  const signature = `sha256=${createHmac('sha256', 'gh').update(body).digest('hex')}`
+  const send = (delivery: string) => app.http.post('/hooks', { headers: { 'content-type': 'application/json', 'x-github-delivery': delivery, 'x-hub-signature-256': signature }, body })
+  ;(await send('captured-1')).assertStatus(200)
+  ;(await send('forged-2')).assertProblem(401, 'FCT_E108')
+  assert.equal(handled.length, 1)
+})
+
+test('github: two different signed bodies are both accepted', async () => {
+  const handled: WebhookEvent[] = []
+  await using app = await receiverApp({ driver: 'github', secret: 'gh' }, handled)
+  const send = (body: string, delivery: string) =>
+    app.http.post('/hooks', { headers: { 'content-type': 'application/json', 'x-github-delivery': delivery, 'x-hub-signature-256': `sha256=${createHmac('sha256', 'gh').update(body).digest('hex')}` }, body })
+  ;(await send('{"action":"opened"}', 'd-1')).assertStatus(200)
+  ;(await send('{"action":"closed"}', 'd-2')).assertStatus(200)
+  assert.equal(handled.length, 2)
+  assert.notEqual(handled[0]?.id, handled[1]?.id)
 })
 
 // ── outgoing ────────────────────────────────────────────────────────────────────────────────────

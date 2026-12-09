@@ -3,6 +3,7 @@ import { definePlugin } from '@factoria-js/core'
 import type { AppContext } from '@factoria-js/core'
 import type { HttpDriver, HttpKernel, ServerConfig } from './contracts.ts'
 import { createHttpKernel, mountRoutes, resolveServerConfig } from './kernel.ts'
+import { createMaintenanceCommands } from './commands.ts'
 import { createRouter } from './router.ts'
 
 /** How long graceful shutdown waits for in-flight requests before connections are forced closed. */
@@ -15,11 +16,13 @@ const httpPlugin = definePlugin<ServerConfig | undefined>({
     container.instance('http.config', resolveServerConfig(config))
     container.singleton('http.router', () => createRouter())
   },
-  boot({ container, hooks }) {
+  boot({ container, hooks, extend }) {
     // Mount routes once every plugin has booted, so `fct route:list` (which only registers and
     // boots the app) sees the same routes the server serves. `createHttpKernel` skips sources
     // already mounted here.
     hooks.on('app:booted', (app) => mountRoutes(app, container.make('http.router'), container.make('http.config').routes))
+    // `fct down` / `fct up` write and remove the maintenance state file the kernel reads.
+    for (const command of createMaintenanceCommands(() => container.make('http.config'))) extend.command(command)
   },
   // The server is started by createHttpServer(), not by the plugin lifecycle: `start` has nothing to do.
   start() {},

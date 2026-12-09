@@ -1,12 +1,12 @@
 {
   "name": "@factoria-js/pdf",
   "version": "1.1.0",
-  "description": "Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium or Chrome, over --remote-debugging-pipe, with no shell",
+  "description": "Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -31,10 +31,12 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria-js/core": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
-    "@factoria-js/core": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/support": "workspace:*"
   },
   "repository": {
     "type": "git",

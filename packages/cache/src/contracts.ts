@@ -93,6 +93,31 @@ export interface RememberOptions {
   readonly lockTtlMs?: number
 }
 
+/** Freshness windows of {@link CacheManager.flexible}, in ms. */
+export interface FlexibleOptions {
+  /** How long a computed value is served as fresh, in ms. */
+  readonly fresh: number
+  /** How long past `fresh` a stale value may still be served while one background refresh runs, in ms. */
+  readonly stale: number
+}
+
+/** A view of the cache where every key is filed under one or more tags. See {@link CacheManager.tags}. */
+export interface TaggedCache {
+  /** The tag names, sorted and without duplicates. */
+  readonly tags: readonly string[]
+  /** Returns the value stored under `key` for the tags' current versions, or `undefined`. */
+  get<T = unknown>(key: string): Promise<T | undefined>
+  /** Stores a value under `key`, filed under the tags. */
+  put(key: string, value: unknown, ttlMs?: number): Promise<void>
+  /** Like {@link CacheManager.remember}, but the entry is filed under the tags. */
+  remember<T>(key: string, ttlMs: number | undefined, compute: () => Promise<T> | T, options?: RememberOptions): Promise<T>
+  /**
+   * Invalidates every entry filed under any of the tags by bumping each tag's version. Old entries become
+   * unreachable at once but are only removed when their TTL ends, so they stay in the store until then.
+   */
+  flush(): Promise<void>
+}
+
 /** The `'cache'` container binding. */
 export interface CacheManager extends CacheStore {
   /** The names of the configured stores. */
@@ -111,6 +136,18 @@ export interface CacheManager extends CacheStore {
   lock(name: string, ttlMs: number): Lock
   /** A concurrency limiter on the default store. */
   funnel(name: string, options: FunnelOptions): Funnel
+  /**
+   * Entries filed under one or more tags, on the default store. A flush of a tag makes every entry filed
+   * under it unreachable, while entries under other tags are untouched. Throws FCT_E097 when `names` is empty.
+   */
+  tags(names: readonly string[]): TaggedCache
+  /**
+   * Stale-while-revalidate. Within `fresh` it returns the stored value. Between `fresh` and `fresh + stale`
+   * it returns the stale value at once and starts one background refresh, which only one process runs at a
+   * time; a refresh that fails is logged and the stale value is kept. Past that window, or on a miss, it
+   * computes synchronously (with the same single-flight as {@link CacheManager.remember}).
+   */
+  flexible<T>(key: string, policy: FlexibleOptions, compute: () => Promise<T> | T, options?: RememberOptions): Promise<T>
 }
 
 /** Configuration of one store. Build with `memoryStore()`, `databaseStore()` or `failoverStore()`. */

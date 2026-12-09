@@ -1,156 +1,155 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { test } from 'node:test'
-import { FactoriaError } from '@factoria-js/core'
+import { after, before, beforeEach, describe, it } from 'node:test'
+import { isFactoriaError } from '@factoria-js/core'
 import { createDatabaseManager, createMigrator, defineDatabaseConfig, sqlite } from '@factoria-js/database'
+import type { DatabaseManager } from '@factoria-js/database'
+import { local } from '@factoria-js/storage'
 import { media, mediaMigration } from '../src/index.ts'
-import type { Disk } from '@factoria-js/storage'
+import type { MediaConfig } from '../src/index.ts'
 
-/** A disk that keeps its objects in a Map, so a test can assert the key and the content. */
-function memoryDisk(): Disk & { readonly objects: Map<string, Uint8Array> } {
-  const objects = new Map<string, Uint8Array>()
-  return {
-    visibility: 'public',
-    objects,
-    async put(path, contents) {
-      if (typeof contents === 'string') objects.set(path, new TextEncoder().encode(contents))
-      else if (contents instanceof Uint8Array) objects.set(path, contents)
-      else objects.set(path, new Uint8Array(await new Response(contents).arrayBuffer()))
-    },
-    async get(path) {
-      const value = objects.get(path)
-      if (value === undefined) throw new FactoriaError('FCT_E105', 'File not found.')
-      return value
-    },
-    async stream(path) {
-      const bytes = await this.get(path)
-      const copy = new Uint8Array(bytes.byteLength)
-      copy.set(bytes)
-      return new Blob([copy]).stream()
-    },
-    async exists(path) {
-      return objects.has(path)
-    },
-    async delete(path) {
-      objects.delete(path)
-    },
-    url(path) {
-      return `https://cdn.test/${path}`
-    },
-    async temporaryUrl(path, seconds) {
-      return `https://cdn.test/${path}?expires=${seconds}`
-    },
+const code = (expected: string) => (error: unknown) => isFactoriaError(error) && error.code === expected
+
+describe('@factoria-js/media', () => {
+  let manager: DatabaseManager
+  let root: string
+  let config: (overrides?: Partial<MediaConfig>) => MediaConfig
+
+  before(async () => {
+    root = mkdtempSync(join(tmpdir(), 'fct-media-'))
+    manager = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: join(root, 'media.sqlite') }) } }))
+    await createMigrator({ database: manager, migrations: { '0001_media': mediaMigration() } }).migrate()
+  })
+
+  beforeEach(async () => {
+    await manager.rawQuery('delete from media')
+    const disk = local({ root: join(root, String(Math.random())) })
+    config = (overrides = {}) => ({
+      model: 'Post',
+      disk,
+      diskName: 'local',
+      db: manager,
+      collections: {
+        default: {},
+        images: { accept: ['image/png'], maxSize: 1024 },
+        avatar: { singleFile: true },
+      },
+      ...overrides,
+    })
+  })
+
+  after(async () => {
+    await manager.close()
+  })
+
+  function fileWith(name: string, contents: string): string {
+    const dir = mkdtempSync(join(root, 'file-'))
+    const path = join(dir, name)
+    writeFileSync(path, contents)
+    return path
   }
-}
 
-async function setup(collections: Record<string, unknown>) {
-  const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
-  await createMigrator({ database: db, migrations: { '001_media': mediaMigration() } }).migrate()
-  const disk = memoryDisk()
-  const api = media(42, { model: 'Post', disk, diskName: 'public', db, collections: collections as never })
-  return { db, disk, api }
-}
+  it('adds a file from a path, storing it under a key built from ids', async () => {
+    const api = media(7, config())
+    const item = await api.addFromPath(fileWith('My Photo.txt', 'hello'), { name: 'Hi' })
+    assert.equal(item.collection, 'default')
+    assert.equal(item.name, 'Hi')
+    assert.equal(item.size, 5)
+    assert.match(item.key, /^post\/7\/[0-9a-f-]{36}\/My-Photo\.txt$/)
+    assert.equal(item.disk, 'local')
+    assert.equal(await config().disk.exists(item.key), true)
+  })
 
-const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+  it('lists, orders and finds the first item of a collection', async () => {
+    const api = media(1, config())
+    const a = await api.addFromPath(fileWith('a.txt', 'a'))
+    const b = await api.addFromPath(fileWith('b.txt', 'b'))
+    assert.deepEqual((await api.get()).map((item) => item.id), [a.id, b.id])
+    assert.equal((await api.first())?.id, a.id)
+    await api.reorder('default', [b.id])
+    assert.deepEqual((await api.get()).map((item) => item.id), [b.id, a.id])
+  })
 
-test('a stored upload lands under a key built by the package, never from the client name', async () => {
-  const { disk, api } = await setup({ images: { accept: ['image/png'] } })
-  const row = await api.addFromUpload({ name: '../../etc/passwd.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  assert.match(row.path, /^models\/post\/42\/[0-9a-f-]{36}-etc-passwd\.png$/)
-  assert.ok(!row.path.includes('..'))
-  assert.equal(disk.objects.size, 1)
-  assert.deepEqual(Array.from(disk.objects.get(row.path)!), Array.from(PNG))
-})
+  it('refuses a type the collection does not accept (FCT_E104)', async () => {
+    const api = media(1, config())
+    await assert.rejects(api.addFromPath(fileWith('a.txt', 'a'), { collection: 'images' }), code('FCT_E104'))
+  })
 
-test('an unaccepted MIME type is refused with FCT_E145 and nothing is stored', async () => {
-  const { disk, api } = await setup({ docs: { accept: ['application/pdf'] } })
-  await assert.rejects(api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'docs' }), (error: unknown) => (error as FactoriaError).code === 'FCT_E145')
-  assert.equal(disk.objects.size, 0)
-})
+  it('refuses a file over the collection maxSize (FCT_E104)', async () => {
+    const api = media(1, config())
+    await assert.rejects(api.addFromPath(fileWith('big.png', 'x'.repeat(2048)), { collection: 'images' }), code('FCT_E104'))
+  })
 
-test('a file over maxSize is refused with FCT_E145', async () => {
-  const { api } = await setup({ tiny: { maxSize: 2 } })
-  await assert.rejects(api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'tiny' }), (error: unknown) => (error as FactoriaError).code === 'FCT_E145')
-})
+  it('refuses an undefined collection (FCT_E163)', async () => {
+    const api = media(1, config())
+    await assert.rejects(api.addFromPath(fileWith('a.txt', 'a'), { collection: 'nope' }), code('FCT_E163'))
+  })
 
-test('an undefined collection is FCT_E146', async () => {
-  const { api } = await setup({ images: {} })
-  await assert.rejects(api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'nope' }), (error: unknown) => (error as FactoriaError).code === 'FCT_E146')
-})
+  it('keeps one file in a singleFile collection', async () => {
+    const api = media(1, config())
+    const first = await api.addFromPath(fileWith('one.txt', 'one'), { collection: 'avatar' })
+    const second = await api.addFromPath(fileWith('two.txt', 'two'), { collection: 'avatar' })
+    assert.deepEqual((await api.get('avatar')).map((item) => item.id), [second.id])
+    assert.equal(await config().disk.exists(first.key), false)
+  })
 
-test('a failing conversion is FCT_E147 and the original is kept', async () => {
-  const { disk, api, db } = await setup({ images: { conversions: { thumb: { convert: async () => { throw new Error('no image library') } } } } })
-  await assert.rejects(api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' }), (error: unknown) => (error as FactoriaError).code === 'FCT_E147')
-  const rows = (await db.from('media').get()) as unknown[]
-  assert.equal(rows.length, 0, 'the row is not written')
-  assert.equal(disk.objects.size, 1, 'the original object stays')
-})
+  it('runs conversions immediately and exposes them by name', async () => {
+    const api = media(1, config({
+      collections: {
+        default: {
+          conversions: {
+            thumb: async ({ path }) => {
+              const out = fileWith('thumb.txt', `small:${path}`)
+              return { path: out, mime: 'text/plain' }
+            },
+          },
+        },
+      },
+    }))
+    const item = await api.addFromPath(fileWith('pic.txt', 'pixels'))
+    assert.ok(item.conversions['thumb'])
+    const reloaded = (await api.get())[0]!
+    assert.equal(await config().disk.exists(reloaded.conversions['thumb']!), true)
+    assert.match(api.url(reloaded, 'thumb'), /conversions\/thumb\.txt$/)
+  })
 
-test('a working conversion is stored beside the original and has its own URL', async () => {
-  const dir = mkdtempSync(join(tmpdir(), 'fct-media-'))
-  const derived = join(dir, 'thumb.png')
-  writeFileSync(derived, new Uint8Array([1, 2, 3]))
-  try {
-    const { disk, api } = await setup({ images: { conversions: { thumb: { convert: async () => ({ path: derived, mimeType: 'image/png' }) } } } })
-    const row = await api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-    assert.equal(row.conversions.thumb?.mimeType, 'image/png')
-    assert.equal(disk.objects.size, 2)
-    assert.equal(await api.url(row), `https://cdn.test/${row.path}`)
-    assert.equal(await api.url(row, 'thumb'), `https://cdn.test/${row.conversions.thumb!.path}`)
-    assert.equal(await api.temporaryUrl(row, 60, 'thumb'), `https://cdn.test/${row.conversions.thumb!.path}?expires=60`)
-  } finally {
-    rmSync(dir, { recursive: true, force: true })
-  }
-})
+  it('reports a failing conversion as FCT_E163 and keeps the original', async () => {
+    const api = media(1, config({
+      collections: {
+        default: {
+          conversions: {
+            broken: async () => {
+              throw new Error('boom')
+            },
+          },
+        },
+      },
+    }))
+    await assert.rejects(api.addFromPath(fileWith('pic.txt', 'pixels')), code('FCT_E163'))
+  })
 
-test('singleFile keeps only the newest upload, removing the previous row and object', async () => {
-  const { disk, api } = await setup({ avatar: { singleFile: true } })
-  const first = await api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'avatar' })
-  const second = await api.addFromUpload({ name: 'b.png', mimeType: 'image/png', bytes: PNG }, { collection: 'avatar' })
-  const rows = await api.get('avatar')
-  assert.equal(rows.length, 1)
-  assert.equal(rows[0]!.id, second.id)
-  assert.notEqual(first.id, second.id)
-  assert.equal(disk.objects.has(first.path), false)
-  assert.equal(disk.objects.has(second.path), true)
-})
+  it('removes disk objects and the row on delete and clear', async () => {
+    const api = media(1, config())
+    const item = await api.addFromPath(fileWith('gone.txt', 'bye'))
+    await api.delete(item)
+    assert.equal(await config().disk.exists(item.key), false)
+    assert.equal((await api.get()).length, 0)
 
-test('get and first read one collection in order, ignoring the others', async () => {
-  const { api } = await setup({ images: {}, docs: {} })
-  await api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  await api.addFromUpload({ name: 'b.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  await api.addFromUpload({ name: 'c.pdf', mimeType: 'application/pdf', bytes: PNG }, { collection: 'docs' })
-  assert.deepEqual((await api.get('images')).map((row) => row.fileName), ['a.png', 'b.png'])
-  assert.equal((await api.first('docs'))?.fileName, 'c.pdf')
-  assert.equal((await api.get()).length, 3)
-})
+    const kept = await api.addFromPath(fileWith('x.txt', 'x'))
+    await api.clear()
+    assert.equal(await config().disk.exists(kept.key), false)
+  })
 
-test('reorder lists the named ids first and keeps the rest after them', async () => {
-  const { api } = await setup({ images: {} })
-  const one = await api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  const two = await api.addFromUpload({ name: 'b.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  const three = await api.addFromUpload({ name: 'c.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  await api.reorder('images', [three.id, one.id])
-  assert.deepEqual((await api.get('images')).map((row) => row.id), [three.id, one.id, two.id])
-})
+  it('keeps items of different model ids apart', async () => {
+    await media(1, config()).addFromPath(fileWith('one.txt', 'one'))
+    assert.equal((await media(2, config()).get()).length, 0)
+  })
 
-test('delete removes the row and every object of it; clear empties one collection', async () => {
-  const { disk, api } = await setup({ images: {}, docs: {} })
-  const image = await api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images' })
-  await api.addFromUpload({ name: 'c.pdf', mimeType: 'application/pdf', bytes: PNG }, { collection: 'docs' })
-  await api.delete(image)
-  assert.equal(disk.objects.has(image.path), false)
-  assert.equal((await api.get('images')).length, 0)
-  await api.clear('docs')
-  assert.equal((await api.get('docs')).length, 0)
-  assert.equal(disk.objects.size, 0)
-})
-
-test('properties and a display name are stored with the row', async () => {
-  const { api } = await setup({ images: {} })
-  const row = await api.addFromUpload({ name: 'a.png', mimeType: 'image/png', bytes: PNG }, { collection: 'images', name: 'Cover', properties: { alt: 'a cat' } })
-  assert.equal(row.name, 'Cover')
-  assert.deepEqual(row.properties, { alt: 'a cat' })
+  it('builds a url from the disk key', async () => {
+    const api = media(1, config())
+    const item = await api.addFromPath(fileWith('u.txt', 'u'))
+    assert.equal(api.url(item), config().disk.url(item.key))
+  })
 })

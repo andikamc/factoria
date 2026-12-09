@@ -14,7 +14,7 @@ import type { ConnectionOptions } from 'node:tls'
 import { FactoriaError } from '@factoria-js/core'
 import type * as Pg from 'pg'
 import type { ColumnType, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Queryable, Row } from '../contracts.ts'
-import { invalidIdentifier, literal } from '../dialects/base.ts'
+import { invalidIdentifier, isRowLockRefusal, literal } from '../dialects/base.ts'
 import { parseJsonColumn } from '../dialects/base.ts'
 import { postgresDialect } from '../dialects/postgres.ts'
 import { resolveConnectRetry, withConnectRetry } from '../retry.ts'
@@ -211,6 +211,8 @@ function queryError(context: Context, error: unknown, bindings: readonly DbValue
   if (typeof raw?.constraint === 'string') meta.constraint = raw.constraint
   if (typeof raw?.table === 'string') meta.table = raw.table
   if (typeof raw?.column === 'string') meta.column = raw.column
+  // 55P03 is what NOWAIT raises (and what lock_timeout raises too).
+  if (isRowLockRefusal(raw)) return new FactoriaError('FCT_E165', scrub(context, message), { cause: error, meta })
   return new FactoriaError('FCT_E071', scrub(context, message), { cause: error, meta })
 }
 

@@ -26,6 +26,8 @@ export function dockerfile(out = 'dist', options: DockerfileOptions = {}): strin
   // container unhealthy, and an orchestrator restarts unhealthy containers.
   const healthcheck = options.healthcheck !== true ? '' : HEALTHCHECK
   const nodeImage = options.nodeImage ?? 'node:26-alpine'
+  // Source maps are written by a minified build; the flag makes stack traces name the original .ts lines.
+  const cmd = options.sourceMaps === true ? `CMD ["node", "--enable-source-maps", "${out}/bin/server.js"]` : `CMD ["node", "${out}/bin/server.js"]`
   if (!NODE_IMAGE.test(nodeImage)) {
     throw new FactoriaError('FCT_E098', `Docker image "${nodeImage}" is not a valid image reference (letters, digits and . _ - : / @ only).`)
   }
@@ -69,7 +71,7 @@ COPY --from=build /app/${out} ./${out}
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 ${copyLines}${writableLines}USER node
-${healthcheck}CMD ["node", "${out}/bin/server.js"]
+${healthcheck}${cmd}
 `
 }
 
@@ -90,6 +92,8 @@ export interface DockerfileOptions {
   readonly patches?: boolean
   /** The base image for both stages; defaults to `node:26-alpine`. */
   readonly nodeImage?: string
+  /** Start Node with `--enable-source-maps`; set when the build wrote `.js.map` files. Off keeps the Dockerfile unchanged. */
+  readonly sourceMaps?: boolean
 }
 
 /** A Docker image reference: no quotes, spaces or shell characters, so it is safe in a `FROM` line. */
@@ -190,5 +194,6 @@ coverage
 dist
 tests
 storage
+.factoria
 `
 }

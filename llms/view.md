@@ -53,6 +53,8 @@ export function routes(router: Router): void {
 ```
 
 - `ctx.view.render(name, data, init?)` returns a `Response` with `content-type: text/html; charset=utf-8`.
+- `ctx.view.render('users.index#rows', data)` renders one fragment of a view (`@fragment('rows')` in a template). An engine without fragments answers `FCT_E109`.
+- Templates read the request's CSP nonce with `@cspNonce`; the engine receives the request as `ctx.http`, so `ctx.state.cspNonce` set by your middleware reaches the template and the `@vite` tags.
 - `ctx.view.share(key, value)` adds data for this request only. Data given to `render` wins over shared data.
 - Every render is published on the `factoria:view.render` tracing channel.
 - Rendering without an installed engine, or with an unknown one, is `FCT_E109`.

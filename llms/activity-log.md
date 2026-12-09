@@ -114,6 +114,26 @@ import type { ActivityLog } from '@factoria-js/activity-log'
 export const pruneActivity = (activity: ActivityLog) => activity.prune({ olderThanDays: 90 })
 ```
 
+### Tamper-evident chain
+
+With `hashChain: true`, each entry stores `prev_hash` and `hash = SHA-256(prev_hash || canonical JSON of the entry)`. Run
+`activityLogHashChainMigration()` first. `hashChain: { key }` uses HMAC-SHA256 instead, so someone with write access to the table
+cannot recompute the hashes without the key.
+
+```ts
+import { activityLogHashChainMigration } from '@factoria-js/activity-log'
+
+export const chainMigration = activityLogHashChainMigration()
+```
+
+`verifyActivityChain({ database, key?, from?, to?, batchSize? })` walks the entries in batches and returns
+`{ ok, checked, firstBad? }`. `firstBad` gives the id and reason (`hash`, `link` or `missing-hash`). The `activity:verify` command
+runs it and exits non-zero with `FCT_E156`; set `ACTIVITY_LOG_HASH_KEY` in the environment when the chain uses a key.
+
+Concurrency: on SQLite, writers are serialised, so each insert reads the last hash and writes its own in one transaction. On
+PostgreSQL or MySQL two concurrent writers may read the same predecessor; verification then reports a `link` break instead of
+forking the chain silently. Rows written before the migration are not hashed and are skipped.
+
 ## Options
 
 | Option       | Default          | Meaning                                                                 |
@@ -147,7 +167,9 @@ separate implementation for Factoria, no code copied.
 import type {} from '@factoria-js/database'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
-export { DEFAULT_ACTIVITY_TABLE, activityLogMigration, activityLogOutcomeMigration } from './migration.ts'
+export { DEFAULT_ACTIVITY_TABLE, activityLogHashChainMigration, activityLogMigration, activityLogOutcomeMigration } from './migration.ts'
 export { activityLog } from './plugin.ts'
 export { createActivityLog } from './service.ts'
+export { verifyActivityChain } from './verify.ts'
+export { activityVerifyCommand } from './command.ts'
 ```

@@ -1,4 +1,4 @@
-import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { dirname, join } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 import {

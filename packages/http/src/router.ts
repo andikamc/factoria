@@ -16,6 +16,7 @@ import type {
   Router,
 } from './contracts.ts'
 import { compareSpecificity, compilePattern, joinPatterns } from './pattern.ts'
+import { buildUrl } from './url.ts'
 import type { CompiledPattern } from './pattern.ts'
 
 /** A route after mounting: full pattern, merged middleware and plugins. The kernel serves these. */
@@ -47,7 +48,7 @@ interface RouterState {
 }
 
 const VALID_METHODS: ReadonlySet<string> = new Set(['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])
-const INHERITABLE_GROUP_OPTIONS = ['timeout', 'timeoutMode', 'bodyLimit', 'deprecated', 'errorFormat'] as const
+const INHERITABLE_GROUP_OPTIONS = ['timeout', 'timeoutMode', 'bodyLimit', 'deprecated', 'errorFormat', 'version'] as const
 
 const states = new WeakMap<Router, RouterState>()
 
@@ -143,6 +144,7 @@ export function defineRoutes(register: (router: Router) => void): RouteFile {
 function validateMounted(mounted: readonly MountedRoute[]): void {
   const names = new Map<string, MountedRoute>()
   const shapes = new Map<string, MountedRoute>()
+  const versions = new Map<string, Set<string>>()
   for (const route of mounted) {
     const name = route.entry.name
     if (name !== undefined) {
@@ -158,13 +160,36 @@ function validateMounted(mounted: readonly MountedRoute[]): void {
     }
     const key = `${route.method} ${route.compiled.shape}`
     const other = shapes.get(key)
-    if (other !== undefined) {
+    const version = route.options.version
+    if (version === undefined) {
+      if (other !== undefined) {
+        throw new FactoriaError(
+          'FCT_E046',
+          `Duplicate route ${route.method} ${route.entry.pattern}: it overlaps ${other.method} ${other.entry.pattern}.`,
+          { meta: { method: route.method, pattern: route.entry.pattern } },
+        )
+      }
+      shapes.set(key, route)
+      continue
+    }
+    // Versioned routes may share a shape only with each other, and only under distinct versions.
+    if (other !== undefined && other.options.version === undefined) {
       throw new FactoriaError(
         'FCT_E046',
-        `Duplicate route ${route.method} ${route.entry.pattern}: it overlaps ${other.method} ${other.entry.pattern}.`,
-        { meta: { method: route.method, pattern: route.entry.pattern } },
+        `Duplicate route ${route.method} ${route.entry.pattern}: version "${version}" overlaps the unversioned ${other.method} ${other.entry.pattern}.`,
+        { meta: { method: route.method, pattern: route.entry.pattern, version } },
       )
     }
+    const seen = versions.get(key) ?? new Set<string>()
+    if (seen.has(version)) {
+      throw new FactoriaError(
+        'FCT_E046',
+        `Duplicate route ${route.method} ${route.entry.pattern}: version "${version}" is already served by another route with this shape.`,
+        { meta: { method: route.method, pattern: route.entry.pattern, version } },
+      )
+    }
+    seen.add(version)
+    versions.set(key, seen)
     shapes.set(key, route)
   }
 }
@@ -266,6 +291,10 @@ function makeRouter(state: RouterState, scope: Scope): Router {
     list() {
       validateMounted(state.mounted)
       return state.mounted.map((route) => route.entry)
+    },
+    url(name, params, options) {
+      validateMounted(state.mounted)
+      return buildUrl(state.mounted.map((route) => route.entry), name, params, options)
     },
   }
   states.set(router, state)

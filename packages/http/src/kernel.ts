@@ -7,6 +7,7 @@ import {
   FactoriaError,
   TRACING_CHANNELS,
   createRequestContext,
+  disposeRequestContext,
   isFactoriaError,
   markRequestBound,
   runWithContext,
@@ -14,10 +15,13 @@ import {
   traceAsync,
 } from '@factoria-js/core'
 import type { AppContext, HookEmitter, HttpContext, Lazy, ProblemDetails, RouteInfo, StandardSchemaV1, ValidationIssue } from '@factoria-js/core'
+import { randomToken } from '@factoria-js/support/crypto'
+import { isIPv6 } from 'node:net'
 import { capRequestBody, parseBody, checkContentLength, searchParamsToRecord } from './body.ts'
 import type {
   ErrorFormat,
   FetchOptions,
+  SecurityHeadersOptions,
   HandlerContext,
   HttpKernel,
   HttpRequestTraceContext,
@@ -38,11 +42,26 @@ import { node } from './driver.ts'
 import { applyHeaders, deprecationHeaders, resolveIdempotency, runIdempotent } from './route-extras.ts'
 import type { ResolvedIdempotency } from './route-extras.ts'
 import { SERVER_DEFAULTS, clientAddress, finalizeResponse, isInternalHeader, isSecureRequest, isValidRequestId, resolveSecurityHeaders, stripInternalRequestHeaders } from './headers.ts'
-import { matchRoute, splitPath } from './pattern.ts'
-import { createResponseHelpers, problemResponse, toResponse } from './response.ts'
+import { createRouteMatcher, splitPath } from './pattern.ts'
+import type { MatchResult } from './pattern.ts'
+import { createResponseHelpers, problemResponse, rawBodyOf, toResponse } from './response.ts'
 import { prefersHtml, renderDevErrorPage } from './dev-error-page.ts'
 import { createRouter, mountedRoutes } from './router.ts'
 import type { MountedRoute } from './router.ts'
+import { assertSupportedVersions, createVersionedMatcher, readRequestVersion, resolveVersioning, unsupportedVersion } from './versioning.ts'
+import { MAINTENANCE_COOKIE, createMaintenanceGate, defaultMaintenanceFile, isMaintenanceExempt, maintenanceError, safeEqual } from './maintenance.ts'
+import {
+  CSP_REPORT_MAX_BYTES,
+  applyNonce,
+  createNonce,
+  isCspReportType,
+  logCspReport,
+  parseCspReport,
+  readCspReport,
+  reportingDirectives,
+  resolveCspReportPath,
+  wantsNonce,
+} from './csp.ts'
 import { toStandardSchema, validatePart, validateResponse } from './validation.ts'
 import type { InputPart } from './validation.ts'
 
@@ -135,6 +154,40 @@ function withBody(response: Response, body: ReadableStream<Uint8Array>): Respons
   return new Response(body, { status: response.status, statusText: response.statusText, headers: response.headers })
 }
 
+/** Each `allowedHosts` entry is a host name, an IP literal or a `.domain` suffix; anything else is a config error. */
+function validateAllowedHosts(entries: readonly string[]): string[] {
+  return entries.map((entry) => {
+    const bare = typeof entry === 'string' ? entry.replace(/^\[|\]$/g, '') : ''
+    const valid = bare !== '' && !/[/\s*]/.test(bare) && (!bare.includes(':') || isIPv6(bare))
+    if (!valid) {
+      throw new FactoriaError('FCT_E011', `Invalid server config: allowedHosts entry ${JSON.stringify(entry)} must be a host name, an IP address or a .domain without a path, space, "*" or port.`)
+    }
+    // Stored in the form hostName() gives a request: IPv6 compressed without brackets, lowercase, no trailing dot.
+    if (isIPv6(bare)) return new URL(`http://[${bare}]`).hostname.slice(1, -1)
+    const name = bare.toLowerCase()
+    return name.endsWith('.') ? name.slice(0, -1) : name
+  })
+}
+
+/** Host name of a Host or `:authority` value: no port, no brackets, lowercase, one trailing dot dropped. */
+function hostName(host: string): string {
+  let name = host
+  if (name.startsWith('[')) {
+    const end = name.indexOf(']')
+    name = end === -1 ? name : name.slice(1, end)
+  } else {
+    const colon = name.lastIndexOf(':')
+    if (colon !== -1 && name.indexOf(':') === colon) name = name.slice(0, colon)
+  }
+  name = name.toLowerCase()
+  return name.endsWith('.') ? name.slice(0, -1) : name
+}
+
+/** True when `name` is one of `allowed`, or under a `.domain` entry. */
+function hostAllowed(name: string, allowed: readonly string[]): boolean {
+  return allowed.some((entry) => (entry.startsWith('.') ? name === entry.slice(1) || name.endsWith(entry) : name === entry))
+}
+
 /** Applies the defaults documented on `ServerConfig` and validates the numbers. */
 export function resolveServerConfig(config: ServerConfig = {}): ResolvedServerConfig {
   const port = config.port ?? SERVER_DEFAULTS.port
@@ -153,10 +206,14 @@ export function resolveServerConfig(config: ServerConfig = {}): ResolvedServerCo
     securityHeaders: resolveSecurityHeaders(config.securityHeaders),
     internalHeaderPrefixes: Object.freeze([...(config.internalHeaderPrefixes ?? SERVER_DEFAULTS.internalHeaderPrefixes)]),
     trustProxy: config.trustProxy ?? false,
+    allowedHosts: config.allowedHosts === undefined ? undefined : Object.freeze(validateAllowedHosts(config.allowedHosts)),
     routes: Object.freeze([...(config.routes ?? [])]),
     middleware: Object.freeze([...(config.middleware ?? [])]),
     compression: resolveCompression(config.compression),
     errorFormat: config.errorFormat,
+    apiVersioning: config.apiVersioning,
+    maintenance: config.maintenance,
+    cspReport: config.cspReport,
   })
 }
 
@@ -171,6 +228,15 @@ async function unwrapLazy<T>(source: unknown, accepts: (value: unknown, loaded: 
   if (!accepts(value, true) && typeof value === 'object' && value !== null && 'default' in value) value = value.default
   if (accepts(value, true)) return value
   throw new FactoriaError('FCT_E025', `${BOOT_PREFIX} ${label}: the loader did not return the expected value (or a module with a default export of it).`)
+}
+
+/**
+ * Answer for a visit to `/<secret>` while down: sets the bypass cookie (HttpOnly, SameSite=Lax, Secure over
+ * HTTPS) and redirects to `/`. The cookie holds the kernel's random token, never the secret.
+ */
+function bypassRedirect(secure: boolean, token: string): Response {
+  const cookie = [`${MAINTENANCE_COOKIE}=${token}`, 'Path=/', 'HttpOnly', 'SameSite=Lax', ...(secure ? ['Secure'] : [])].join('; ')
+  return new Response(null, { status: 302, headers: { location: '/', 'set-cookie': cookie } })
 }
 
 const isRouteFile = (value: unknown): value is RouteFile =>
@@ -239,7 +305,8 @@ function toWebRequest(req: IncomingMessage, signal: AbortSignal): Request {
   }
   const encrypted = (req.socket as { encrypted?: boolean }).encrypted === true
   const headers = new Headers()
-  for (const [name, value] of Object.entries(req.headers)) {
+  for (const name in req.headers) {
+    const value = req.headers[name]
     if (name.startsWith(':') || value === undefined) continue
     try {
       if (Array.isArray(value)) for (const item of value) headers.append(name, item)
@@ -310,6 +377,35 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
   // ── routes ────────────────────────────────────────────────────────────────
   const router = app.container.has('http.router') ? app.container.make('http.router') : createRouter()
   await mountRoutes(app, router, resolved.routes)
+  // Security headers per response: the nonce replaces `{nonce}`, and reporting directives are added when `cspReport` is set.
+  const reporting = resolved.cspReport === undefined ? undefined : reportingDirectives(resolveCspReportPath(resolved.cspReport))
+  const securityFor = (nonce: string | undefined): Required<SecurityHeadersOptions> => {
+    let policy = resolved.securityHeaders.contentSecurityPolicy
+    if (policy !== false && nonce !== undefined) policy = applyNonce(policy, nonce)
+    if (policy !== false && reporting !== undefined) policy = `${policy}; ${reporting.directives}`
+    return { ...resolved.securityHeaders, contentSecurityPolicy: policy }
+  }
+  // The CSP report endpoint: a POST route that never answers an error to the browser. Only mounted when `cspReport` is set.
+  if (resolved.cspReport !== undefined) {
+    const reportPath = resolveCspReportPath(resolved.cspReport)
+    const onReport = resolved.cspReport.onReport
+    router.post(reportPath, { bodyLimit: CSP_REPORT_MAX_BYTES }, async (ctx) => {
+      const type = ctx.headers.get('content-type')
+      if (isCspReportType(type)) {
+        const body = await readCspReport(ctx.request)
+        if (body !== undefined) {
+          const report = parseCspReport(type ?? '', body)
+          try {
+            if (onReport !== undefined) onReport(report, ctx)
+            else logCspReport(logger, report)
+          } catch (error) {
+            logger.error({ err: describeError(error) }, 'cspReport.onReport threw; the report is dropped')
+          }
+        }
+      }
+      return new Response(null, { status: 204 })
+    })
+  }
 
   // ── middleware registry (extend.middleware) ───────────────────────────────
   const registry = new Map<string, { readonly owner: string; readonly source: Lazy<Middleware> }>()
@@ -345,6 +441,18 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
   assertKnown(resolved.middleware, 'the global middleware list')
 
   // ── route table ───────────────────────────────────────────────────────────
+  const versioning = resolveVersioning(resolved.apiVersioning)
+  // The bypass token is random per kernel, so a restart invalidates every bypass cookie.
+  const maintenance =
+    resolved.maintenance === undefined
+      ? undefined
+      : {
+          gate: createMaintenanceGate(resolved.maintenance.file ?? defaultMaintenanceFile(app.rootDir)),
+          token: randomToken(24, 'base64url'),
+        }
+  // Versions the routes declare: what a request may ask for, and what the boot check validates.
+  const servedVersions = new Set(mountedRoutes(router).flatMap((route) => (route.options.version === undefined ? [] : [route.options.version])))
+  if (versioning !== undefined) assertSupportedVersions(versioning, [...servedVersions])
   const adapters = app.extensions.get('validator').map((entry) => entry.args[0])
   const table: RouteRuntime[] = mountedRoutes(router).map((mounted) => {
     const where = `${mounted.method} ${mounted.entry.pattern}`
@@ -375,6 +483,9 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       ),
     }
   })
+  // Built once at boot: per-request matching is then a map lookup plus a trie walk, not a scan of the table.
+  const matcher = versioning === undefined ? createRouteMatcher(table) : undefined
+  const versionedMatcher = versioning === undefined ? undefined : createVersionedMatcher(table)
 
   // ── extend.context ────────────────────────────────────────────────────────
   const contextFactories = app.extensions.get('context').map((entry) => {
@@ -473,6 +584,9 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       state: Object.create(null) as Record<string, unknown>,
       response: createResponseHelpers(),
     } as MutableContext
+    // One nonce per request, exposed to handlers and views as `ctx.state.cspNonce`. Created only when the policy uses it.
+    const nonce = wantsNonce(resolved.securityHeaders.contentSecurityPolicy) ? createNonce() : undefined
+    if (nonce !== undefined) ctx.state.cspNonce = nonce
     markRequestBound(ctx)
     requestContext.http = ctx
 
@@ -625,10 +739,18 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
     const execute = async (): Promise<Response> => {
       // The match is a pure lookup. It runs before `http:request` only so the hooks of route-scoped
       // plugins can be limited to the matched route's groups; errors surface after the hook.
-      let found: ReturnType<typeof matchRoute<RouteRuntime>> | undefined
+      let found: MatchResult<RouteRuntime> | undefined
       let matchError: unknown
       try {
-        found = matchRoute(table, ctx.method, splitPath(url.pathname))
+        if (matcher !== undefined) {
+          found = matcher.match(ctx.method, splitPath(url.pathname))
+        } else if (versioning !== undefined && versionedMatcher !== undefined) {
+          const requested = readRequestVersion(versioning, url, request.headers)
+          if (requested.version !== undefined && !servedVersions.has(requested.version)) {
+            throw unsupportedVersion(requested.version, [...servedVersions].toSorted())
+          }
+          found = versionedMatcher.match(ctx.method, splitPath(requested.pathname), requested.version)
+        }
       } catch (error) {
         matchError = error
       }
@@ -639,12 +761,30 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       if (intercepted !== undefined) return intercepted
 
       if (found === undefined) throw matchError
+      if (maintenance !== undefined) {
+        const down = await maintenance.gate.current()
+        if (down !== undefined) {
+          const routeAllowed = found.type === 'match' && found.route.options.meta?.maintenance === 'allow'
+          const secret = down.secret
+          if (secret !== undefined && ctx.method === 'GET' && safeEqual(url.pathname, `/${secret}`)) {
+            return bypassRedirect(isSecureRequest(url, request.headers, resolved.trustProxy, options.remoteAddress), maintenance.token)
+          }
+          if (!isMaintenanceExempt(ctx, down, resolved.maintenance, routeAllowed, maintenance.token)) {
+            throw maintenanceError(down)
+          }
+        }
+      }
       if (found.type === 'not-found') throw new FactoriaError('FCT_E040', `No route matches ${ctx.method} ${url.pathname}.`)
       if (found.type === 'method-not-allowed') {
         throw new FactoriaError('FCT_E041', `${ctx.method} is not allowed for ${url.pathname}. Allowed: ${found.allow.join(', ')}.`, { meta: { allow: found.allow } })
       }
       const route = found.route
       deprecation = route.deprecation
+      if (versioning !== undefined && route.options.version !== undefined) {
+        ctx.state.apiVersion = route.options.version
+        const versionHeaders = versioning.deprecation.get(route.options.version)
+        if (versionHeaders !== undefined) deprecation = [...deprecation, ...versionHeaders]
+      }
       routeErrorFormat = route.errorFormat
       ctx.params = found.params
       ctx.route = route.info
@@ -693,15 +833,19 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       } catch (error) {
         response = await errorResponse(error)
       }
-      const forced = new Headers()
-      if (stopping) forced.set('connection', 'close')
+      // Allocated only when a header must be forced; the common request sends none.
+      const forced = stopping || reporting !== undefined ? new Headers() : undefined
+      if (forced !== undefined) {
+        if (stopping) forced.set('connection', 'close')
+        if (reporting !== undefined) forced.set('reporting-endpoints', reporting.endpoints)
+      }
       const finalized = finalizeResponse(response, {
         helperHeaders: ctx.response.headers,
-        security: resolved.securityHeaders,
+        security: securityFor(nonce),
         secure: isSecureRequest(url, request.headers, resolved.trustProxy, options.remoteAddress),
         requestId: ctx.requestId,
         head: ctx.method === 'HEAD',
-        forced,
+        ...(forced === undefined ? {} : { forced }),
       })
       // Idle mode wraps the handler's body before compression, so an encoder holding bytes back cannot
       // look like a quiet stream.
@@ -723,12 +867,19 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       return await runWithContext(requestContext, () => app.container.run(respond))
     } finally {
       if (!idleStreaming) clearTimeout(timer)
+      // A failing disposer is logged, never thrown: the response has already been produced.
+      await disposeRequestContext(requestContext).catch((error: unknown) => {
+        logger.error({ requestId: requestContext.requestId, err: describeError(error) }, 'Disposing the request context failed')
+      })
     }
   }
 
   async function serve(request: Request, options: FetchOptions = {}): Promise<Response> {
     if (stopping) {
       return bareError(new FactoriaError('FCT_E049', 'The server is shutting down; retry on another instance.', { status: 503, expose: true }), new Headers({ connection: 'close', 'retry-after': '1' }))
+    }
+    if (resolved.allowedHosts !== undefined && !hostAllowed(hostName(new URL(request.url).host), resolved.allowedHosts)) {
+      return bareError(new FactoriaError('FCT_E047', 'The request target or Host header is not valid.'))
     }
     try {
       return await handle(request, options)
@@ -750,6 +901,12 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
     if (cookies.length > 0) res.setHeader('set-cookie', cookies)
     if (response.body === null) {
       res.end()
+      return
+    }
+    // An in-memory body is written in one call: no stream, no pipeline.
+    const raw = rawBodyOf(response)
+    if (raw !== undefined) {
+      res.end(raw)
       return
     }
     ;(res as { flushHeaders?: () => void }).flushHeaders?.()

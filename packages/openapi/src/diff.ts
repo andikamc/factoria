@@ -82,7 +82,8 @@ function successSchema(operation: OpenApiOperation, doc: OpenApiDocument): Schem
     success[1].$ref !== undefined && success[1].$ref.startsWith('#/components/responses/')
       ? doc.components.responses?.[success[1].$ref.slice('#/components/responses/'.length)]
       : success[1]
-  const schema = entry?.content?.['application/json']?.schema ?? (entry?.content ? Object.values(entry.content)[0]?.schema : undefined)
+  const media = entry?.content?.['application/json'] ?? (entry?.content ? Object.values(entry.content)[0] : undefined)
+  const schema = media?.schema ?? media?.itemSchema
   return schema === undefined ? undefined : asSchema(schema)
 }
 

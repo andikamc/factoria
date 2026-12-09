@@ -1,13 +1,10 @@
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
+import { mediaType } from '@factoria-js/support'
 import type { Middleware } from '@factoria-js/http'
 import type { FormTrap, FormTrapOptions, FormTrapReason } from './contracts.ts'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
-
-function mediaType(headers: Headers): string {
-  return (headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-}
 
 /**
  * The submitted fields, read from a clone so the body the kernel parses later is untouched. The kernel has

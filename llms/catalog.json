@@ -107,6 +107,26 @@
       "path": "docs/adr/0026-github-packages-as-the-only-registry.md"
     },
     {
+      "title": "0026. Bundled runtime dependencies and batch 4",
+      "path": "docs/adr/0027-bundled-runtime-dependencies-and-batch-4.md"
+    },
+    {
+      "title": "0027. Batch 5",
+      "path": "docs/adr/0028-batch-5.md"
+    },
+    {
+      "title": "0028. The support package",
+      "path": "docs/adr/0029-support-package.md"
+    },
+    {
+      "title": "0029. Turbine, a cluster supervisor",
+      "path": "docs/adr/0030-turbine.md"
+    },
+    {
+      "title": "0030. The AOT compiler, `@factoria-js/compiler`",
+      "path": "docs/adr/0031-compiler.md"
+    },
+    {
       "title": "Architecture decision records",
       "path": "docs/adr/README.md"
     },
@@ -193,6 +213,10 @@
     {
       "title": "How to issue API tokens",
       "path": "docs/how-to/api-tokens.md"
+    },
+    {
+      "title": "How to build and check a production app",
+      "path": "docs/how-to/compiler.md"
     },
     {
       "title": "How to choose a database engine",
@@ -285,6 +309,13 @@
       "doc": "llms/collect.md"
     },
     {
+      "dir": "compiler",
+      "name": "@factoria-js/compiler",
+      "version": "1.1.0",
+      "description": "Factoria AOT compiler: strips TypeScript, rewrites relative specifiers, optimizes compiled templates and writes a content-hash cached build with manifests",
+      "doc": "llms/compiler.md"
+    },
+    {
       "dir": "console",
       "name": "@factoria-js/console",
       "version": "1.1.0",
@@ -344,7 +375,7 @@
       "dir": "geoip",
       "name": "@factoria-js/geoip",
       "version": "1.1.0",
-      "description": "Factoria GeoIP: reads MaxMind DB (.mmdb) files in pure TypeScript and looks up country and city by IP",
+      "description": "Factoria GeoIP: reads MaxMind DB (.mmdb) files to look up country and city by IP",
       "doc": "llms/geoip.md"
     },
     {
@@ -456,7 +487,7 @@
       "dir": "media",
       "name": "@factoria-js/media",
       "version": "1.1.0",
-      "description": "Factoria media: files attached to ORM models in named collections, with conversions and URLs",
+      "description": "Factoria media library: files attached to ORM models in named collections, with conversions and URLs",
       "doc": "llms/media.md"
     },
     {
@@ -533,7 +564,7 @@
       "dir": "pdf",
       "name": "@factoria-js/pdf",
       "version": "1.1.0",
-      "description": "Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium or Chrome, over --remote-debugging-pipe, with no shell",
+      "description": "Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium",
       "doc": "llms/pdf.md"
     },
     {
@@ -631,7 +662,7 @@
       "dir": "telemetry",
       "name": "@factoria-js/telemetry",
       "version": "1.1.0",
-      "description": "Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics, built from the framework tracing channels",
+      "description": "Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics from the framework's tracing channels",
       "doc": "llms/telemetry.md"
     },
     {
@@ -659,7 +690,7 @@
       "dir": "turbine",
       "name": "@factoria-js/turbine",
       "version": "1.1.0",
-      "description": "Factoria turbine: serves a built app on several cluster workers with recycling, zero-downtime reload and crash-loop protection",
+      "description": "Factoria Turbine: serves a built Factoria app on several cluster workers with recycling, zero-downtime reload and crash-loop protection",
       "doc": "llms/turbine.md"
     },
     {

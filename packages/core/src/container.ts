@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { currentContext, registerContextDisposable } from './context.ts'
 import { FactoriaError } from './errors.ts'
 import type {
   AnyToken,
@@ -342,8 +343,8 @@ class ContainerImpl implements Container {
       this.#stack.pop()
     }
 
-    const disposable = disposer(instance) !== undefined
-    if (record.lifetime === 'transient' && disposable) {
+    const dispose = disposer(instance)
+    if (record.lifetime === 'transient' && dispose !== undefined) {
       const holder = this.#stack.findLast((frame) => frame.lifetime === 'singleton')
       if (holder !== undefined) {
         throw new FactoriaError(
@@ -357,7 +358,12 @@ class ContainerImpl implements Container {
       record.instance = instance
       record.resolved = true
     }
-    if (disposable) this.#created.push(instance)
+    if (dispose !== undefined) {
+      // A transient made during a request is disposed with that request, not held until shutdown.
+      const ctx = record.lifetime === 'transient' ? currentContext() : undefined
+      if (ctx !== undefined) registerContextDisposable(ctx, dispose)
+      else this.#created.push(instance)
+    }
     return instance
   }
 }

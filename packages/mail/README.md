@@ -21,7 +21,7 @@ export const plugins = [
       host: 'smtp.example.com',
       port: 587,
       requireTLS: true, // STARTTLS or fail; never falls back to clear text
-      auth: { user: 'apikey', pass: process.env.SMTP_PASSWORD ?? '' },
+      auth: { user: 'apikey', pass: process.env.SMTP_PASSWORD! },
     }),
   }),
 ]
@@ -31,7 +31,7 @@ Then `await app.container.make('mail').send(welcome, { name: 'Ada', email: 'ada@
 
 What goes on the wire: `From`, `To`, `Cc`, `Subject` (RFC 2047 encoded when not ASCII), `Date`, a generated `Message-ID`, `MIME-Version`, and `multipart/alternative` when both `text` and `html` are given. Bodies are quoted-printable by default; `base64` is available through the `encoding` option. `bcc` only reaches the envelope. Header values with line breaks, and invalid addresses, are refused before anything is sent.
 
-SMTP: EHLO, STARTTLS (or implicit TLS with `secure: true`), AUTH PLAIN then LOGIN, `MAIL FROM`, `RCPT TO` (a partial rejection still delivers to the accepted recipients), and `DATA` with dot-stuffing. Credentials are never sent over an unencrypted connection unless you set `allowInsecureAuth`.
+SMTP: EHLO, STARTTLS (or implicit TLS with `secure: true`), AUTH PLAIN then LOGIN, `MAIL FROM`, `RCPT TO` (a partial rejection still delivers to the accepted recipients), and `DATA` with dot-stuffing. Credentials are never sent over an unencrypted connection unless you set `allowInsecureAuth`. `smtp()` refuses, when it is created, an `auth.user` or `auth.pass` containing NUL, CR or LF, and a `clientName` containing them (FCT_E103); the message never contains the value.
 
 ## Test without a network
 

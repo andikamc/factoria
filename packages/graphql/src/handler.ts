@@ -1,4 +1,5 @@
 import type { HttpContext } from '@factoria-js/core'
+import { isRecord, mediaType } from '@factoria-js/support'
 import type { DocumentNode, ExecutionResult, GraphQLError, GraphQLFormattedError, SelectionSetNode } from 'graphql'
 import { execute, getOperationAST, Kind, parse, specifiedRules, validate } from 'graphql'
 import type { AnalysisLimits } from './analysis.ts'
@@ -30,10 +31,6 @@ const JSON_TYPES = new Set(['application/json', 'application/graphql-response+js
 
 function refusal(status: number, code: GraphqlErrorCode, message: string): Outcome {
   return { status, body: { errors: [{ message, extensions: { code } }] as unknown as readonly GraphQLError[] } }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Parses the query; a syntax error becomes a 400 outcome. */
@@ -163,7 +160,7 @@ export function createGraphqlHandler(options: GraphqlOptions, environment: Handl
   }
 
   async function handle(ctx: GraphqlRequestContext): Promise<Response> {
-    const type = (ctx.request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+    const type = mediaType(ctx.request.headers)
     if (!JSON_TYPES.has(type)) return respond(refusal(415, 'BAD_REQUEST', 'Send the request as application/json'))
     let body: unknown
     try {

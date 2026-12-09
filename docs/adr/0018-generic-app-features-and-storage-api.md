@@ -30,3 +30,4 @@ Apps that do file and image processing, streaming exports and client-database qu
 - Positive: every addition is optional or additive. Existing apps and custom disks keep compiling and behave the same.
 - Negative: `Disk` grows by about ten optional methods, so a custom disk silently lacks them until it implements them. The `FCT_E140` message names the missing operation.
 - Negative: the S3 disk now signs CopyObject, ListObjectsV2, DeleteObjects and ACL calls. Buckets with ACLs disabled ("bucket owner enforced") refuse the visibility calls; the README says so.
+- **Note (2026-11-30):** decision 1 is superseded by [ADR 0027](0027-bundled-runtime-dependencies-and-batch-4.md): `@sentry/node` is now a dependency of `@factoria-js/sentry`, not a peer.

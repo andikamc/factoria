@@ -18,6 +18,20 @@ export const plugins = [http(), view(), template({ viewsDir: 'resources/views', 
 Names map to files: `users.index` → `resources/views/users/index.tpl.html`.
 With `app.env === 'local'` a changed source is recompiled on the next render; otherwise compiled modules are kept.
 
+## Precompiled views in production
+
+`fct build` compiles every view ahead of time into `dist/views/` and writes `dist/views/manifest.json` (`ViewsManifest`, version 1). It lists each view and component with its `file`, `hash`, `layout`, `fragments` and `staticOnly`.
+
+Outside watch mode, the plugin reads `<rootDir>/dist/views/manifest.json` when it exists (set another path with `manifestPath`). It then imports the precompiled modules. In that mode the engine never reads `resources/views` and never writes `cacheDir`, so it runs on a read-only file system and in a Node single executable. Without a manifest, the engine compiles views into `cacheDir` on the first render, as before. A view name missing from the manifest is reported as not found; the engine does not fall back to the source.
+
+```ts
+import { template } from '@factoria-js/template'
+
+export const plugins = [template({ manifestPath: 'dist/views/manifest.json' })]
+```
+
+Watch mode (`watch: true`, the default in `local`) ignores the manifest and compiles from source. A template with no layout, no fragment and only literal text compiles to a constant (`staticOnly`), so it is not run through the renderer.
+
 ## Syntax
 
 | Syntax | Result |
@@ -38,8 +52,26 @@ With `app.env === 'local'` a changed source is recompiled on the next render; ot
 | `@vite('resources/app.ts')` | Asset tags (needs `@factoria-js/vite`) |
 | `@inertia`, `@inertiaHead` | Inertia root element and SSR head (used by `@factoria-js/inertia`) |
 | `@json(expr)` | JSON for a `<script>` element, not HTML-escaped; `<`, `>`, `&`, U+2028 and U+2029 become JS escapes, `undefined` prints `null` |
+| `@fragment('name')` … `@endfragment` | A named part of the template. It prints in place (inline); `@fragment('name', false)` only defines it |
+| `@renderFragment('name', { a: 1 })` | Prints a fragment of the same template with the current data plus `{ a: 1 }` (the data is optional) |
+| `@cspNonce` | The request's CSP nonce (`ctx.state.cspNonce`), escaped; empty when the request has none |
 
-`@json` is for the content of a `<script>` element, for example a data island read with `JSON.parse`. Do not use it in an HTML attribute: there, `{{ }}` is the correct form.
+A fragment is rendered on its own with `view.render('users/index#rows', data)` (see `@factoria-js/view`), or with `engine.renderFragment('users/index', 'rows', data)`.
+A `@fragment` must be at the top level of the template, and a name can be defined only once per template.
+
+```html
+{{-- resources/views/users/index.tpl.html --}}
+<ul>
+  @fragment('rows')
+    @each(user in users)<li>{{ user.name }}</li>@endeach
+  @endfragment
+</ul>
+<script nonce="@cspNonce">init()</script>
+```
+
+Rendering `users/index#rows` prints only the `<li>` list. Its `@each` sees the data of that render call.
+
+`@json` is for the content of a `<script>` element, for example a data island read with `JSON.parse`. Do not use it in an HTML attribute: there, `{{ }}` is the correct form. An unquoted `{{ }}` attribute value (`<a title={{ v }}>`) is emitted wrapped in double quotes, so a value with a space cannot add attributes; quoted values are output as written.
 
 ```html
 {{-- resources/views/users/index.tpl.html --}}
@@ -85,6 +117,19 @@ compileTemplate('line one\n{{ constructor.constructor("x")() }}', 'views/evil.tp
 ```
 
 Errors are `FCT_E109` and name the file and line.
+
+## Compiler API
+
+For tools and build steps, the package exports the compiler pieces that `fct build` uses:
+
+| Export | Purpose |
+|---|---|
+| `parseTemplate(source)` | Parse a template to its `Template` tree (`Node` is one node). Throws `TemplateSyntaxError`, which has a `line`. |
+| `compileTemplate(source, file)` | Compile a template source to an ES module. |
+| `compileTemplateAst(template, file, { staticOnly })` | Compile a parsed (or optimized) template. `staticOnly: false` forces the render module for every template. |
+| `COMPILER_VERSION` | The template compiler version (`'3'`), part of every compiled module's cache key. |
+| `Expr` | The type of a parsed expression. |
+| `CompiledViewEntry`, `ViewsManifest` | The types of the entries in `dist/views/manifest.json`. |
 
 ## Render
 

@@ -33,6 +33,14 @@ export const plugins = [http(), view(), template(), vite({ devServerUrl: 'http:/
   `<script type="module">` for the hashed file and `<link rel="modulepreload">` for imported chunks.
   An entry the manifest does not list is `FCT_E110`.
 
+## Content Security Policy
+
+When the request has a CSP nonce in `ctx.state.cspNonce`, every tag `@vite` prints (development and production) gets `nonce="…"`. Without a nonce the tags are unchanged.
+
+## Subresource integrity
+
+`vite({ integrity: true })` adds `integrity="sha384-…"` and `crossorigin="anonymous"` to the production tags. The hash is computed from the built file, and cached per file for as long as its modification time stays the same. A built file missing on disk is `FCT_E110`. Dev-server tags never get integrity. The option is off by default.
+
 ## Serving assets
 
 `GET /build/assets/*` serves `public/build/assets/*` with `Cache-Control: public, max-age=31536000, immutable`

@@ -1,4 +1,4 @@
-import { FactoriaError, createRequestContext, currentContext, definePlugin, runWithContext } from '@factoria-js/core'
+import { FactoriaError, createRequestContext, currentContext, definePlugin, disposeRequestContext, runWithContext } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import type { CacheManager, CacheStore, Lock } from '@factoria-js/cache'
 import { createDatabaseManager, defineDatabaseConfig } from '@factoria-js/database'
@@ -65,7 +65,14 @@ export async function runAsTenant<T>(tenantId: string, lookup: TenantLookup, wor
   if (outer !== undefined && outer.id !== tenant.id) throw new FactoriaError('FCT_E115', `Cannot switch from tenant "${outer.id}" to "${tenant.id}" inside one context.`)
   const context = createRequestContext()
   context.locals.set(TENANT, tenant)
-  return runWithContext(context, async () => work())
+  try {
+    return await runWithContext(context, async () => work())
+  } finally {
+    // A failing disposer is reported, never thrown: the work's result or error must not change.
+    await disposeRequestContext(context).catch((error: unknown) => {
+      process.emitWarning(`Disposing the context of tenant "${tenant.id}" failed: ${String(error)}`, { code: 'FCT_TENANCY_DISPOSE_FAILED' })
+    })
+  }
 }
 
 // ── ORM: column mode ─────────────────────────────────────────────────────────
@@ -123,6 +130,8 @@ export function tenantCache(cache: CacheManager): CacheManager {
     remember: (key, ttlMs, compute) => cache.remember(prefix() + key, ttlMs, compute),
     lock: (name, ttlMs): Lock => cache.lock(prefix() + name, ttlMs),
     funnel: (name, options) => cache.funnel(prefix() + name, options),
+    tags: (names) => cache.tags(names.map((name) => prefix() + name)),
+    flexible: (key, policy, compute, options) => cache.flexible(prefix() + key, policy, compute, options),
   }
 }
 

@@ -3,7 +3,8 @@ import { subscribe, unsubscribe } from 'node:diagnostics_channel'
 import { describe, it } from 'node:test'
 import { brotliDecompressSync, gunzipSync, zstdDecompressSync } from 'node:zlib'
 import { FactoriaError } from '@factoria-js/core'
-import { compressResponse, negotiateEncoding, resolveServerConfig } from '../src/index.ts'
+import { compressResponse, negotiateEncoding, resolveServerConfig, toResponse } from '../src/index.ts'
+import { createResponseHelpers } from '../src/response.ts'
 import type { HttpSpanInfo, Router, ServerConfig } from '../src/index.ts'
 import { createTestServer } from './helpers.ts'
 
@@ -21,6 +22,30 @@ async function fetchWith(acceptEncoding: string | null, config?: ServerConfig, r
 const bytes = async (response: Response): Promise<Buffer> => Buffer.from(await response.arrayBuffer())
 
 describe('compression', () => {
+  it('leaves in-memory responses under the threshold uncompressed and compresses those at or over it', async () => {
+    const small = 'pong'
+    const large = 'x'.repeat(1024)
+    const accept = 'zstd, br, gzip'
+    const cases: readonly [string, () => Response, string][] = [
+      ['toResponse string', () => toResponse(small), small],
+      ['toResponse JSON', () => toResponse({ id: 1 }), '{"id":1}'],
+      ['response.json', () => createResponseHelpers().json({ id: 1 }), '{"id":1}'],
+      ['response.text', () => createResponseHelpers().text(small), small],
+    ]
+    for (const [label, build, text] of cases) {
+      const server = await createTestServer({ register: (router) => router.get('/x', () => build()) })
+      const response = await server.request('/x', { headers: { 'accept-encoding': accept } })
+      assert.equal(response.headers.get('content-encoding'), null, `${label} under threshold`)
+      assert.equal(response.headers.get('content-length'), String(Buffer.byteLength(text, 'utf8')), `${label} content-length`)
+      assert.equal(await response.text(), text, label)
+    }
+
+    const overServer = await createTestServer({ register: (router) => router.get('/x', () => toResponse(large)) })
+    const over = await overServer.request('/x', { headers: { 'accept-encoding': accept } })
+    assert.equal(over.headers.get('content-encoding'), 'zstd')
+    assert.equal(zstdDecompressSync(await bytes(over)).toString(), large)
+  })
+
   it('Accept-Encoding: zstd yields Content-Encoding: zstd; a JPEG is sent uncompressed', async () => {
     const zstd = await fetchWith('zstd')
     assert.equal(zstd.headers.get('content-encoding'), 'zstd')

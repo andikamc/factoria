@@ -1,12 +1,12 @@
 {
   "name": "@factoria-js/turbine",
   "version": "1.1.0",
-  "description": "Factoria turbine: serves a built app on several cluster workers with recycling, zero-downtime reload and crash-loop protection",
+  "description": "Factoria Turbine: serves a built Factoria app on several cluster workers with recycling, zero-downtime reload and crash-loop protection",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -31,10 +31,13 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria-js/core": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
-    "@factoria-js/core": "workspace:*"
+    "@factoria-js/cache": "workspace:*",
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/support": "workspace:*"
   },
   "repository": {
     "type": "git",

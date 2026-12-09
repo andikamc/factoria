@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@factoria-js/support/fs'
 import { fileURLToPath } from 'node:url'
 import { ERROR_CODES, isFactoriaError } from '@factoria-js/core'
 import type { HttpContext, ProblemDetails } from '@factoria-js/core'

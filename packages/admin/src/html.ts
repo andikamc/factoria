@@ -1,11 +1,5 @@
+import { escapeHtml } from '@factoria-js/support'
 import type { FieldErrors, FieldKind, FieldSpec } from './contracts.ts'
-
-const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }
-
-/** Escapes every character that can leave a text or attribute context. */
-export function escapeHtml(value: unknown): string {
-  return String(value ?? '').replace(/[&<>"'`]/g, (ch) => ESCAPES[ch] ?? ch)
-}
 
 /**
  * Makes a user term safe for `LIKE`. Where backslash is the default escape character (PostgreSQL, MySQL)

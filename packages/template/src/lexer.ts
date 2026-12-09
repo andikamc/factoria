@@ -29,11 +29,11 @@ export type Token =
   | { readonly type: 'close'; readonly tag: string; readonly line: number }
 
 /** Directives that take a parenthesised argument. */
-const WITH_ARGS = new Set(['if', 'elseif', 'each', 'layout', 'section', 'yield', 'include', 'json'])
+const WITH_ARGS = new Set(['if', 'elseif', 'each', 'layout', 'section', 'yield', 'include', 'json', 'fragment', 'renderFragment'])
 /** Directives that take an optional parenthesised argument. */
 const OPTIONAL_ARGS = new Set(['vite'])
 /** Directives without arguments. */
-const WITHOUT_ARGS = new Set(['else', 'endif', 'empty', 'endeach', 'endsection', 'csrf', 'formTrap', 'inertia', 'inertiaHead'])
+const WITHOUT_ARGS = new Set(['else', 'endif', 'empty', 'endeach', 'endsection', 'endfragment', 'csrf', 'cspNonce', 'formTrap', 'inertia', 'inertiaHead'])
 
 const SPECIAL = /\{\{--|\{\{|\{!!|@@|@[A-Za-z]+|<\/?x-/g
 const TAG_NAME = /^[A-Za-z][\w.-]*(?::[A-Za-z][\w.-]*)?/
@@ -42,6 +42,34 @@ function countLines(text: string): number {
   let count = 0
   for (let index = text.indexOf('\n'); index !== -1; index = text.indexOf('\n', index + 1)) count++
   return count
+}
+
+/**
+ * `true` when `source` before `at` ends with `name=` inside an open HTML tag, so a `{{ }}` at `at` is an unquoted
+ * attribute value. Reads the source, not the text buffer, so a second dynamic attribute of the same tag counts too;
+ * quoted values and earlier `{{ }}` outputs are skipped, so a `>` inside them does not end the tag.
+ */
+function isBareAttributeValue(source: string, at: number): boolean {
+  let open = at
+  do open = open === 0 ? -1 : source.lastIndexOf('<', open - 1)
+  while (open !== -1 && !/[A-Za-z]/.test(source[open + 1] ?? ''))
+  if (open === -1) return false
+  let quote = ''
+  for (let i = open + 1; i < at; i++) {
+    const char = source[i]!
+    if (quote !== '') {
+      if (char === quote) quote = ''
+    } else if (source.startsWith('{{', i)) {
+      const end = source.indexOf('}}', i + 2)
+      if (end === -1 || end >= at) return false
+      i = end + 1
+    } else if (char === '"' || char === "'") {
+      quote = char
+    } else if (char === '>') {
+      return false
+    }
+  }
+  return quote === '' && /\s[^\s="'<>{}]+=$/.test(source.slice(open, at))
 }
 
 /** Index just past the closing quote of the string starting at `start`. */
@@ -185,8 +213,12 @@ export function tokenize(source: string): Token[] {
     } else if (found === '{{') {
       const end = findOutputEnd(source, at + 2, line)
       if (end === -1) throw new TemplateSyntaxError('Unterminated "{{": missing "}}"', line)
+      // `<a title={{ v }}>`: an unquoted attribute value ends at a space, so the output is quoted here.
+      const bare = isBareAttributeValue(source, at)
+      if (bare) addText('"')
       flush()
       tokens.push({ type: 'output', raw: false, code: source.slice(at + 2, end), line })
+      if (bare) tokens.push({ type: 'text', value: '"', line })
       advance(end + 2)
     } else if (found === '{!!') {
       const end = findRawEnd(source, at + 3, line)

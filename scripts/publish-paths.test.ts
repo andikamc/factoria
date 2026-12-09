@@ -7,7 +7,7 @@
  * without building first.
  */
 import { strict as assert } from 'node:assert'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from '@factoria-js/support/fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 

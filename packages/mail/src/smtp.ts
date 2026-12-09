@@ -121,6 +121,13 @@ function openSocket(options: SmtpOptions, timeoutMs: number): Promise<Wire> {
 export function smtp(options: SmtpOptions): MailTransport {
   const timeoutMs = options.timeoutMs ?? 30_000
   const clientName = options.clientName ?? (hostname() || 'localhost')
+  // NUL/CR/LF would move AUTH PLAIN field boundaries or inject SMTP commands. Checked here so
+  // misconfiguration fails before any connection; the messages never name the value.
+  const unsafe = /[\0\r\n]/
+  if (options.auth !== undefined && (unsafe.test(options.auth.user) || unsafe.test(options.auth.pass))) {
+    throw failure('SMTP auth user and pass must not contain NUL, CR or LF.', { host: options.host, port: options.port })
+  }
+  if (unsafe.test(clientName)) throw failure('SMTP clientName must not contain NUL, CR or LF.', { host: options.host, port: options.port })
 
   return {
     name: 'smtp',

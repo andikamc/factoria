@@ -1,25 +1,33 @@
-import { copyFile, mkdtemp, open, rename, rm, stat, unlink } from 'node:fs/promises'
+import { copyFile, mkdtemp, open, rename, rm, stat, unlink } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import type { Logger } from '@factoria-js/core'
 import type { ImageOptimizer, ImageOptimizerOptions, ImageType, OptimizeOptions, OptimizeResult, OptimizerName } from './contracts.ts'
 import { createBinaryResolver } from './binaries.ts'
 import { sniffImageType } from './detect.ts'
+import { readDimensions } from './dimensions.ts'
 import { runBinary } from './run.ts'
 import { DEFAULT_ORDER, EXTENSIONS, TOOLS } from './tools.ts'
 
 /** Bytes read from the start of a file: enough for every magic number and the SVG check. */
 const HEAD_BYTES = 1024
+/**
+ * Bytes read for the dimension check. A JPEG puts EXIF/ICC segments before its frame header, often several KB, so
+ * the 1 KiB sniff window is too small. 256 KiB covers real files; a frame beyond it is refused as unreadable.
+ */
+const DIMENSION_BYTES = 256 * 1024
 const DEFAULT_TIMEOUT_MS = 60_000
+/** Largest raster area (width × height) that reaches an optimizer by default: 100 megapixels. */
+const DEFAULT_MAX_PIXELS = 100_000_000
 /** Most stderr characters kept from one optimizer run. */
 const MAX_STDERR = 64 * 1024
 
-/** Reads the first bytes of a file, which is all that type detection needs. */
-async function readHead(file: string): Promise<Buffer> {
+/** Reads the first bytes of a file: type detection needs `HEAD_BYTES`, the dimension check may need more. */
+async function readHead(file: string, length = HEAD_BYTES): Promise<Buffer> {
   const handle = await open(file, 'r')
   try {
-    const buffer = Buffer.alloc(HEAD_BYTES)
-    const { bytesRead } = await handle.read(buffer, 0, HEAD_BYTES, 0)
+    const buffer = Buffer.alloc(length)
+    const { bytesRead } = await handle.read(buffer, 0, length, 0)
     return buffer.subarray(0, bytesRead)
   } finally {
     await handle.close()
@@ -53,6 +61,7 @@ interface Settings {
   readonly order: readonly OptimizerName[]
   readonly args: ImageOptimizerOptions['args']
   readonly timeoutMs: number
+  readonly maxPixels: number
   readonly resolveBinary: ReturnType<typeof createBinaryResolver>
   readonly logger: Logger | undefined
 }
@@ -97,6 +106,14 @@ async function optimizeFile(path: string, settings: Settings, options: OptimizeO
   const before = (await stat(path)).size
   const type = sniffImageType(head)
   if (type === undefined) return { path, type, before, after: before, ran: [], errors: [], skipped: 'unsupported' }
+  // Checked before any binary runs: a small file can declare a huge canvas that the decoder would allocate.
+  if (type !== 'svg') {
+    const size = readDimensions(await readHead(path, DIMENSION_BYTES), type)
+    // A zero side is not a real image; for JPEG it means the height comes later (DNL), past any check made here.
+    if (size === undefined || size.width === 0 || size.height === 0 || size.width * size.height > settings.maxPixels) {
+      return { path, type, before, after: before, ran: [], errors: [], skipped: 'unsupported' }
+    }
+  }
 
   const candidates = settings.order.filter((name) => TOOLS[name].type === type)
   const installed = await Promise.all(candidates.map(async (name) => (await settings.resolveBinary(name)) !== undefined))
@@ -131,10 +148,13 @@ async function optimizeFile(path: string, settings: Settings, options: OptimizeO
 export function createImageOptimizer(options: ImageOptimizerOptions = {}): ImageOptimizer {
   const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS
   if (!Number.isFinite(timeoutMs) || timeoutMs <= 0) throw new TypeError('timeoutMs must be a positive number of milliseconds')
+  const maxPixels = options.maxPixels ?? DEFAULT_MAX_PIXELS
+  if (!Number.isSafeInteger(maxPixels) || maxPixels <= 0) throw new TypeError('maxPixels must be a positive safe integer')
   const settings: Settings = {
     order: options.optimizers ?? DEFAULT_ORDER,
     args: options.args,
     timeoutMs,
+    maxPixels,
     resolveBinary: createBinaryResolver(options.binaries ?? {}),
     logger: options.logger,
   }

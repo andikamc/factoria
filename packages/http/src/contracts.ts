@@ -95,6 +95,13 @@ export interface ServerConfig {
   readonly internalHeaderPrefixes?: readonly string[]
   /** Trust `X-Forwarded-*` from these proxy addresses. Default none. */
   readonly trustProxy?: readonly string[] | boolean
+  /**
+   * Host names the kernel answers for. Off unless set. A request whose host name (Host or `:authority`, without the port,
+   * brackets or trailing dot; case-insensitive) is not listed gets `400` (`FCT_E047`) before routing. An entry starting
+   * with `.` matches that domain and its subdomains. Use it behind a proxy that does not validate Host, and in development
+   * against DNS rebinding.
+   */
+  readonly allowedHosts?: readonly string[]
   /** Route files to load: `() => import('#routes/api.ts')`, each exporting `defineRoutes(...)`. */
   readonly routes?: readonly Lazy<RouteFile>[]
   /** Global middleware, in order (design §11 `start/kernel.ts`). */
@@ -107,6 +114,59 @@ export interface ServerConfig {
    * or `undefined` for the default. A throwing formatter is logged and the default is used.
    */
   readonly errorFormat?: ErrorFormat
+  /**
+   * Which API version a request asks for. Off unless set. Versions are read from the first place that carries one,
+   * in this order: `query`, `header`, `mediaTypeParam`, then the first path segment when `path` is true. A request
+   * with none falls back to `default`. A version the routes do not serve is 400 (FCT_E147).
+   */
+  readonly apiVersioning?: ApiVersioningOptions
+  /**
+   * Scheduled-maintenance mode (`fct down` / `fct up`). Off unless the app turns it on by running `fct down`.
+   * While down, requests get 503 (FCT_E146) except the allowed IPs, the bypass secret, and routes marked `meta: { maintenance: 'allow' }`.
+   */
+  readonly maintenance?: MaintenanceOptions
+  /** Content-Security-Policy reporting. Off unless set. See `CspReportOptions`. */
+  readonly cspReport?: CspReportOptions
+}
+
+/** The `apiVersioning` option of `ServerConfig`. */
+export interface ApiVersioningOptions {
+  /** Request header that carries the version. Default `API-Version`. */
+  readonly header?: string
+  /** Query parameter that carries the version. Default: none. */
+  readonly query?: string
+  /** Media-type parameter of `Accept`, e.g. `version` in `application/json; version=2`. Default: none. */
+  readonly mediaTypeParam?: string
+  /** Read the version from a leading `v<digits>` path segment (`/v2/users`). The segment is removed before routing, so routes are written without it. Default false. */
+  readonly path?: boolean
+  /** Version used when a request names none. Default: none, so such a request is served by the unversioned route. */
+  readonly default?: string
+  /** Versions the app serves. Default: every version a route declares. A route with a version outside this list is a boot error. */
+  readonly supported?: readonly string[]
+  /**
+   * Versions that still work but are deprecated. Each entry adds headers to its responses: `deprecatedAt` (an ISO
+   * date or HTTP-date) gives `Deprecation: @<unix seconds>` (RFC 9745), `sunset` gives `Sunset` (RFC 8594), and
+   * `link` gives `Link: <url>; rel="deprecation"`. `Deprecation` is sent only when `deprecatedAt` is given.
+   */
+  readonly deprecated?: Readonly<Record<string, { readonly deprecatedAt?: string; readonly sunset?: string; readonly link?: string }>>
+}
+
+/** The `maintenance` option of `ServerConfig`. The state file is written by `fct down` and read per request. */
+export interface MaintenanceOptions {
+  /** Path of the state file. Default `<rootDir>/storage/framework/maintenance.json`. */
+  readonly file?: string
+  /** Whether a request from one of these addresses goes through while down. Compared with `ctx.clientIp`. */
+  readonly allowIps?: readonly string[]
+  /** Health routes that keep answering while down. Default `/health/live` and `/health/ready`. */
+  readonly healthPaths?: readonly string[]
+}
+
+/** The `cspReport` option of `ServerConfig`. */
+export interface CspReportOptions {
+  /** Path of the report endpoint. Default `/_csp-report`. */
+  readonly path?: string
+  /** Called with each report. Default: log a warn line with the blocked URI and directive, no other data. */
+  readonly onReport?: (report: Readonly<Record<string, unknown>>, ctx: HttpContext) => void
 }
 
 /** The `errorFormat` option of `ServerConfig`: reshapes an error answer. See that field for the rules. */
@@ -126,11 +186,15 @@ export interface CompressionOptions {
 }
 
 /** Resolved values with defaults applied. */
-export type ResolvedServerConfig = Required<Omit<ServerConfig, 'securityHeaders' | 'trustProxy' | 'compression' | 'errorFormat'>> & {
+export type ResolvedServerConfig = Required<Omit<ServerConfig, 'securityHeaders' | 'trustProxy' | 'allowedHosts' | 'compression' | 'errorFormat' | 'apiVersioning' | 'maintenance' | 'cspReport'>> & {
   readonly securityHeaders: Required<SecurityHeadersOptions>
   readonly trustProxy: readonly string[] | boolean
+  readonly allowedHosts: readonly string[] | undefined
   readonly compression: Required<CompressionOptions> | false
   readonly errorFormat: ErrorFormat | undefined
+  readonly apiVersioning: ApiVersioningOptions | undefined
+  readonly maintenance: MaintenanceOptions | undefined
+  readonly cspReport: CspReportOptions | undefined
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -303,6 +367,12 @@ export interface RouteOptions extends RouteSchemas {
    * store: pass one, or register a `cache` binding (`@factoria-js/cache`). `true` uses a 24 h TTL.
    */
   readonly idempotent?: boolean | IdempotencyOptions
+  /**
+   * The API version this route serves (see `ServerConfig.apiVersioning`). Routes with the same method and path
+   * may coexist only when every one of them has a distinct `version`; mixing versioned and unversioned routes
+   * on one path is a duplicate error (FCT_E046).
+   */
+  readonly version?: string
 }
 
 export interface RouteDeprecation {
@@ -384,6 +454,8 @@ export interface GroupOptions {
   readonly deprecated?: RouteDeprecation
   /** Error formatter for every route in the group, unless the route sets its own `errorFormat`. Inner groups win. */
   readonly errorFormat?: ErrorFormat
+  /** API version for every route in the group, unless the route sets its own `version`. Inner groups win. */
+  readonly version?: string
 }
 
 export interface Router {
@@ -406,7 +478,16 @@ export interface Router {
   group(options: GroupOptions, register: (router: Router) => void): void
   /** Every mounted route; validates patterns and duplicates (FCT_E045, FCT_E046). */
   list(): readonly RouteEntry[]
+  /**
+   * The URL of a named route: `router.url('users.show', { id: 7 }, { query: { tab: 'posts' } })` → `/users/7?tab=posts`.
+   * Params are percent-encoded. An unknown name or a missing param raises FCT_E167.
+   */
+  url(name: string, params?: Readonly<Record<string, string | number | undefined>>, options?: UrlOptions): string
 }
+
+import type { UrlOptions } from './url.ts'
+
+export type { UrlOptions }
 
 /** A mounted route, as shown by `fct route:list`. */
 export interface RouteEntry {

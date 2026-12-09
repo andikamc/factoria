@@ -8,7 +8,7 @@
  *   rm -rf examples/api && node packages/console/src/bin/fct.ts new api-starter --api --dir examples/api
  */
 import { strict as assert } from 'node:assert'
-import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import { it } from 'node:test'

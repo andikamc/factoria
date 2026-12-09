@@ -116,6 +116,18 @@ The request body, session, logs, queries, dumps, and frame arguments are not col
 | `editor` | `string` | `'vscode'` | Key in `editorOptions` used for "open in editor" links. Use one of the keys below, or one you add |
 | `theme` | `'light' \| 'dark' \| 'auto'` | `'auto'` | Page theme. `auto` follows the OS setting |
 | `editorOptions` | `Record<string, EditorOption>` | `DEFAULT_EDITORS` | Editors to add or replace, merged over `DEFAULT_EDITORS` |
+| `hosts` | `string[]` | `[]` | Host names besides loopback that may see the page, for a LAN IP or dev domain. Exact names; `.dev.test` matches `dev.test` and its subdomains |
+
+### DNS rebinding
+
+A malicious page can make your browser resolve its own name (`attacker.test`) to `127.0.0.1` and then read this page, since the browser treats it as same-origin. So the page is shown only when the request's `Host` is loopback (`localhost`, `*.localhost`, `127.0.0.0/8`, `::1`) or listed in `hosts`. For any other Host the response is the normal Problem Details, with no source or environment data. To open the app by a LAN IP or dev domain, list it:
+
+```ts
+import { http } from '@factoria-js/http'
+import { ignition } from '@factoria-js/ignition'
+
+export const plugins = [http(), ignition({ hosts: ['192.168.1.10', '.dev.test'] })]
+```
 
 Built-in editor keys (`DEFAULT_EDITORS`):
 

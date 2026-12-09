@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -22,7 +22,9 @@ function fakeTool(name: string, body: string): string {
   return file
 }
 
-const PNG_HEAD = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
+// A 1 × 1 PNG header (signature, IHDR length and type, width, height) so the dimension check can read it.
+const PNG_HEAD = Buffer.concat([PNG_SIGNATURE, Buffer.from([0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52, 0, 0, 0, 1, 0, 0, 0, 1])])
 const JPEG_HEAD = Buffer.from([0xff, 0xd8, 0xff, 0xe0])
 
 /** A file of `size` bytes that begins with `head`. */
@@ -32,6 +34,60 @@ function imageFile(name: string, head: Buffer, size = 200): string {
   head.copy(body)
   writeFileSync(file, body)
   return file
+}
+
+/** A PNG header: 8-byte signature, IHDR length and type, then width and height (big-endian). */
+function pngHead(width: number, height: number): Buffer {
+  const head = Buffer.alloc(24)
+  PNG_SIGNATURE.copy(head)
+  head.writeUInt32BE(13, 8)
+  head.write('IHDR', 12, 'ascii')
+  head.writeUInt32BE(width, 16)
+  head.writeUInt32BE(height, 20)
+  return head
+}
+
+/** A GIF header: `GIF89a`, then the logical screen width and height (little-endian). */
+function gifHead(width: number, height: number): Buffer {
+  const head = Buffer.alloc(10)
+  head.write('GIF89a', 0, 'ascii')
+  head.writeUInt16LE(width, 6)
+  head.writeUInt16LE(height, 8)
+  return head
+}
+
+/** A WebP header with one chunk (`VP8 ` lossy, `VP8L` lossless, `VP8X` extended) declaring width x height in that chunk's layout. */
+function webpHead(chunk: 'VP8 ' | 'VP8L' | 'VP8X', width: number, height: number): Buffer {
+  const head = Buffer.alloc(30)
+  head.write('RIFF', 0, 'ascii')
+  head.write('WEBP', 8, 'ascii')
+  head.write(chunk, 12, 'ascii')
+  if (chunk === 'VP8 ') {
+    head.set([0x9d, 0x01, 0x2a], 23)
+    head.writeUInt16LE(width, 26)
+    head.writeUInt16LE(height, 28)
+  } else if (chunk === 'VP8L') {
+    head[20] = 0x2f
+    head.writeUInt32LE(((width - 1) | ((height - 1) << 14)) >>> 0, 21)
+  } else {
+    head.writeUIntLE(width - 1, 24, 3)
+    head.writeUIntLE(height - 1, 27, 3)
+  }
+  return head
+}
+
+/** A JPEG whose first frame is a SOF0 of `width` x `height` (after an APP0 segment), truncated after the frame header. */
+function jpegWithFrame(width: number, height: number): Buffer {
+  const app0 = Buffer.from([0xff, 0xe0, 0x00, 0x02])
+  const sof = Buffer.from([0xff, 0xc0, 0x00, 0x11, 0x08, 0, 0, 0, 0, 0x03])
+  sof.writeUInt16BE(height, 5)
+  sof.writeUInt16BE(width, 7)
+  return Buffer.concat([Buffer.from([0xff, 0xd8]), app0, sof])
+}
+
+/** Writes `head` (padded to a plausible file size) and returns its path. */
+function headFile(name: string, head: Buffer): string {
+  return imageFile(name, head, Math.max(head.length, 200))
 }
 
 /** Name of the marker file that proves the shell ran a command (it must never exist). */
@@ -65,6 +121,105 @@ describe('magic-byte sniffing', () => {
     writeFileSync(file, '\uFEFF  <?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg"></svg>')
     const result = await optimizer.optimize(file)
     assert.equal(result.type, 'svg')
+  })
+})
+
+describe('pixel limit (maxPixels) before any binary runs', () => {
+  // A tool that would prove the decoder ran: it records its name and the run never completes silently.
+  const sentinel = fakeTool('pixel-sentinel', `touch "${join(root, 'decoder-ran')}"; exit 0`)
+  const decoders = { optipng: sentinel, pngquant: sentinel, jpegoptim: sentinel, gifsicle: sentinel, cwebp: sentinel }
+  const optimizer = createImageOptimizer({ binaries: decoders })
+
+  it('refuses a PNG declaring 20000 x 20000 (400 MP) without running a binary', async () => {
+    const file = headFile('bomb.png', pngHead(20_000, 20_000))
+    const result = await optimizer.optimize(file)
+    assert.equal(result.skipped, 'unsupported')
+    assert.deepEqual(result.ran, [])
+    assert.equal(existsSync(join(root, 'decoder-ran')), false)
+  })
+
+  it('accepts a PNG of 100 x 100', async () => {
+    const shrink = fakeTool('px-shrink', LAST_ARG + 'head -c 50 "$f" > "$f.tmp" && mv "$f.tmp" "$f"')
+    const file = headFile('small.png', pngHead(100, 100))
+    const result = await createImageOptimizer({ optimizers: ['optipng'], binaries: { optipng: shrink } }).optimize(file)
+    assert.equal(result.skipped, undefined)
+    assert.deepEqual(result.ran, ['optipng'])
+  })
+
+  it('refuses an oversize GIF, JPEG and WebP (VP8, VP8L, VP8X) before any binary runs', async () => {
+    const cases: Array<[string, Buffer]> = [
+      ['bomb.gif', gifHead(20_000, 20_000)],
+      ['bomb.jpg', jpegWithFrame(20_000, 20_000)],
+      // VP8 and VP8L store 14-bit dimensions (max 16383); 16383 x 16383 is about 268 MP.
+      ['bomb-vp8.webp', webpHead('VP8 ', 16_383, 16_383)],
+      ['bomb-vp8l.webp', webpHead('VP8L', 16_383, 16_383)],
+      ['bomb-vp8x.webp', webpHead('VP8X', 20_000, 20_000)],
+    ]
+    for (const [name, head] of cases) {
+      const file = headFile(name, head)
+      const result = await optimizer.optimize(file)
+      assert.equal(result.skipped, 'unsupported', name)
+      assert.deepEqual(result.ran, [], name)
+    }
+    assert.equal(existsSync(join(root, 'decoder-ran')), false)
+  })
+
+  it('reads the frame of a JPEG whose metadata is larger than the first 1 KiB', async () => {
+    // Camera JPEGs carry EXIF/ICC segments before SOF; a 1 KiB window would refuse them as malformed.
+    // APP1 segment: marker (2 bytes) + length field (2 bytes, counts itself) + 1996 bytes of payload.
+    const app1 = Buffer.alloc(2000, 0)
+    app1.writeUInt8(0xff, 0)
+    app1.writeUInt8(0xe1, 1)
+    app1.writeUInt16BE(1998, 2)
+    const frame = jpegWithFrame(100, 100).subarray(2)
+    const file = join(root, 'exif-big.jpg')
+    writeFileSync(file, Buffer.concat([Buffer.from([0xff, 0xd8]), app1, frame, Buffer.alloc(200, 0x61)]))
+    const shrink = fakeTool('jpeg-meta-shrink', LAST_ARG + 'head -c 100 "$f" > "$f.tmp" && mv "$f.tmp" "$f"')
+    const result = await createImageOptimizer({ optimizers: ['jpegoptim'], binaries: { jpegoptim: shrink } }).optimize(file)
+    assert.equal(result.skipped, undefined)
+    assert.deepEqual(result.ran, ['jpegoptim'])
+  })
+
+  it('refuses an oversize JPEG even when metadata pushes its frame past the first 1 KiB', async () => {
+    const app1 = Buffer.alloc(2000, 0)
+    app1.writeUInt8(0xff, 0)
+    app1.writeUInt8(0xe1, 1)
+    app1.writeUInt16BE(1998, 2)
+    const frame = jpegWithFrame(20_000, 20_000).subarray(2)
+    const file = join(root, 'exif-bomb.jpg')
+    writeFileSync(file, Buffer.concat([Buffer.from([0xff, 0xd8]), app1, frame, Buffer.alloc(200, 0x61)]))
+    const result = await optimizer.optimize(file)
+    assert.equal(result.skipped, 'unsupported')
+    assert.equal(existsSync(join(root, 'decoder-ran')), false)
+  })
+
+  it('refuses an image that declares a zero width or height (JPEG DNL defers the height past the check)', async () => {
+    for (const [name, head] of [['zero-h.jpg', jpegWithFrame(20_000, 0)], ['zero-w.png', pngHead(0, 20_000)]] as Array<[string, Buffer]>) {
+      const result = await optimizer.optimize(headFile(name, head))
+      assert.equal(result.skipped, 'unsupported', name)
+      assert.deepEqual(result.ran, [], name)
+    }
+    assert.equal(existsSync(join(root, 'decoder-ran')), false)
+  })
+
+  it('refuses a truncated JPEG with no frame header', async () => {
+    const file = headFile('no-sof.jpg', Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x02]))
+    const result = await optimizer.optimize(file)
+    assert.equal(result.skipped, 'unsupported')
+    assert.equal(existsSync(join(root, 'decoder-ran')), false)
+  })
+
+  it('honours a maxPixels override and rejects an invalid one', async () => {
+    const file = headFile('override.png', pngHead(100, 100))
+    const shrink = fakeTool('px-override', LAST_ARG + 'head -c 50 "$f" > "$f.tmp" && mv "$f.tmp" "$f"')
+    const strict = await createImageOptimizer({ optimizers: ['optipng'], binaries: { optipng: shrink }, maxPixels: 9_999 }).optimize(file, {})
+    assert.equal(strict.skipped, 'unsupported')
+    assert.equal(strict.ran.length, 0)
+    const loose = await createImageOptimizer({ optimizers: ['optipng'], binaries: { optipng: shrink }, maxPixels: 10_000 }).optimize(file, {})
+    assert.deepEqual(loose.ran, ['optipng'])
+    for (const bad of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1, Number.NaN]) {
+      assert.throws(() => createImageOptimizer({ maxPixels: bad }), TypeError, String(bad))
+    }
   })
 })
 

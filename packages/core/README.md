@@ -1,10 +1,10 @@
 # @factoria-js/core
 
-`@factoria-js/core` provides the application lifecycle and shared runtime primitives: dependency injection, plugins and providers, request context, hooks, validated environment and configuration, logging, cryptography, and framework errors. Its public API is the package entry point (`@factoria-js/core`). Requires Node.js ≥ 26.13.0 and ESM. The examples below are checked against the public exports and types (**tested**).
+`@factoria-js/core` provides the application lifecycle and shared runtime primitives: dependency injection, plugins and providers, request context, hooks, validated environment and configuration, logging, cryptography, and framework errors. Its public API is the package entry point (`@factoria-js/core`). Requires Node.js ≥ 26.14.0 and ESM. The examples below are checked against the public exports and types (**tested**).
 
 ## 1. Install
 
-Install from GitHub Packages: an app from `fct new` already has `@factoria-js:registry=https://npm.pkg.github.com/` in its `.npmrc`, and needs a GitHub token with `read:packages` in `~/.npmrc`. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.13.0. The license is MIT ([`LICENSE`](../../LICENSE)).
+Install from GitHub Packages: an app from `fct new` already has `@factoria-js:registry=https://npm.pkg.github.com/` in its `.npmrc`, and needs a GitHub token with `read:packages` in `~/.npmrc`. In this monorepo, use the workspace package directly. The package requires Node.js ≥ 26.14.0. The license is MIT ([`LICENSE`](../../LICENSE)).
 
 ## 2. Container and `inject()`
 
@@ -44,6 +44,8 @@ FactoriaError [FCT_E001]: Dependency cycle: A → B → C → A
 ## 3. Request context
 
 `createRequestContext()` creates a context with a request ID, start time, and `locals` map. `runWithContext(context, fn)` runs work inside its asynchronous context; `currentContext()` reads the active context. The HTTP package also supplies `ctx.signal`, which is aborted on disconnect or timeout. Use the context helpers where request-local data must follow asynchronous work rather than storing it in singleton services.
+
+A transient that has `dispose()` or `[Symbol.asyncDispose]()` and is resolved while a request context is active is disposed when that request ends, not at shutdown. The HTTP kernel calls `disposeRequestContext(context)` after the response is produced; it runs the disposers in reverse creation order, and a failing disposer is logged rather than thrown. Outside a request, transients with a disposer are disposed at shutdown as before. `registerContextDisposable(context, dispose)` adds a disposer to a context yourself, for work outside the container; a second `disposeRequestContext()` call on the same context does nothing.
 
 ```ts
 import { createRequestContext, currentContext, runWithContext } from '@factoria-js/core'
@@ -318,7 +320,7 @@ for (const row of rows) {
 
 ```ts
 import { mapConcurrent, withTempDir } from '@factoria-js/core'
-import { writeFile } from 'node:fs/promises'
+import { writeFile } from '@factoria-js/support/fs/promises'
 import { join } from 'node:path'
 
 export async function exportAll(ids: readonly number[]): Promise<string[]> {

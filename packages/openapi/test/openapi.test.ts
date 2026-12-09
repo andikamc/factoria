@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 import { describe, it } from 'node:test'
 import { promisify } from 'node:util'
@@ -87,6 +87,72 @@ console.log(JSON.stringify({ email, created: created.id }))
       await app.shutdown('done')
       rmSync(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('OpenAPI 3.2 output', () => {
+  const Tick = schema.object({ at: schema.string() })
+
+  function richRouter(): Router {
+    const router = createRouter()
+    router.get('/feed', { name: 'feed.events', response: Tick, meta: { docs: { tags: ['Feed'], responses: { 200: { description: 'Event stream', summary: 'Live events', contentType: 'text/event-stream', schema: Tick } } } } }, () => ({ at: '' }))
+    router.get('/users', { name: 'users.index', meta: { docs: { responses: { 200: { description: 'Users', summary: 'All users', schema: User } } } } }, () => [])
+    return router
+  }
+
+  const configured = {
+    title: 'Feed',
+    version: '2.0.0',
+    servers: [{ name: 'prod', url: 'https://api.example.test', description: 'Production' }],
+    tags: [
+      { name: 'external', summary: 'External', kind: 'audience' },
+      { name: 'partner', summary: 'Partner', parent: 'external', kind: 'audience' },
+    ],
+    securitySchemes: {
+      oauth: {
+        type: 'oauth2' as const,
+        oauth2MetadataUrl: 'https://auth.example.test/.well-known/oauth-authorization-server',
+        deprecated: true,
+        flows: {
+          deviceAuthorization: { deviceAuthorizationUrl: 'https://auth.example.test/device', tokenUrl: 'https://auth.example.test/token', scopes: { read: 'Read' } },
+        },
+      },
+    },
+    self: 'https://example.test/openapi.json',
+  }
+
+  it('emits $self, server names, tag hierarchy, response summaries, itemSchema and the new security fields', () => {
+    const doc = buildOpenApi(richRouter(), { ...configured, openapiVersion: '3.2.0' }) as unknown as Record<string, any>
+    assert.equal(doc.openapi, '3.2.0')
+    assert.equal(doc.$self, 'https://example.test/openapi.json')
+    assert.deepEqual(doc.servers, [{ name: 'prod', url: 'https://api.example.test', description: 'Production' }])
+    assert.deepEqual(doc.tags[1], { name: 'partner', summary: 'Partner', parent: 'external', kind: 'audience' })
+    assert.equal(doc.components.securitySchemes.oauth.oauth2MetadataUrl, 'https://auth.example.test/.well-known/oauth-authorization-server')
+    assert.equal(doc.components.securitySchemes.oauth.deprecated, true)
+    assert.ok(doc.components.securitySchemes.oauth.flows.deviceAuthorization)
+    const feed = doc.paths['/feed'].get.responses['200']
+    assert.equal(feed.summary, 'Live events')
+    assert.deepEqual(Object.keys(feed.content['text/event-stream']), ['itemSchema'])
+    assert.deepEqual(feed.content['text/event-stream'].itemSchema.properties, { at: { type: 'string' } })
+    assert.equal(doc.paths['/users'].get.responses['200'].summary, 'All users')
+  })
+
+  it('drops every 3.2-only field under 3.1.0, even when the configuration sets them', () => {
+    const doc = buildOpenApi(richRouter(), { ...configured }) as unknown as Record<string, any>
+    const text = JSON.stringify(doc)
+    assert.equal(doc.openapi, '3.1.0')
+    for (const field of ['$self', '"name":"prod"', '"summary":"Partner"', '"parent"', '"kind"', 'oauth2MetadataUrl', '"deprecated":true', 'deviceAuthorization', 'itemSchema', '"summary":"Live events"', '"summary":"All users"']) {
+      assert.equal(text.includes(field), false, `3.1 output must not contain ${field}`)
+    }
+    assert.deepEqual(doc.servers, [{ url: 'https://api.example.test', description: 'Production' }])
+    assert.deepEqual(doc.tags[1], { name: 'partner' })
+    assert.deepEqual(Object.keys(doc.paths['/feed'].get.responses['200'].content['text/event-stream']), ['schema'])
+  })
+
+  it('keeps the 3.1 default when no version is given', () => {
+    const doc = buildOpenApi(richRouter(), { title: 'Feed', version: '2.0.0' })
+    assert.equal(doc.openapi, '3.1.0')
+    assert.equal('$self' in doc, false)
   })
 })
 

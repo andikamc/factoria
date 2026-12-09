@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { createWriteStream } from 'node:fs'
-import { readdir, writeFile } from 'node:fs/promises'
+import { createWriteStream } from '@factoria-js/support/fs'
+import { readdir, writeFile } from '@factoria-js/support/fs/promises'
 import { dirname } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { ZipArchive } from '../src/zip/reader.ts'

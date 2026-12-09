@@ -10,7 +10,7 @@ packages/
   session/ security/ auth/ tenancy/
   cache/ queue/ scheduler/ mail/ notifications/ storage/ http-client/ webhooks/ payment/
   broadcast/ i18n/ flags/ env-crypt/ openapi/ graphql/ grpc/ health/ inspector/ admin/ mcp/
-scripts/              # CI checks: licences, coverage, budgets, doc examples, code owners, published paths
+scripts/              # CI checks: licences, coverage, budgets, doc examples, code owners, published paths, support and fs guards
 examples/web/ api/    # the projects `fct new` and `fct new --api` generate, kept in sync by a test
 docs/
 .github/               # GitHub Actions (ci.yml, release.yml, publish.yml), CODEOWNERS, pull request template
@@ -22,7 +22,7 @@ There is no `factoria` meta-package and no `create-factoria` yet; `fct new` crea
 
 | Area | Choice | Reason |
 |---|---|---|
-| Runtime | **Node.js 26 LTS (≥ 26.13.0)**, ESM | No backward compatibility: Node 26 APIs are used directly, without polyfills or fallbacks |
+| Runtime | **Node.js 26 LTS (≥ 26.14.0)**, ESM | No backward compatibility: Node 26 APIs are used directly, without polyfills or fallbacks |
 | Language | TypeScript 7 with `erasableSyntaxOnly` + `verbatimModuleSyntax` | The compiler rejects syntax Node cannot run directly |
 | Build | `tsc` emits `.js` + `.d.ts` for published packages | Node refuses to run TypeScript inside `node_modules` |
 | Dev | `fct serve` runs `.ts` files directly with `node --watch` | No build step during development |

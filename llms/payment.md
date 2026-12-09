@@ -13,7 +13,7 @@ One driver per payment gateway behind one contract: `checkout()`, `status()` and
 | Driver | Checkout | Notifications |
 |---|---|---|
 | `midtrans({ serverKey })` | Snap (`snap/v1/transactions`) | `signature_key` (SHA-512 over order id, status code, amount and server key), verified over the raw body |
-| `xendit({ secretKey, callbackToken })` | Invoice API (`v2/invoices`) | `x-callback-token` compared in constant time; the invoice is re-read before it is trusted |
+| `xendit({ secretKey, callbackToken })` | Invoice API (`v2/invoices`) | `x-callback-token` compared in constant time; an empty `callbackToken` never matches, so set it; the invoice is re-read before it is trusted |
 
 ## Use it
 

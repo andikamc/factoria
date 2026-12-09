@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -7,7 +7,7 @@ import { http } from '@factoria-js/http'
 import { template } from '@factoria-js/template'
 import { createTestApp } from '@factoria-js/testing'
 import { view } from '@factoria-js/view'
-import { always, defer, inertia, optional } from '../src/index.ts'
+import { always, deepMerge, defer, inertia, merge, optional, scroll } from '../src/index.ts'
 import type { InertiaOptions, InertiaPage } from '../src/index.ts'
 
 const root = mkdtempSync(join(tmpdir(), 'fct-inertia-'))
@@ -57,6 +57,8 @@ async function appWith(options: InertiaOptions = { version: 'v1' }) {
 }
 
 const inertiaHeaders = (extra: Record<string, string> = {}) => ({ 'x-inertia': 'true', 'x-inertia-version': 'v1', ...extra })
+const scrollHeaders = (component: string, prop: string) =>
+  inertiaHeaders({ 'x-inertia-partial-component': component, 'x-inertia-partial-data': prop })
 
 describe('inertia protocol', () => {
   it('first visit: HTML with the page in data-page, then an X-Inertia visit returns the JSON of another page', async () => {
@@ -160,5 +162,127 @@ describe('inertia protocol', () => {
       routes: (router) => router.get('/bad', (ctx) => ctx.inertia.render('X', JSON.parse('{"__proto__": 1}') as Record<string, unknown>)),
     })
     ;(await test.http.get('/bad')).assertProblem(500, 'FCT_E109')
+  })
+})
+
+/** An offset page of one item, as the database `Page` has it (`page` and `lastPage` are what scroll() reads). */
+const fakePage = (page: number, lastPage: number) => ({ data: [{ id: page }], page, lastPage })
+
+async function feedApp(options: InertiaOptions = { version: 'v1' }) {
+  return createTestApp({
+    rootDir: root,
+    environment: 'test',
+    plugins: [http(), view(), template({ cacheDir: join(root, 'storage', 'views') }), inertia(options)],
+    routes: (router) => {
+      router.get('/plain', (ctx) => ctx.inertia.render('Plain', { x: 1 }))
+      router.get('/public', (ctx) => ctx.inertia.render('Public', { x: 1 }, { encryptHistory: false }))
+      router.get('/secret', (ctx) => ctx.inertia.render('Secret', { x: 1 }, { encryptHistory: true }))
+      router.post('/logout', (ctx) => ctx.inertia.render('Login', {}, { clearHistory: true }))
+      router.get('/posts', (ctx) => {
+        const page = Number(ctx.url.searchParams.get('page') ?? '1')
+        return ctx.inertia.render('Posts', { posts: scroll(() => fakePage(page, 3)) })
+      })
+      router.get('/feed', (ctx) => ctx.inertia.render('Feed', { items: scroll({ data: [{ id: 9 }], next: 'c2' }) }))
+      router.get('/chat', (ctx) =>
+        ctx.inertia.render('Chat', {
+          messages: merge(['m2'], { prepend: true }),
+          feed: merge({ data: [{ id: 1 }] }, { append: 'data', matchOn: 'id' }),
+          tree: deepMerge({ messages: [{ id: 4 }] }, { matchOn: 'messages.id' }),
+          tags: merge(['x']),
+        }),
+      )
+      router.get('/bad-merge', (ctx) => ctx.inertia.render('Bad', { list: merge([], { matchOn: '__proto__' }) }))
+    },
+  })
+}
+
+describe('history encryption and clearing', () => {
+  it('encryptHistory: the plugin default applies, and a response overrides it in both directions', async () => {
+    const headers = inertiaHeaders()
+    await using on = await feedApp({ version: 'v1', encryptHistory: true })
+    assert.equal((await on.http.get('/plain', { headers })).json<InertiaPage>().encryptHistory, true)
+    assert.equal((await on.http.get('/public', { headers })).json<InertiaPage>().encryptHistory, false)
+    assert.equal(pageOf((await on.http.get('/plain')).text).encryptHistory, true)
+
+    await using off = await feedApp()
+    assert.equal('encryptHistory' in (await off.http.get('/plain', { headers })).json<InertiaPage>(), false)
+    assert.equal((await off.http.get('/secret', { headers })).json<InertiaPage>().encryptHistory, true)
+  })
+
+  it('clearHistory is sent only when a response sets it', async () => {
+    await using test = await feedApp()
+    const headers = inertiaHeaders()
+    const logout = (await test.http.post('/logout', { headers, json: {} })).json<InertiaPage>()
+    assert.equal(logout.clearHistory, true)
+    assert.equal('encryptHistory' in logout, false)
+    assert.equal('clearHistory' in (await test.http.get('/plain', { headers })).json<InertiaPage>(), false)
+  })
+
+  it('a page that uses none of the new options has only the protocol keys', async () => {
+    await using test = await feedApp()
+    const page = (await test.http.get('/plain', { headers: inertiaHeaders() })).json<InertiaPage>()
+    assert.deepEqual(Object.keys(page).toSorted(), ['component', 'props', 'url', 'version'])
+  })
+})
+
+describe('merge and deep merge props', () => {
+  it('merge, prepend, deepMerge and matchOn are listed on partial reloads only', async () => {
+    await using test = await feedApp()
+    const full = (await test.http.get('/chat', { headers: inertiaHeaders() })).json<InertiaPage>()
+    assert.deepEqual(full.props, { messages: ['m2'], feed: { data: [{ id: 1 }] }, tree: { messages: [{ id: 4 }] }, tags: ['x'] })
+    assert.equal(full.mergeProps, undefined)
+    assert.equal(full.prependProps, undefined)
+    assert.equal(full.deepMergeProps, undefined)
+    assert.equal(full.matchPropsOn, undefined)
+
+    const partial = (await test.http.get('/chat', { headers: inertiaHeaders({ 'x-inertia-partial-component': 'Chat', 'x-inertia-partial-data': 'messages,feed,tree,tags' }) })).json<InertiaPage>()
+    assert.deepEqual(partial.mergeProps, ['feed.data', 'tags'])
+    assert.deepEqual(partial.prependProps, ['messages'])
+    assert.deepEqual(partial.deepMergeProps, ['tree'])
+    assert.deepEqual(partial.matchPropsOn, ['feed.data.id', 'tree.messages.id'])
+  })
+
+  it('a merge prop that is not requested is left out of the partial reload', async () => {
+    await using test = await feedApp()
+    const partial = (await test.http.get('/chat', { headers: inertiaHeaders({ 'x-inertia-partial-component': 'Chat', 'x-inertia-partial-data': 'tags' }) })).json<InertiaPage>()
+    assert.deepEqual(partial.props, { tags: ['x'] })
+    assert.deepEqual(partial.mergeProps, ['tags'])
+    assert.equal(partial.prependProps, undefined)
+  })
+
+  it('refuses prototype keys in merge paths', async () => {
+    await using test = await feedApp()
+    ;(await test.http.get('/bad-merge')).assertProblem(500, 'FCT_E109')
+  })
+})
+
+describe('infinite scroll metadata', () => {
+  it('offset pages: previousPage and nextPage at the first, middle and last page', async () => {
+    await using test = await feedApp()
+    const first = (await test.http.get('/posts?page=1', { headers: scrollHeaders('Posts', 'posts') })).json<InertiaPage>()
+    assert.deepEqual(first.scrollProps, { posts: { pageName: 'page', previousPage: null, nextPage: 2, currentPage: 1 } })
+    assert.deepEqual(first.mergeProps, ['posts.data'])
+
+    const middle = (await test.http.get('/posts?page=2', { headers: scrollHeaders('Posts', 'posts') })).json<InertiaPage>()
+    assert.deepEqual(middle.scrollProps, { posts: { pageName: 'page', previousPage: 1, nextPage: 3, currentPage: 2 } })
+
+    const last = (await test.http.get('/posts?page=3', { headers: scrollHeaders('Posts', 'posts') })).json<InertiaPage>()
+    assert.deepEqual(last.scrollProps, { posts: { pageName: 'page', previousPage: 2, nextPage: null, currentPage: 3 } })
+  })
+
+  it('a full visit sends the value and the scroll metadata, but no merge entries', async () => {
+    await using test = await feedApp()
+    const full = (await test.http.get('/posts?page=2', { headers: inertiaHeaders() })).json<InertiaPage>()
+    assert.deepEqual(full.props, { posts: { data: [{ id: 2 }], page: 2, lastPage: 3 } })
+    assert.equal(full.scrollProps?.['posts']?.nextPage, 3)
+    assert.equal(full.mergeProps, undefined)
+  })
+
+  it('cursor pages: previousPage and currentPage are null, nextPage is the cursor', async () => {
+    await using test = await feedApp()
+    const page = (await test.http.get('/feed', { headers: scrollHeaders('Feed', 'items') })).json<InertiaPage>()
+    assert.deepEqual(page.scrollProps, { items: { pageName: 'page', previousPage: null, nextPage: 'c2', currentPage: null } })
+    assert.deepEqual(page.mergeProps, ['items.data'])
+    assert.deepEqual(page.props, { items: { data: [{ id: 9 }], next: 'c2' } })
   })
 })

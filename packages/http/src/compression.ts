@@ -1,6 +1,7 @@
 import { Duplex } from 'node:stream'
 import { createZstdCompress } from 'node:zlib'
 import { FactoriaError } from '@factoria-js/core'
+import { parseMediaType } from '@factoria-js/support'
 import type { CompressionEncoding, CompressionOptions } from './contracts.ts'
 
 const KNOWN_ENCODINGS: readonly CompressionEncoding[] = ['zstd', 'br', 'gzip']
@@ -87,7 +88,7 @@ export function negotiateEncoding(acceptEncoding: string | null, offered: readon
 
 function isIncompressibleType(contentType: string | null): boolean {
   if (contentType === null) return false
-  const type = (contentType.split(';')[0] ?? '').trim().toLowerCase()
+  const type = parseMediaType(contentType)
   if (type.startsWith('video/') || type.startsWith('audio/')) return true
   if (type.startsWith('image/')) return type !== 'image/svg+xml'
   return INCOMPRESSIBLE_TYPES.has(type)
@@ -106,7 +107,7 @@ function shouldSkip(response: Response, threshold: number): boolean {
   if (headers.has('content-encoding')) return true
   if (hasDirective(headers.get('cache-control'), 'no-transform')) return true
   const contentType = headers.get('content-type')
-  if (contentType !== null && (contentType.split(';')[0] ?? '').trim().toLowerCase() === 'text/event-stream') return true
+  if (parseMediaType(contentType) === 'text/event-stream') return true
   if (isIncompressibleType(contentType)) return true
   const length = headers.get('content-length')
   if (length !== null) {

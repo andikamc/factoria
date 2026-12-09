@@ -11,3 +11,6 @@ trustPolicy: no-downgrade
 blockExoticSubdeps: true
 # Dependencies whose engines do not match the running Node are refused.
 engineStrict: true
+# esbuild (used by fct build) runs from its platform package; its install script only checks that binary.
+allowBuilds:
+  esbuild: false

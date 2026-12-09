@@ -126,7 +126,7 @@ test('a token needs the ability the route requires', async () => {
 - `listTokens(user)` returns `{ id, userId, name, abilities, lastUsedAt, expiresAt, createdAt }[]` for that user.
 - `findToken(id)` returns that metadata for one token, or `undefined`.
 - `revokeToken(id)` and `revokeAllTokens(user)` delete tokens; `revokeOwnedToken(id, owner)` deletes only when the token belongs to `owner` (returns `false` otherwise).
-- `pruneExpired(before = now())` deletes tokens whose `expiresAt <= before` and returns the deleted count.
+- `pruneExpired(before = now())` deletes tokens whose `expiresAt <= before` and returns the deleted count. Pass `{ before?, user? }` (`PruneExpiredOptions`) to limit it to one user's tokens: `pruneExpired({ user: { id } })`.
 
 When at least one `tokenGuard` is configured on `auth({ guards })` (pass `tokenGuard: '<name>'` if more than one is configured), the plugin registers CLI commands to manage tokens:
 
@@ -137,6 +137,8 @@ fct auth:token:prune
 ```
 
 `auth:token:create` prints the plain token **once**, on stdout only.
+
+Token ids never start with `-` from this version on, so `fct auth:token:revoke <id>` always reads the id as an argument. A token id created by an older version may start with `-`; pass it after `--`: `fct auth:token:revoke -- <id>`.
 
 For service-to-service headers or composite auth, use `sharedSecretGuard({ header, secret, user, abilities? })` and `anyOf(...guards)`. `sharedSecretGuard` compares SHA-256 digests in constant time, refuses secrets shorter than 32 characters (`FCT_E024`), and never logs the header. `anyOf` tries each guard in order and uses the first that authenticates (pass a name as the first argument to override the combined `kind`):
 
@@ -327,6 +329,103 @@ Register `redirectUri` exactly as given with the provider.
 
 `packages/auth/test/oidc-provider.ts` is a small in-process OIDC provider on `node:http` (discovery, `/authorize`, `/token` with a PKCE check, `/jwks`, RS256 signing) that can issue deliberately bad tokens. The suite runs the full flow against it and always closes the server in `finally`.
 
+## 6. Two-factor sign-in (TOTP)
+
+`totpMfa({ database, encrypter })` adds an opt-in second factor. The secret is encrypted with the app's Encrypter (`EncrypterToken`, purpose `auth.mfa`); recovery codes are stored as SHA-256 digests and each works once. Each accepted time step is recorded, so the same code cannot be used twice.
+
+Add the migration under a new name in your `migrations` map: `totpMfaMigration()`. Failures are `FCT_E151` (401).
+
+<!-- no-test -->
+```ts
+import { totpMfa, requireMfa, totpMfaMigration } from '@factoria-js/auth'
+
+const mfa = totpMfa({ database: () => db, encrypter: container.make(EncrypterToken) })
+
+// Setup: show `uri` as a QR code, keep the recovery codes for the user (shown once).
+const { uri, recoveryCodes } = await mfa.enrol(user, 'ann@example.test', 'Factoria')
+await mfa.confirm(user, '123456') // a current code from the app
+
+// After the password step, before any data is shown:
+await mfa.begin(ctx, user)
+await mfa.verify(ctx, user, '654321') // a TOTP code or a recovery code
+
+// Routes that need the second factor:
+router.get('/account', { use: ['session', 'auth', requireMfa(mfa)] }, handler)
+```
+
+Rate limiting: put `attemptLimiter` from `@factoria-js/security` in front of `verify`, keyed by the user id, so repeated wrong codes lock the attempt out.
+
+## 7. Passkeys (WebAuthn)
+
+`passkeys({ database, rpId, rpName, origins })` is the server side of WebAuthn. Challenges are random, stored in the session and single-use with a 5-minute TTL. A registration accepts `none` attestation, and `packed` self-attestation is recorded but its trust chain is not verified. Assertions verify ES256, RS256 or Ed25519 signatures, the RP id hash, the UP flag (and UV when `userVerification` is set), and that the signature counter increases. Failures are `FCT_E152` (401).
+
+Add `passkeysMigration()` to your `migrations` map.
+
+<!-- no-test -->
+```ts
+import { passkeys, passkeysMigration } from '@factoria-js/auth'
+
+const webauthn = passkeys({ database: () => db, rpId: 'app.example.com', rpName: 'Factoria', origins: ['https://app.example.com'] })
+
+router.post('/passkeys/register/options', { use: ['session', 'auth'] }, (ctx) => webauthn.registrationOptions(ctx, ctx.auth.user, 'Ann'))
+router.post('/passkeys/register', { use: ['session', 'auth'] }, (ctx) => webauthn.verifyRegistration(ctx, ctx.auth.user, ctx.body))
+router.post('/passkeys/login/options', { use: ['session'] }, (ctx) => webauthn.authenticationOptions(ctx))
+router.post('/passkeys/login', { use: ['session'] }, async (ctx) => {
+  const { userId } = await webauthn.verifyAuthentication(ctx, ctx.body)
+  await web.login(ctx, await users.find(userId))
+  return { ok: true }
+})
+```
+
+Browser helper (docs only): convert the JSON options to `ArrayBuffer` fields, then call the browser API and send the result back as base64url.
+
+<!-- no-test -->
+```ts
+const toBuffer = (value: string) => Uint8Array.from(atob(value.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0)).buffer
+
+const options = await fetch('/passkeys/login/options', { method: 'POST' }).then((r) => r.json())
+const credential = (await navigator.credentials.get({
+  publicKey: { ...options, challenge: toBuffer(options.challenge), allowCredentials: options.allowCredentials.map((c: { id: string }) => ({ ...c, id: toBuffer(c.id) })) },
+})) as PublicKeyCredential
+const response = credential.response as AuthenticatorAssertionResponse
+const b64 = (buffer: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buffer))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+await fetch('/passkeys/login', {
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({
+    id: credential.id,
+    response: { clientDataJSON: b64(response.clientDataJSON), authenticatorData: b64(response.authenticatorData), signature: b64(response.signature) },
+  }),
+})
+```
+
+## 8. Magic login links
+
+`magicLinks({ database, session, findById, baseUrl })` creates a single-use login link. The token is 32 random bytes, and only its SHA-256 hash is stored, with an expiry. `consume()` deletes the row before it signs the user in, so a second use fails. Any failure is `FCT_E153` (401). `redirect` must be a same-site path; protocol-relative and absolute URLs are refused.
+
+The module does not send mail. Send the returned URL with `@factoria-js/mail`, as you would any other mail.
+
+<!-- no-test -->
+```ts
+import { magicLinks, magicLinksMigration } from '@factoria-js/auth'
+import { mail } from '@factoria-js/mail' // your mailer; see the @factoria-js/mail README
+
+const links = magicLinks({ database: () => db, session: web, findById: (id) => users.find(id), baseUrl: 'https://app.example.com/login/magic' })
+
+router.post('/login/link', async (ctx) => {
+  const user = await users.findByEmail(ctx.body.email)
+  if (user !== undefined) {
+    const { url } = await links.create(user, { ttlMs: 15 * 60 * 1000, redirect: '/dashboard' })
+    await mail.send({ to: user.email, subject: 'Your sign-in link', text: url })
+  }
+  return { sent: true } // the same answer for unknown addresses
+})
+router.get('/login/magic', { use: ['session'] }, async (ctx) => {
+  const { redirect } = await links.consume(ctx, String(ctx.query.token))
+  return Response.redirect(new URL(redirect, 'https://app.example.com'), 302)
+})
+```
+
 ## Public entry point
 
 `packages/auth/src/index.ts`
@@ -349,4 +448,14 @@ export { passwordAuth, passwordResets } from './password.ts'
 export { AUTH_FILES, writeAuthScaffold } from './make-auth.ts'
 export type { PasswordAuthOptions, PasswordProvider, PasswordResetOptions, PasswordUser } from './password.ts'
 export { tokenGuard } from './token-guard.ts'
+export { totp, base32Decode, base32Encode } from './totp.ts'
+export type { TotpOptions, TotpUriOptions } from './totp.ts'
+export { CBOR_LIMITS, CborError, decodeCbor } from './cbor.ts'
+export type { CborValue } from './cbor.ts'
+export { MFA_SESSION_KEYS, MFA_TABLE, requireMfa, totpMfa, totpMfaMigration } from './mfa.ts'
+export type { MfaEnrolment, MfaStatus, TotpMfaOptions } from './mfa.ts'
+export { PASSKEYS_TABLE, passkeys, passkeysMigration } from './passkeys.ts'
+export type { AuthenticationOptions, AuthenticationResponse, PasskeysOptions, PasskeyRecord, RegistrationOptions, RegistrationResponse } from './passkeys.ts'
+export { MAGIC_LINKS_TABLE, magicLinks, magicLinksMigration } from './magic-links.ts'
+export type { MagicLink, MagicLinkConsumed, MagicLinkOptions, MagicLinksOptions } from './magic-links.ts'
 ```

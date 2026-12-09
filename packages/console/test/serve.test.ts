@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { EventEmitter } from 'node:events'
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { after, afterEach, describe, it } from 'node:test'
 import type { ChildProcess } from 'node:child_process'

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { describe, it } from 'node:test'
-import { InjectionToken, createContainer, createRequestContext, inject, runWithContext } from '../src/index.ts'
+import { InjectionToken, createContainer, createRequestContext, disposeRequestContext, inject, runWithContext } from '../src/index.ts'
 import { containerControl } from '../src/container.ts'
 
 describe('container and inject()', () => {
@@ -270,6 +270,45 @@ describe('disposal', () => {
       container.make(Svc)
     }
     assert.deepEqual(log, ['disposed'])
+  })
+})
+
+const disposable = (name: string, log: string[]) =>
+  class {
+    dispose(): void {
+      log.push(name)
+    }
+  }
+
+describe('request-scoped transients', () => {
+  it('disposes request transients in reverse order via disposeRequestContext, not container.dispose()', async () => {
+    const log: string[] = []
+    const First = disposable('first', log)
+    const Second = disposable('second', log)
+    const container = createContainer().transient(First).transient(Second)
+    const ctx = createRequestContext()
+    runWithContext(ctx, () => {
+      container.make(First)
+      container.make(Second)
+    })
+    await disposeRequestContext(ctx)
+    assert.deepEqual(log, ['second', 'first'])
+    await disposeRequestContext(ctx)
+    await container.dispose()
+    assert.deepEqual(log, ['second', 'first'])
+  })
+
+  it('does not hand a child context the parent disposables', async () => {
+    const log: string[] = []
+    const Svc = disposable('svc', log)
+    const container = createContainer().transient(Svc)
+    const parent = createRequestContext()
+    runWithContext(parent, () => container.make(Svc))
+    const child = createRequestContext({ locals: parent.locals })
+    await disposeRequestContext(child)
+    assert.deepEqual(log, [])
+    await disposeRequestContext(parent)
+    assert.deepEqual(log, ['svc'])
   })
 })
 

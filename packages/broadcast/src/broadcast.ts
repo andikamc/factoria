@@ -1,6 +1,8 @@
 import { FactoriaError, definePlugin } from '@factoria-js/core'
 import type { Database, DbValue } from '@factoria-js/database'
 import type { SseEvent, WebSocketConnection } from '@factoria-js/http'
+import { createPresence } from './presence.ts'
+import type { PresenceLease, PresenceMember, PresenceOptions } from './presence.ts'
 
 /** One relayed message. */
 export interface BroadcastMessage {
@@ -134,11 +136,29 @@ export interface Broadcaster {
   /** Adds a WebSocket to a channel; it leaves on close. Messages arrive as `{ event, payload }` JSON. */
   join(channel: string, socket: WebSocketConnection): void
   leave(channel: string, socket: WebSocketConnection): void
+  /** Presence of `presence:<name>` channels; `joining` and `leaving` events arrive on that channel. */
+  readonly presence: {
+    /** Marks `member` present on `presence:<name>` until the lease's `leave()` or until it stops refreshing. */
+    join(name: string, member: PresenceMember): Promise<PresenceLease>
+    /** The members currently present on `presence:<name>`, across every instance. */
+    here(name: string): Promise<readonly PresenceMember[]>
+  }
 }
 
-export function createBroadcaster(driver: BroadcastDriver): Broadcaster & { start(): Promise<void>; stop(): Promise<void> } {
+/** Options of {@link createBroadcaster}. */
+export interface BroadcasterOptions {
+  /** Enables presence; it stores its rows in the database. Without it, presence calls reject. */
+  readonly presence?: PresenceOptions
+}
+
+export function createBroadcaster(driver: BroadcastDriver, options: BroadcasterOptions = {}): Broadcaster & { start(): Promise<void>; stop(): Promise<void> } {
   const listeners = new Map<string, Set<BroadcastListener>>()
   const sockets = new Map<string, Set<WebSocketConnection>>()
+  const store = options.presence === undefined ? undefined : createPresence(options.presence, (channel, event, payload) => driver.publish(channel, event, payload))
+  const withPresence = <T>(run: (presence: NonNullable<typeof store>) => Promise<T>): Promise<T> => {
+    if (store === undefined) return Promise.reject(new FactoriaError('FCT_E116', 'Presence needs a database: pass `presence` to broadcast().'))
+    return run(store)
+  }
   const subscribe = (channel: string, listener: BroadcastListener): (() => void) => {
     let set = listeners.get(channel)
     if (set === undefined) listeners.set(channel, (set = new Set()))
@@ -156,8 +176,18 @@ export function createBroadcaster(driver: BroadcastDriver): Broadcaster & { star
     }
   }
   return {
-    start: () => driver.start(deliver),
-    stop: () => driver.stop(),
+    async start() {
+      await driver.start(deliver)
+      store?.start()
+    },
+    async stop() {
+      await store?.stop()
+      await driver.stop()
+    },
+    presence: {
+      join: (name, member) => withPresence((presence) => presence.join(name, member)),
+      here: (name) => withPresence((presence) => presence.here(name)),
+    },
     async publish(channel, event, payload) {
       if (channel === '' || channel.length > 200) throw new FactoriaError('FCT_E116', 'A broadcast channel name must be 1–200 characters.')
       await driver.publish(channel, event, payload)
@@ -207,22 +237,31 @@ export function createBroadcaster(driver: BroadcastDriver): Broadcaster & { star
   }
 }
 
-const broadcastPlugin = definePlugin<{ readonly driver: (container: { make(name: 'db'): Database }) => BroadcastDriver }>({
+const broadcastPlugin = definePlugin<BroadcastConfig>({
   name: '@factoria-js/broadcast',
   async boot({ container, config, hooks }) {
     // Bound, so `({ make }) => …` destructuring keeps the container as `this`.
-    const broadcaster = createBroadcaster(config.driver({ make: (name: 'db') => container.make(name) }))
+    const presence = config.presence === undefined ? undefined : { ...config.presence, database: () => container.make('db') }
+    const broadcaster = createBroadcaster(config.driver({ make: (name: 'db') => container.make(name) }), presence === undefined ? {} : { presence })
     container.instance('broadcast' as never, broadcaster as never)
     await broadcaster.start()
     hooks.on('app:terminating', () => broadcaster.stop())
   },
 })
 
+/** Configuration of {@link broadcast}. */
+export interface BroadcastConfig {
+  /** The transport between instances. */
+  readonly driver: (container: { make(name: 'db'): Database }) => BroadcastDriver
+  /** Enables presence channels, stored in the database. The `database` option is filled in by the plugin. */
+  readonly presence?: Omit<PresenceOptions, 'database'>
+}
+
 /**
  * Relays messages between instances:
  * `broadcast({ driver: ({ make }) => databaseBroadcast({ database: () => make('db') }) })`.
  */
-export function broadcast(options: { readonly driver: (container: { make(name: 'db'): Database }) => BroadcastDriver }) {
+export function broadcast(options: BroadcastConfig) {
   return broadcastPlugin(options)
 }
 

@@ -1,5 +1,39 @@
-import type { ColumnDefinition, ColumnType, DbValue } from '../contracts.ts'
-import { createDialect, lengthOf, precisionOf } from './base.ts'
+import { FactoriaError } from '@factoria-js/core'
+import type { ColumnDefinition, ColumnType, DbValue, EnumTypeOperation, RowLockMode, RowLockOptions } from '../contracts.ts'
+import { createDialect, enumLiterals, literal, lengthOf, precisionOf, quoteWith } from './base.ts'
+
+/** pgvector's largest dimension count for a `vector` column. */
+const MAX_VECTOR_DIMENSIONS = 16000
+
+function vectorDimensionsOf(column: ColumnDefinition): number {
+  const dimensions = column.dimensions
+  if (dimensions === undefined || !Number.isInteger(dimensions) || dimensions < 1 || dimensions > MAX_VECTOR_DIMENSIONS) {
+    throw new FactoriaError('FCT_E075', `Vector column "${column.name}" needs dimensions from 1 to ${MAX_VECTOR_DIMENSIONS}.`)
+  }
+  return dimensions
+}
+
+/** `for update` / `for share` with PostgreSQL's modifiers. The clause comes after LIMIT and OFFSET (the builder appends it last). */
+function rowLock(mode: RowLockMode, options: RowLockOptions): string {
+  const of = options.of === undefined ? '' : ` of ${quoteWith(options.of, '"')}`
+  const wait = options.noWait === true ? ' nowait' : options.skipLocked === true ? ' skip locked' : ''
+  return ` for ${mode === 'update' ? 'update' : 'share'}${of}${wait}`
+}
+
+/** `create type`, `drop type` and `alter type … add value`. Adding a value inside a transaction cannot use it until that commits. */
+function enumTypeSql(operation: EnumTypeOperation): string {
+  const name = quoteWith(operation.name, '"')
+  switch (operation.kind) {
+    case 'create':
+      return `create type ${name} as enum (${enumLiterals(operation.values).join(', ')})`
+    case 'drop':
+      return `drop type ${name}`
+    case 'addValue': {
+      const position = operation.before !== undefined ? ` before ${literal(operation.before, false)}` : operation.after !== undefined ? ` after ${literal(operation.after, false)}` : ''
+      return `alter type ${name} add value ${literal(operation.value, false)}${position}`
+    }
+  }
+}
 
 function columnType(column: ColumnDefinition): string {
   switch (column.type) {
@@ -33,6 +67,12 @@ function columnType(column: ColumnDefinition): string {
       return 'timestamp(6)'
     case 'timestamptz':
       return 'timestamptz(6)'
+    case 'enum':
+      // The native type must exist (createEnum); the column stores the type's name.
+      if (column.enumType === undefined) throw new FactoriaError('FCT_E075', `Enum column "${column.name}" needs a native enum type: create it with createEnum() and pass its name as enumType.`)
+      return quoteWith(column.enumType, '"')
+    case 'vector':
+      return `vector(${vectorDimensionsOf(column)})`
   }
 }
 
@@ -56,4 +96,6 @@ export const postgresDialect = createDialect({
   columnType,
   toDriver,
   migrationPreamble: () => "SET lock_timeout = '5s'",
+  rowLock,
+  enumTypeSql,
 })

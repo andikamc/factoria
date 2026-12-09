@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -44,7 +44,8 @@
     "@factoria-js/http": "workspace:^",
     "@factoria-js/orm": "workspace:^",
     "@factoria-js/security": "workspace:^",
-    "@factoria-js/session": "workspace:^"
+    "@factoria-js/session": "workspace:^",
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
     "@factoria-js/auth": "workspace:*",
@@ -54,6 +55,7 @@
     "@factoria-js/orm": "workspace:*",
     "@factoria-js/security": "workspace:*",
     "@factoria-js/session": "workspace:*",
+    "@factoria-js/support": "workspace:*",
     "@factoria-js/testing": "workspace:*"
   },
   "repository": {

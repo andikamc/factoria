@@ -3,7 +3,7 @@
  * through the app's `transform`, and writes the result to the loader's own spool. The package makes no network
  * call of its own. A URL is fetched once. A network error, a 429 or a 5xx gets one more try after a short wait. `stats` counts distinct URLs.
  */
-import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { PictureLoader, PictureLoaderOptions, PictureSource } from './picture-types.ts'

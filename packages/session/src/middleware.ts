@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext, Logger } from '@factoria-js/core'
+import { readCookie } from '@factoria-js/support'
 import type { Database } from '@factoria-js/database'
 import type { Middleware } from '@factoria-js/http'
 import type { DatabaseResolver, DeviceClaim, FlashInputOptions, SameSite, Session, SessionCookieOptions, SessionOptions, SessionRecord, SessionStore } from './contracts.ts'
@@ -50,15 +51,6 @@ function serializeCookie(cookie: ResolvedCookie, value: string, maxAgeMs: number
   if (cookie.secure) parts.push('Secure')
   parts.push(`SameSite=${cookie.sameSite}`)
   return parts.join('; ')
-}
-
-function readCookie(header: string | null, name: string): string | undefined {
-  if (header === null) return undefined
-  for (const part of header.split(';')) {
-    const separator = part.indexOf('=')
-    if (separator !== -1 && part.slice(0, separator).trim() === name) return part.slice(separator + 1).trim()
-  }
-  return undefined
 }
 
 function toMap(value: unknown): Map<string, unknown> {

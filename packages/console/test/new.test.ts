@@ -1,7 +1,7 @@
 import { DOCKER_PNPM_VERSION } from '../src/docker.ts'
 import { strict as assert } from 'node:assert'
 import { execFile } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { promisify } from 'node:util'

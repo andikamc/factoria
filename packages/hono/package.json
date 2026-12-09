@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -39,18 +39,18 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@hono/node-server": "^2.0.0",
     "@factoria-js/core": "workspace:^",
     "@factoria-js/http": "workspace:^",
-    "hono": "^4.0.0"
+    "@hono/node-server": "^2.1.6",
+    "hono": "^4.13.18"
   },
   "devDependencies": {
-    "@hono/node-server": "2.1.11",
     "@factoria-js/core": "workspace:*",
     "@factoria-js/http": "workspace:*",
     "@factoria-js/testing": "workspace:*",
     "@factoria-js/validator": "workspace:*",
-    "hono": "4.13.19"
+    "@hono/node-server": "2.1.11",
+    "hono": "4.13.23"
   },
   "repository": {
     "type": "git",

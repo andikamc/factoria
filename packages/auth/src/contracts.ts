@@ -207,6 +207,14 @@ export interface CreateTokenOptions {
   readonly expiresAt?: number | Date
 }
 
+/** Options of `TokenGuard.pruneExpired()`. */
+export interface PruneExpiredOptions {
+  /** Epoch milliseconds, or a Date: tokens expired at or before it are deleted. Default: now. */
+  readonly before?: number | Date
+  /** Only this user's tokens are considered. Default: every user's tokens. */
+  readonly user?: { readonly id: string | number }
+}
+
 export interface CreatedToken {
   /** `fct_<id>.<secret>`. Shown once: only a SHA-256 of the secret is stored. */
   readonly plainText: string
@@ -233,8 +241,8 @@ export interface TokenGuard<U extends AuthUser = AuthUser> extends Guard {
   listTokens(user: AuthUser): Promise<readonly ApiTokenRecord[]>
   /** Looks up one token's metadata by id, or `undefined` when missing. Never returns token hashes or plain tokens. */
   findToken(id: string): Promise<ApiTokenRecord | undefined>
-  /** Deletes tokens expired at or before `before` (default: now). Returns how many were deleted. */
-  pruneExpired(before?: number | Date): Promise<number>
+  /** Deletes tokens expired at or before `before` (default: now), or only one user's expired tokens with `{ user }`. Returns how many were deleted. */
+  pruneExpired(before?: number | Date | PruneExpiredOptions): Promise<number>
 }
 
 // ── shared secret guard ──────────────────────────────────────────────────────

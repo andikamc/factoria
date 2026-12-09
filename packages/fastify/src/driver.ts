@@ -1,9 +1,9 @@
 import { createServer } from 'node:http'
-import type { IncomingMessage, Server as HttpServer, ServerResponse } from 'node:http'
+import type { IncomingMessage, Server as HttpServer } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import type { Duplex } from 'node:stream'
 import { fastify as createFastify } from 'fastify'
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpDriver, HttpKernel, ListenOptions } from '@factoria-js/http'
 
@@ -42,10 +42,8 @@ export function fastify(options: FastifyDriverOptions = {}): HttpDriver<FastifyI
         keepAliveTimeout: listenOptions.keepAliveTimeout,
         requestTimeout: listenOptions.requestTimeout,
         forceCloseConnections: false,
-        serverFactory: () => {
-          const raw = createServer((req: IncomingMessage, res: ServerResponse) => {
-            void kernel.handleNode(req, res)
-          })
+        serverFactory: (handler) => {
+          const raw = createServer(handler)
           raw.requestTimeout = listenOptions.requestTimeout
           raw.headersTimeout = listenOptions.headersTimeout
           raw.keepAliveTimeout = listenOptions.keepAliveTimeout
@@ -70,7 +68,17 @@ export function fastify(options: FastifyDriverOptions = {}): HttpDriver<FastifyI
 
       const started = (async (): Promise<AddressInfo> => {
         try {
+          // Fastify must not read the body: the kernel streams `req.raw` itself, with its own limits.
+          created.removeAllContentTypeParsers()
+          created.addContentTypeParser('*', (_req, payload, done) => done(null, payload))
           await options.configure?.(created)
+          // Every request, whatever its path or method, goes to the kernel, which owns routing and errors.
+          const toKernel = (req: FastifyRequest, reply: FastifyReply): Promise<void> => {
+            reply.hijack()
+            return kernel.handleNode(req.raw, reply.raw)
+          }
+          created.all('*', toKernel)
+          created.setNotFoundHandler(toKernel)
           await created.listen({ port: listenOptions.port, host: listenOptions.host })
         } catch (error) {
           await created.close().catch(() => undefined)

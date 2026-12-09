@@ -1,8 +1,9 @@
-import { createHash, createPublicKey, randomBytes, timingSafeEqual, verify } from 'node:crypto'
+import { createHash, createPublicKey, verify } from 'node:crypto'
 import type { KeyObject } from 'node:crypto'
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import { sessionOf } from '@factoria-js/session'
+import { randomToken, safeEqual } from '@factoria-js/support/crypto'
 import type { AuthUser, IdTokenClaims, OidcCallbackOutcome, OidcCallbackResult, OidcGuard, OidcGuardOptions } from './contracts.ts'
 import { signInFailed } from './errors.ts'
 import { sessionGuard } from './session-guard.ts'
@@ -32,13 +33,6 @@ interface Pending {
 type Json = Record<string, unknown>
 
 const isObject = (value: unknown): value is Json => typeof value === 'object' && value !== null && !Array.isArray(value)
-
-/** Equal strings, compared in constant time. */
-function sameSecret(a: string, b: string): boolean {
-  const left = createHash('sha256').update(a).digest()
-  const right = createHash('sha256').update(b).digest()
-  return timingSafeEqual(left, right)
-}
 
 /** Endpoints must use https; plain http is accepted only for loopback (local test providers). */
 function assertSecureUrl(value: unknown, what: string): string {
@@ -187,7 +181,7 @@ export function oidcGuard<U extends AuthUser = AuthUser>(options: OidcGuardOptio
     if (typeof claims.iat !== 'number' || claims.iat - skewSeconds > seconds) throw signInFailed('ID token was issued in the future')
     if (claims.nbf !== undefined && (typeof claims.nbf !== 'number' || claims.nbf - skewSeconds > seconds)) throw signInFailed('ID token is not valid yet')
     if (typeof claims.sub !== 'string' || claims.sub === '') throw signInFailed('ID token has no subject')
-    if (typeof claims.nonce !== 'string' || !sameSecret(claims.nonce, expected.nonce)) throw signInFailed('ID token nonce does not match')
+    if (typeof claims.nonce !== 'string' || !safeEqual(claims.nonce, expected.nonce)) throw signInFailed('ID token nonce does not match')
     return claims as IdTokenClaims
   }
 
@@ -203,7 +197,7 @@ export function oidcGuard<U extends AuthUser = AuthUser>(options: OidcGuardOptio
     const providerError = query.get('error')
     if (providerError !== null) throw signInFailed(`the provider refused: ${providerError.slice(0, 80)}`)
     const state = query.get('state')
-    if (state === null || !sameSecret(state, stored.state)) throw signInFailed('state does not match')
+    if (state === null || !safeEqual(state, stored.state)) throw signInFailed('state does not match')
     const code = query.get('code')
     if (code === null || code === '') throw signInFailed('the callback has no code')
 
@@ -231,10 +225,10 @@ export function oidcGuard<U extends AuthUser = AuthUser>(options: OidcGuardOptio
     async redirectToProvider(ctx: HttpContext) {
       const found = await getDiscovery()
       const pending: Pending = {
-        state: randomBytes(32).toString('base64url'),
-        nonce: randomBytes(32).toString('base64url'),
+        state: randomToken(32),
+        nonce: randomToken(32),
         // 32 random bytes → 43 characters, inside RFC 7636's 43–128.
-        verifier: randomBytes(32).toString('base64url'),
+        verifier: randomToken(32),
         startedAt: now(),
       }
       sessionOf(ctx).put(PENDING_KEY, pending)

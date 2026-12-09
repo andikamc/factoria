@@ -30,6 +30,7 @@ The container validates the dependency graph at boot:
 - **Cycles** are detected and reported with the full path (`A → B → C → A`). There is no `forwardRef()`.
 - **Captive dependencies** are rejected: a singleton may not hold a transient service that has `dispose()`.
 - Services with `dispose()` or `[Symbol.asyncDispose]` are cleaned up automatically at shutdown, in reverse creation order.
+- **Amendment (2026-12-06):** a transient with a disposer that is resolved while a request is active is disposed when that request ends (the HTTP kernel calls `disposeRequestContext()`), not held until shutdown. Singletons are unchanged.
 
 **Command definitions.** `defineCommand()` and its types live in `@factoria-js/core`, so app code can define commands without depending on the CLI package; `@factoria-js/console` re-exports them.
 

@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto'
 import { FactoriaError, mapConcurrent } from '@factoria-js/core'
+import { isRecord } from '@factoria-js/support'
 import type { Disk } from './contracts.ts'
 import { normalizePath } from './paths.ts'
 
@@ -164,10 +165,6 @@ function runSegment(runId: string): string {
   const clean = normalizePath(runId)
   if (clean !== runId || clean.includes('/')) unsafe('the run id must be a single path segment')
   return clean
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Validates a manifest read from the run folder `base` in full, before any file is touched. */

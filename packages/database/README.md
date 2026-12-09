@@ -5,7 +5,7 @@ Connections, a query builder, transactions, a schema builder, and migrations for
 | Engine | Factory | Client library | Notes |
 |---|---|---|---|
 | **SQLite** (default) | `sqlite({ file })` | built-in `node:sqlite` | No server needed. `:memory:` for tests, WAL for files |
-| MySQL (and MariaDB) | `mysql({ url })` | `mysql2` (install in the app) | One name for both servers ([ADR 0012](../../docs/adr/0012-one-name-for-mysql-and-mariadb.md)); conformance on MySQL 8.4 and MariaDB 11.4. No RETURNING, so inserts report `insertId` |
+| MySQL (and MariaDB) | `mysql({ url })` | `mysql2` (ships with the package) | One name for both servers ([ADR 0012](../../docs/adr/0012-one-name-for-mysql-and-mariadb.md)); conformance on MySQL 8.4 and MariaDB 11.4. No RETURNING, so inserts report `insertId` |
 | PostgreSQL | `postgres({ url })` | `pg` (install in the app) | `lock_timeout` for migrations, `CONCURRENTLY` indexes |
 
 SQLite is the default engine ([ADR 0011](../../docs/adr/0011-sqlite-default-engine.md)). It needs no server, no container and no client library. MySQL (also for MariaDB servers) and PostgreSQL are full alternatives. Each runs the same 48-case conformance suite on a real engine in CI. A driver is imported the first time its connection runs a query, so an app that only uses SQLite never loads `pg` or `mysql2` **(tested)**.
@@ -68,6 +68,26 @@ postgres({ url: process.env.DB_URL!, numeric: 'number' })
 
 JavaScript numbers hold 15 significant digits exactly. Above that, `'number'` silently rounds, so use it only when every value has at most 15 significant digits. Money totals usually need the default string form.
 
+### Read replicas
+
+A connection can list read replicas with `replicas`. Each replica is a connection config of the same dialect as the primary (otherwise the manager throws `FCT_E070`). Plain reads go to the replicas in round-robin order; writes, transactions, locking reads and streams stay on the primary.
+
+<!-- no-test -->
+```ts
+import { defineDatabaseConfig, mysql } from '@factoria-js/database'
+
+export default defineDatabaseConfig({
+  default: 'main',
+  connections: {
+    main: { ...mysql({ url: process.env.DB_URL! }), replicas: [mysql({ url: process.env.DB_REPLICA_1_URL! }), mysql({ url: process.env.DB_REPLICA_2_URL! })] },
+  },
+})
+```
+
+- **Sticky after a write.** Once a request writes, its later reads use the primary, so it reads its own writes despite replication lag. A new request starts on a replica again.
+- **Connection failover.** A replica that cannot connect is skipped with a warning, and the next replica is tried. When every replica fails, the read goes to the primary, also with a warning. Only connection failures move on: a query error is returned as it is.
+- **Migrations** always use the primary, because the migrator writes.
+
 ### JSON-safe query values
 
 Values that JSON cannot carry (`bigint`, `Temporal` dates and instants, and bytes) need converting before a response. `jsonValue(value)` converts one value: a `bigint` and a `Temporal` value become text, and bytes become base64. `jsonRow(row)` applies it to every value of a row and keeps the keys.
@@ -107,6 +127,7 @@ mysql({ url: process.env.REPORTS_URL!, driverOptions: { charset: 'utf8mb4_unicod
 - A zero or invalid date that Temporal cannot represent (`0000-00-00`, `2026-11-00`) comes back as its text, as `mysql2` `dateStrings` would return it, instead of failing the query.
 - With `'server'`, the driver asks the server which zone the session has. When it is `SYSTEM` and the system zone is an abbreviation Temporal cannot convert (for example `WIB`), connecting fails with `FCT_E070` instead of converting by a wrong offset; use the offset (`'+07:00'`) then.
 - `driverOptions` are passed to `mysql2` as they are. The options the driver needs to convert values (`dateStrings`, `supportBigNumbers`, `bigNumberStrings`, `jsonStrings`, `timezone`, `multipleStatements`) and the connection target are refused with `FCT_E070`.
+- **`caching_sha2_password` without TLS.** `mysql2` 3.26 no longer fetches the server's RSA public key over a connection without TLS. A MySQL 8 account that uses `caching_sha2_password` (the default there) then needs either TLS (`ssl`) or an explicit choice: `driverOptions: { allowPublicKeyRetrieval: true }` (the driver then asks the server for its key), or `driverOptions: { serverPublicKey: '<PEM>' }` (pin the key yourself). Prefer TLS; the key retrieval option trusts whatever the server sends.
 
 The tested examples below use in-memory SQLite, so they run without a database server:
 
@@ -269,6 +290,47 @@ console.log(plan.planned, result.matched, check.matched, missing.length, pruned.
 
 Comment and string rules follow `dialect.name`. On `mysql` (MySQL and MariaDB) they are MySQL's: backslash escapes, `#` comments and backtick identifiers. On every other engine they are standard SQL: `#` is never a comment, backticks are ordinary characters, and a backslash escapes nothing, except inside a PostgreSQL `E'…'` string, where it escapes as PostgreSQL does. A PostgreSQL dollar-quoted string (`$$…$$`, `$tag$…$tag$`) is refused. `$1` parameters and a `$` inside a name are allowed.
 
+### Row locks
+
+`forUpdate()` and `forShare()` lock the selected rows until the transaction ends. Pass `{ skipLocked: true }` or `{ noWait: true }` (not both). A `noWait` lock that is already held throws `FCT_E165`. SQLite has one writer, so its lock is a no-op; MSSQL and Oracle are not supported.
+
+<!-- file: row-locks.test.ts -->
+```ts
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { createDatabaseManager } from '@factoria-js/database'
+import config from './config/database.ts'
+
+test('row locks', async () => {
+  const db = createDatabaseManager(config)
+  await db.rawQuery('create table jobs (id integer primary key, state text)')
+  await db.rawQuery("insert into jobs (id, state) values (1, 'queued')")
+  await db.transaction(async (trx) => {
+    const job = await trx.from('jobs').where('state', 'queued').orderBy('id').forUpdate({ skipLocked: true }).first()
+    assert.equal(job?.id, 1)
+  })
+  await db.close()
+})
+```
+
+### pgvector and native enums (PostgreSQL)
+
+`vector(n)` and `enum` columns need PostgreSQL. Create the enum type first with `createEnum()`; `addEnumValue()` and `dropEnum()` manage it. `orderByVectorDistance()` and `whereVectorDistance()` use the pgvector extension, and the vector is always a bound parameter.
+
+<!-- no-test -->
+```ts
+import { createDatabaseManager } from '@factoria-js/database'
+import config from './config/database.ts'
+
+const db = createDatabaseManager(config)
+db.schema.createEnum('post_state', ['draft', 'live'])
+db.schema.createTable('posts', (table) => {
+  table.enum('state', { enumType: 'post_state' })
+  table.vector('embedding', 3)
+})
+const nearest = await db.from('posts').orderByVectorDistance('embedding', [0.1, 0.2, 0.3]).limit(5).get()
+```
+
 ## 3. Transactions
 
 <!-- file: transactions.test.ts -->
@@ -344,7 +406,7 @@ test('migrate and roll back', async () => {
 
 `migrations` can also be a directory path. Every `.ts` or `.js` file in it must default-export a `defineMigration()`, and the files run in name order.
 
-For release-job entry points, `runMigrations(app, { connection?, migrations?, dryRun? })` runs the app's configured pending migrations through the migrator without `--force` or `process.exit`, and resolves to the number of applied migrations.
+For release-job entry points, `runMigrations(app, { connection?, migrations?, dryRun? })` runs the app's configured pending migrations through the migrator without `--force` or `process.exit`, and resolves to the number of applied migrations. When neither `migrations` nor the plugin's `migrations` is set and `database/migrations` has no migration files, it uses `dist/database/migrations` instead, so a compiled Docker image works without a custom migrator. An explicit `migrations` option or plugin setting is never redirected.
 
 <!-- no-test -->
 ```ts
@@ -469,7 +531,7 @@ A failed pool query does not always mean the database is down. `createOutageGuar
 <!-- file: outage.test.ts -->
 ```ts
 import { strict as assert } from 'node:assert'
-import { mkdtemp } from 'node:fs/promises'
+import { mkdtemp } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { it } from 'node:test'
@@ -572,6 +634,8 @@ hooks.on('app:terminating', () => registry.closeAll())
 | `FCT_E123` | The connection registry refused a runtime host: not on the allow-list, or it resolves to a private or loopback address (HTTP 403) |
 | `FCT_E141` | Client SQL refused by `singleStatement`: empty, more than one statement, or unterminated (HTTP 422) |
 | `FCT_E142` | A pagination cursor passed to `cursorPaginate()` is malformed or was made for a different ordering (HTTP 422) |
+| `FCT_E162` | `backupDatabase()` or `fct db:backup` failed: the dump program is missing, exited with an error, or the upload failed (HTTP 500) |
+| `FCT_E165` | A row lock taken with `noWait` is held by another transaction (HTTP 409) |
 
 To inspect the underlying driver error (`{ code?, errno?, sqlState?, message }`) across an `error.cause` chain without exposing SQL text or bound values, call `dbErrorDetails(error)`.
 
@@ -593,8 +657,10 @@ fct migrate:rollback --steps 2   # revert the last two batches (default 1)
 fct migrate:status               # name, batch and run time of every migration
 fct db:seed --class 01_users     # run one seeder (default: all, in name order)
 fct db:wipe                      # drop every table, after a confirmation
+fct db:backup --gzip --keep 7    # dump the connection, keep the newest 7 dumps
 ```
 
+- `db:backup` writes `storage/backups/<connection>-<timestamp>.sql` (`--output` changes the folder). It runs `pg_dump` for PostgreSQL, `mysqldump` for MySQL and MariaDB, and copies SQLite with `VACUUM INTO`, so a SQLite dump is a SQLite file despite the `.sql` name. Install the dump program on the machine that runs the command. Passwords go through `PGPASSWORD` or `MYSQL_PWD`, never the command line.
 - `--connection <name>` picks a connection; migrations run on writers only.
 - In production (`APP_ENV=production`) every command that writes needs `--force`. `--dry-run` is allowed without it.
 - `db:wipe` always asks for confirmation unless `--force`. It also drops `factoria_migrations`.

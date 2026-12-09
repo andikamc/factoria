@@ -1,8 +1,9 @@
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHash, timingSafeEqual } from 'node:crypto'
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import type { Database } from '@factoria-js/database'
-import type { ApiTokenInfo, ApiTokenRecord, AuthUser, CreatedToken, CreateTokenOptions, GuardDependencies, TokenGuard, TokenGuardOptions } from './contracts.ts'
+import { randomToken } from '@factoria-js/support/crypto'
+import type { ApiTokenInfo, ApiTokenRecord, AuthUser, CreatedToken, CreateTokenOptions, GuardDependencies, PruneExpiredOptions, TokenGuard, TokenGuardOptions } from './contracts.ts'
 
 const IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/
 /** `fct_<id>.<secret>`: id 16 and secret 43 base64url characters. */
@@ -126,8 +127,10 @@ export function tokenGuard<U extends AuthUser = AuthUser>(options: TokenGuardOpt
     },
     async createToken(user: U, create: CreateTokenOptions): Promise<CreatedToken> {
       await ensureTable()
-      const id = randomBytes(12).toString('base64url')
-      const secret = randomBytes(32).toString('base64url')
+      // An id starting with `-` would be read as a flag by `fct auth:token:revoke <id>`, so it is redrawn.
+      let id = randomToken(12)
+      while (id.startsWith('-')) id = randomToken(12)
+      const secret = randomToken(32)
       const expiresAt = create.expiresAt === undefined ? undefined : create.expiresAt instanceof Date ? create.expiresAt.getTime() : create.expiresAt
       const abilities = [...create.abilities]
       try {
@@ -192,12 +195,16 @@ export function tokenGuard<U extends AuthUser = AuthUser>(options: TokenGuardOpt
       }
       return row === undefined ? undefined : toRecord(row)
     },
-    async pruneExpired(before = now()) {
+    async pruneExpired(input?: number | Date | PruneExpiredOptions) {
       await ensureTable()
-      const cutoff = before instanceof Date ? before.getTime() : before
+      const pruneOptions: PruneExpiredOptions = input !== undefined && typeof input === 'object' && !(input instanceof Date) ? input : { before: input }
+      const at = pruneOptions.before ?? now()
+      const cutoff = at instanceof Date ? at.getTime() : at
       if (!Number.isFinite(cutoff)) throw new FactoriaError('FCT_E090', 'The pruneExpired cutoff must be a finite timestamp or Date.')
+      let query = connection().from(table).whereNotNull('expires_at').where('expires_at', '<=', cutoff)
+      if (pruneOptions.user !== undefined) query = query.where('user_id', String(pruneOptions.user.id))
       try {
-        return await connection().from(table).whereNotNull('expires_at').where('expires_at', '<=', cutoff).delete()
+        return await query.delete()
       } catch (error) {
         throw unavailable('prune expired tokens', error)
       }

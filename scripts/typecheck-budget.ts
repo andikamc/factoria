@@ -10,7 +10,7 @@
  *   node scripts/typecheck-budget.ts --check    # exit 1 when over budget (CI)
  */
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 
 /** Budgets (proposal, ADR 0008). Check time is the full `tsc` wall time, not just the checker. */

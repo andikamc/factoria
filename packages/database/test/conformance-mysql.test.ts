@@ -50,5 +50,21 @@ if (!(await dockerAvailable())) {
         await db.close()
       }
     })
+
+    // A backslash in a DDL default or enum value is doubled for MySQL's default sql_mode; the server must accept the table.
+    it('ddl: a backslash in a column default and enum value is stored as written', async () => {
+      const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: mysql({ url: engine!.url }) } }))
+      try {
+        await db.rawQuery('drop table if exists backslash_default_probe')
+        await db.rawQuery("create table backslash_default_probe (id integer primary key, path varchar(40) not null default 'C:\\\\', kind enum('a\\\\', 'it\\\\''s') not null)")
+        await db.rawQuery("insert into backslash_default_probe (id, kind) values (1, 'a\\\\')")
+        const row = (await db.rawQuery('select path, kind from backslash_default_probe where id = 1')).rows[0]!
+        assert.equal(row.path, 'C:\\')
+        assert.equal(row.kind, 'a\\')
+      } finally {
+        await db.rawQuery('drop table if exists backslash_default_probe').catch(() => undefined)
+        await db.close()
+      }
+    })
   })
 }

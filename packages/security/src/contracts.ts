@@ -45,6 +45,33 @@ export interface CorsOptions {
   readonly credentials?: boolean
   /** Preflight cache time in seconds. Default 600. */
   readonly maxAge?: number
+  /**
+   * Bare host suffixes whose subdomains (and the suffix itself) are also allowed, e.g. `'factoria.id'` allows
+   * `https://factoria.id` and `https://app.factoria.id`. Only `https:` origins match, the `Origin` must equal its
+   * `URL.origin` exactly (no path, trailing slash or credentials, lower-case host); suffixes may be written in any case. Matched origins
+   * are echoed, never `*`. Each entry must have no scheme, `/`, `*`, whitespace or leading dot, else FCT_E024.
+   */
+  readonly originSuffixes?: readonly string[]
+  /**
+   * Answer preflights only for these exact pathnames (`ctx.url.pathname`). Applies to {@link corsPreflight}, which
+   * the `security()` plugin runs before routing; without `url` it answers nothing. The {@link cors} middleware
+   * ignores it, because that middleware is already attached per route.
+   */
+  readonly paths?: readonly string[]
+  /**
+   * Answer a preflight only when its `Access-Control-Request-Method` (case-insensitive) is in `methods`, or in the
+   * default list. Other preflights get no answer and no `Access-Control-*` header, so routing answers as usual
+   * (404 or 405). Default `false`.
+   */
+  readonly rejectUnlistedMethods?: boolean
+  /**
+   * Also add the CORS headers to error responses (status 400 and up), such as a 401 thrown by a guard
+   * before the `cors` middleware could add them. Applies through an `http:response` filter that the
+   * `security()` plugin registers. Preflights, responses below 400 and responses that already carry
+   * `Access-Control-Allow-Origin` are left alone. Honours `origins`, `originSuffixes`, `paths`,
+   * `rejectUnlistedMethods`, `exposeHeaders` and `credentials`. Default `false`.
+   */
+  readonly applyOnError?: boolean
 }
 
 /** Options of {@link rateLimit}. */

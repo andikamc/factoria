@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from 'node:fs'
+import { mkdtempSync, rmSync, writeFileSync, mkdirSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
@@ -20,10 +20,10 @@ const statusOf = (findings: readonly DoctorFinding[], id: string): string | unde
 
 describe('fct doctor', () => {
   it('compares versions by major, minor and patch', () => {
-    assert.equal(versionBelow('26.12.9', '26.13.0'), true)
-    assert.equal(versionBelow('26.13.0', '26.13.0'), false)
-    assert.equal(versionBelow('27.0.0', '26.13.0'), false)
-    assert.equal(versionBelow('26.2.0', '26.13.0'), true)
+    assert.equal(versionBelow('26.13.9', '26.14.0'), true)
+    assert.equal(versionBelow('26.14.0', '26.14.0'), false)
+    assert.equal(versionBelow('27.0.0', '26.14.0'), false)
+    assert.equal(versionBelow('26.2.0', '26.14.0'), true)
   })
 
   it('reads the versions the framework packages are on, and the keys an env file sets', () => {
@@ -45,7 +45,7 @@ describe('fct doctor', () => {
       '.env': 'APP_KEY=secret\nAPP_URL=http://localhost\n',
     })
     try {
-      const findings = diagnose({ cwd: dir, env: { APP_ENV: 'production', APP_KEY: 'secret', APP_DEBUG: 'false' }, nodeVersion: '26.13.0' })
+      const findings = diagnose({ cwd: dir, env: { APP_ENV: 'production', APP_KEY: 'secret', APP_DEBUG: 'false' }, nodeVersion: '26.14.0' })
       assert.deepEqual(findings.filter((finding) => finding.status !== 'pass').map((finding) => finding.id), [])
     } finally {
       rmSync(dir, { recursive: true, force: true })

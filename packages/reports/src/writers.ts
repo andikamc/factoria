@@ -50,6 +50,11 @@ export interface CsvWriterOptions {
   readonly nullValue?: string
   /** Replace CR/LF inside field values with a space (`' '`). Default `false`. */
   readonly sanitizeNewlines?: boolean
+  /**
+   * Renders each value before it is quoted and escaped, for example a `Temporal` value in your own format.
+   * Called for data values only, never for header labels; `column` is the value's column. Default: none.
+   */
+  readonly formatValue?: (value: unknown, column: ExportColumn) => unknown
 }
 
 /** Options for {@link splitWriter}. */
@@ -127,6 +132,7 @@ export function csvWriter(options: CsvWriterOptions = {}): ExportWriter {
   const nullValue = options.nullValue ?? ''
   const sanitizeNewlines = options.sanitizeNewlines === true
   const fieldOptions: CsvFieldOptions = { delimiter, nullValue, sanitizeNewlines }
+  const formatValue = options.formatValue
   return {
     extension: 'csv',
     contentType: 'text/csv; charset=utf-8',
@@ -134,7 +140,7 @@ export function csvWriter(options: CsvWriterOptions = {}): ExportWriter {
       const bom = options.bom === true ? '\uFEFF' : ''
       return options.header === false ? bom || undefined : `${bom}${columns.map((column) => csvField(column.label ?? column.key, guard, fieldOptions)).join(delimiter)}${lineEnding}`
     },
-    row: (values) => `${values.map((value) => csvField(value, guard, fieldOptions)).join(delimiter)}${lineEnding}`,
+    row: (values, columns) => `${values.map((value, index) => csvField(formatValue === undefined ? value : formatValue(value, columns[index]!), guard, fieldOptions)).join(delimiter)}${lineEnding}`,
     end: () => undefined,
   }
 }

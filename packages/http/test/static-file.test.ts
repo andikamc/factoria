@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, symlink, writeFile } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -81,6 +81,24 @@ describe('staticFile', () => {
     for (const headers of badHeaders) {
       await assert.rejects(staticFile(root, 'site.css', { headers }), (error: unknown) => (error as { code?: string }).code === 'FCT_E045')
     }
+  })
+
+  it('serves a symlink that stays inside root', { skip: process.platform === 'win32' }, async () => {
+    await symlink(join(root, 'site.css'), join(root, 'inner-link.css'))
+    const response = await staticFile(root, 'inner-link.css')
+    assert.equal(await response.text(), CSS)
+  })
+
+  it('refuses a symlink inside root that points to a file outside root with 404', { skip: process.platform === 'win32' }, async () => {
+    await symlink(join(outside, 'secret'), join(root, 'escape-link'))
+    await assert.rejects(staticFile(root, 'escape-link'), (error: unknown) => (error as { code?: string; status?: number }).code === 'FCT_E105' && (error as { status?: number }).status === 404)
+  })
+
+  it('serves files when root itself is a symlink to a real directory', { skip: process.platform === 'win32' }, async () => {
+    const linkRoot = join(outside, 'root-link')
+    await symlink(root, linkRoot)
+    const response = await staticFile(linkRoot, 'site.css')
+    assert.equal(await response.text(), CSS)
   })
 
   it('supports missingStatus 500 for missing files and directories while keeping traversal 404', async () => {

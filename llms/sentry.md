@@ -18,10 +18,10 @@ Reports server faults to Sentry: 5xx responses and unexpected throws. Client err
 ## Install
 
 ```sh
-pnpm add @factoria-js/sentry @sentry/node
+pnpm add @factoria-js/sentry
 ```
 
-`@sentry/node` is a peer dependency: only apps that install this plugin pull in the SDK.
+`@sentry/node` ships with this package: only apps that install this plugin pull in the SDK.
 
 ## Use it
 

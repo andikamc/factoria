@@ -5,6 +5,7 @@
  * polluted prototype from its input.
  */
 import type { StandardSchemaV1 } from '@factoria-js/core'
+import { isRecord } from '@factoria-js/support'
 import type {
   ArraySchema,
   DateOnlySchema,
@@ -47,10 +48,6 @@ function own(value: object, key: string): unknown {
 /** A fresh prototype-less object. */
 function fresh(): Record<string, unknown> {
   return Object.create(null) as Record<string, unknown>
-}
-
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -240,7 +237,7 @@ function objectKernel(shape: ObjectShape): Kernel {
   const fields = safeKeys(shape)
   const fieldSet = new Set(fields)
   return (value, path, issues, config) => {
-    if (!isPlainObject(value)) {
+    if (!isRecord(value)) {
       issues.push({ message: 'Expected object', path })
       return INVALID
     }
@@ -344,7 +341,7 @@ function unionKernel(members: readonly StandardSchemaV1[]): Kernel {
 
 function recordKernel(keySchema: StandardSchemaV1 | undefined, valueSchema: StandardSchemaV1): Kernel {
   return (value, path, issues) => {
-    if (!isPlainObject(value)) {
+    if (!isRecord(value)) {
       issues.push({ message: 'Expected object', path })
       return INVALID
     }
@@ -516,7 +513,7 @@ function dateRangeNode(
         output.to = end
         return output
       }
-      if (!isPlainObject(value)) {
+      if (!isRecord(value)) {
         issues.push({ message: 'Expected object', path })
         return INVALID
       }

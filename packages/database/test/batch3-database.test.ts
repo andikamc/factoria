@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
@@ -190,6 +190,95 @@ export default defineMigration({
       assert.equal(await runMigrations(test.app, { migrations: join(dir, 'missing-dir') }), 0)
     } finally {
       rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
+
+const usersMigration = (name: string) => `import { defineMigration } from '${INDEX}'
+export default defineMigration({
+  up({ schema }) { schema.createTable('${name}', (t) => { t.increments(); t.string('name') }) },
+  down({ schema }) { schema.dropTable('${name}') },
+})
+`
+
+/** A root with `database/migrations` and `dist/database/migrations` as given (file lists, `null` = folder absent). */
+function rootWith(source: Record<string, string> | null, compiled: Record<string, string> | null): string {
+  const root = mkdtempSync(join(tmpdir(), 'fct-run-mig-root-'))
+  const write = (folder: string, files: Record<string, string> | null) => {
+    if (files === null) return
+    mkdirSync(join(root, folder), { recursive: true })
+    for (const [file, content] of Object.entries(files)) writeFileSync(join(root, folder, file), content)
+  }
+  write('database/migrations', source)
+  write('dist/database/migrations', compiled)
+  return root
+}
+
+/** Boots an app rooted at `root` on the SQLite file `root/app.db`, runs migrations, and resolves to the applied count. */
+async function countWith(root: string, options: { migrations?: string } = {}, plugin?: { migrations: string }): Promise<number> {
+  await using test = await createTestApp({
+    rootDir: root,
+    environment: 'production',
+    plugins: [database({ default: 'main', connections: { main: sqlite({ file: join(root, 'app.db') }) } }, plugin)],
+  })
+  return await runMigrations(test.app, options)
+}
+
+/** Lists the tables the migrations created in `root/app.db` (without the migrator's bookkeeping table), opened fresh once the app has closed. */
+async function tablesOf(root: string): Promise<string[]> {
+  const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: join(root, 'app.db') }) } }))
+  try {
+    const rows = (await db.rawQuery("select name from sqlite_master where type = 'table' and name not like 'sqlite\\_%' escape '\\'")).rows
+    return rows.map((row) => String(row.name)).filter((name) => name !== 'factoria_migrations').toSorted()
+  } finally {
+    await db.close()
+  }
+}
+
+describe('runMigrations: compiled migrations fallback', () => {
+  it('uses the source folder when it has migration files, even if dist has some', async () => {
+    const root = rootWith({ '001_src.ts': usersMigration('src_table') }, { '001_dist.js': usersMigration('dist_table') })
+    try {
+      assert.equal(await countWith(root), 1)
+      assert.deepEqual(await tablesOf(root), ['src_table'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('uses dist when the source folder is missing', async () => {
+    const root = rootWith(null, { '001_dist.js': usersMigration('dist_table') })
+    try {
+      assert.equal(await countWith(root), 1)
+      assert.deepEqual(await tablesOf(root), ['dist_table'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('uses dist when the source folder is empty or has no migration files', async () => {
+    const root = rootWith({ 'README.md': '# none', 'types.d.ts': 'export {}' }, { '001_dist.js': usersMigration('dist_table') })
+    try {
+      assert.equal(await countWith(root), 1)
+      assert.deepEqual(await tablesOf(root), ['dist_table'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('never redirects an explicit migrations option or a configured plugin folder to dist', async () => {
+    const root = rootWith(null, { '001_dist.js': usersMigration('dist_table') })
+    const explicit = join(root, 'explicit')
+    mkdirSync(explicit)
+    writeFileSync(join(explicit, '001_explicit.ts'), usersMigration('explicit_table'))
+    try {
+      // The explicit folder runs its own migration. A missing explicit folder is not redirected to dist: nothing runs.
+      assert.equal(await countWith(root, { migrations: 'explicit' }), 1)
+      assert.deepEqual(await tablesOf(root), ['explicit_table'])
+      assert.equal(await countWith(root, { migrations: 'missing-folder' }), 0)
+      assert.deepEqual(await tablesOf(root), ['explicit_table'])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
     }
   })
 })

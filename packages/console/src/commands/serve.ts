@@ -1,6 +1,6 @@
 import { spawn } from 'node:child_process'
 import type { ChildProcess, SpawnOptions } from 'node:child_process'
-import { existsSync } from 'node:fs'
+import { existsSync } from '@factoria-js/support/fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'

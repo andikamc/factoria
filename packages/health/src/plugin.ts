@@ -1,5 +1,6 @@
 import { definePlugin } from '@factoria-js/core'
 import type { AppContext, Container, HealthCheck } from '@factoria-js/core'
+import { normalizeRoutePrefix as normalizePath } from '@factoria-js/support'
 // Type-only: @factoria-js/database stays optional at run time (the check runs only when 'db' is bound).
 import type { OutageGuard } from '@factoria-js/database'
 import type { Router } from '@factoria-js/http'
@@ -75,11 +76,6 @@ function databaseCheck(container: Container, guards: Readonly<Record<string, Out
       return { ok: true }
     },
   }
-}
-
-function normalizePath(path: string): string {
-  const trimmed = path.replace(/\/+$/, '')
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`
 }
 
 /**

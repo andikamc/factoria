@@ -37,6 +37,25 @@ export function activityLogMigration(table: string = DEFAULT_ACTIVITY_TABLE): Mi
 }
 
 /**
+ * Additive migration for the tamper-evident chain: adds the `prev_hash` and `hash` columns. Run it before turning on
+ * `hashChain`. Rows written before it stay unhashed, and `verifyActivityChain()` skips them.
+ */
+export function activityLogHashChainMigration(table: string = DEFAULT_ACTIVITY_TABLE): Migration {
+  return Object.freeze({
+    kind: 'migration' as const,
+    up: ({ schema }: { readonly schema: SchemaBuilder }) => {
+      schema.addColumn(table, (t) => {
+        t.string('prev_hash', 64).nullable()
+        t.string('hash', 64).nullable()
+      })
+    },
+    down: ({ schema }: { readonly schema: SchemaBuilder }) => {
+      schema.dropColumn(table, 'hash').dropColumn(table, 'prev_hash')
+    },
+  })
+}
+
+/**
  * Additive migration adding outcome (`outcome`, `error_name`, `error_message`) and request metadata
  * (`ip`, `user_agent`, `request_id`) columns to the activity-log table.
  * The original `activityLogMigration()` stays unchanged, and writes without this migration keep working.

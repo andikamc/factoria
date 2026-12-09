@@ -1,5 +1,5 @@
 import assert, { AssertionError } from 'node:assert/strict'
-import { writeFile } from 'node:fs/promises'
+import { writeFile } from '@factoria-js/support/fs/promises'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
 import { defineEnv, definePlugin, Env } from '@factoria-js/core'

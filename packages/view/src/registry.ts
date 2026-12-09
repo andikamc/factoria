@@ -1,6 +1,6 @@
 import { FactoriaError, TRACING_CHANNELS, traceAsync } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
-import type { ViewContext, ViewEngine, ViewHelpers, ViewRegistry } from './contracts.ts'
+import type { ViewContext, ViewEngine, ViewHelpers, ViewRegistry, ViewRenderContext } from './contracts.ts'
 
 /** Creates an engine registry. The first engine registered becomes the active one unless `use()` picks another. */
 export function createViewRegistry(initial?: string): ViewRegistry {
@@ -40,6 +40,16 @@ function notRegistered(name: string, engines: ReadonlyMap<string, ViewEngine>): 
   return new FactoriaError('FCT_E109', `View engine "${name}" is not registered (registered: ${known}).`)
 }
 
+/** `name#fragment` goes to the engine's `renderFragment`; any other name is a whole view. */
+function renderView(engine: ViewEngine, name: string, data: Record<string, unknown>, ctx: ViewRenderContext): Promise<string> {
+  const hash = name.indexOf('#')
+  if (hash === -1) return engine.render(name, data, ctx)
+  if (engine.renderFragment === undefined) {
+    throw new FactoriaError('FCT_E109', `"${name}" renders a fragment, but the active view engine has no fragments. Use an engine such as @factoria-js/template.`)
+  }
+  return engine.renderFragment(name.slice(0, hash), name.slice(hash + 1), data, ctx)
+}
+
 /**
  * The per-request `ctx.view`. Data is merged in this order, the last one winning: app helpers (`view({ helpers })`),
  * shared data (`share`), then the data given to `render`.
@@ -57,7 +67,7 @@ export function createViewContext(registry: ViewRegistry, http: HttpContext, app
     async render(name, data = {}, init) {
       const engine = registry.get()
       const merged = { ...appHelpers, ...shared, ...data }
-      const html = await traceAsync(TRACING_CHANNELS.viewRender, { name, engine: registry.active }, () => engine.render(name, merged, { http }))
+      const html = await traceAsync(TRACING_CHANNELS.viewRender, { name, engine: registry.active }, () => renderView(engine, name, merged, { http }))
       const headers = new Headers(init?.headers)
       if (!headers.has('content-type')) headers.set('content-type', 'text/html; charset=utf-8')
       return new Response(html, { ...init, headers })

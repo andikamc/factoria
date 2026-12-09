@@ -8,7 +8,7 @@
  *   node scripts/doc-coverage.ts           check against scripts/doc-coverage.json
  *   node scripts/doc-coverage.ts --update  record the current counts (refused when one would rise)
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 import { buildDocsIndex } from '../packages/console/src/docs/index.ts'
 import type { DocEntry } from '../packages/console/src/docs/index.ts'

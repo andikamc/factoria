@@ -4,14 +4,16 @@
  * `Command`) so this package never imports the console at runtime; the console kernel picks them
  * up from `app.extensions.get('command')`.
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import type { AppContext, Lazy } from '@factoria-js/core'
-import type { Database, DatabasePluginOptions, Migration, MigrationRunResult, Seeder } from './contracts.ts'
+import type { Database, DatabaseManager, DatabasePluginOptions, Migration, MigrationRunResult, Seeder } from './contracts.ts'
+import { backupDatabase } from './backup.ts'
 import { importLaravelMigration, laravelMigrationName } from './laravel.ts'
 import { createMigrator } from './migrations.ts'
+import { connectionConfigOf } from './manager.ts'
 import { pluginOptionsOf } from './plugin.ts'
 
 interface FlagLike {
@@ -48,6 +50,8 @@ export interface DatabaseCommand {
 }
 
 const DEFAULT_MIGRATIONS = 'database/migrations'
+/** Where a build (`tsc`) puts the compiled migrations, relative to `app.rootDir`. */
+const COMPILED_MIGRATIONS = 'dist/database/migrations'
 const DEFAULT_SEEDERS = 'database/seeders'
 
 const force: FlagLike = { type: 'boolean', description: 'Run in production without the safety stop' }
@@ -137,14 +141,25 @@ export interface RunMigrationsOptions {
 }
 
 /**
+ * The compiled migrations folder, when nothing is configured and the source folder holds no migration files
+ * (a built image ships `dist/` only). Undefined in every other case, so the source folder wins when it has files.
+ */
+function compiledMigrationsFallback(app: AppContext): string | undefined {
+  if (sourceFiles(resolve(app.rootDir, DEFAULT_MIGRATIONS)).length > 0) return undefined
+  return sourceFiles(resolve(app.rootDir, COMPILED_MIGRATIONS)).length > 0 ? COMPILED_MIGRATIONS : undefined
+}
+
+/**
  * Runs the app's configured pending migrations through the migrator and resolves to the number applied.
  * Intended for release-job entry points: never checks `--force` and never calls `process.exit`.
+ * Migrations come from `options.migrations`, else the plugin's `migrations`, else `database/migrations`; only when
+ * neither is configured and that folder has no migration files is `dist/database/migrations` used instead.
  */
 export async function runMigrations(app: AppContext, options: RunMigrationsOptions = {}): Promise<number> {
   const configured = pluginOptionsOf(app.container)
   const result = await runConfiguredMigrations(app, {
     connection: options.connection,
-    migrations: options.migrations ?? configured?.migrations,
+    migrations: options.migrations ?? configured?.migrations ?? compiledMigrationsFallback(app),
     dryRun: options.dryRun,
   })
   return result.ran.length
@@ -380,5 +395,39 @@ export function createDatabaseCommands(options: DatabasePluginOptions = {}): rea
     },
   }
 
-  return [migrate, rollback, status, seed, wipeCommand, importLaravel]
+  const backup: DatabaseCommand = {
+    kind: 'command',
+    name: 'db:backup',
+    description: 'Dump a database to a backup file',
+    definition: {
+      description: 'Dump a connection to <connection>-<timestamp>.sql (.sql.gz with --gzip); --keep N deletes older dumps of that connection',
+      flags: {
+        connection,
+        output: { type: 'string', description: 'Directory for the dump (default storage/backups)' },
+        gzip: { type: 'boolean', description: 'Compress the dump with gzip' },
+        keep: { type: 'number', description: 'Keep the newest N dumps of this connection and delete older ones' },
+      },
+      run: guarded(async (context) => {
+        const app = await context.app()
+        const manager = app.container.make('db') as DatabaseManager
+        const requested = typeof context.flags.connection === 'string' && context.flags.connection !== '' ? context.flags.connection : undefined
+        const found = connectionConfigOf(manager, requested)
+        if (found === undefined) return fail(context, `There is no database connection named "${requested ?? manager.name}".`)
+        const output = typeof context.flags.output === 'string' && context.flags.output !== '' ? context.flags.output : 'storage/backups'
+        const keep = typeof context.flags.keep === 'number' ? context.flags.keep : undefined
+        const result = await backupDatabase({
+          name: found.name,
+          config: found.config,
+          output: resolve(app.rootDir, output),
+          gzip: context.flags.gzip === true,
+          ...(keep === undefined ? {} : { keep }),
+        })
+        context.output.result(result)
+        context.output.success(`Backed up ${found.name} to ${result.file}${result.pruned.length === 0 ? '' : `; deleted ${result.pruned.length} older dump(s).`}`)
+        return 0
+      }),
+    },
+  }
+
+  return [migrate, rollback, status, seed, wipeCommand, importLaravel, backup]
 }

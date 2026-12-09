@@ -1,5 +1,6 @@
 import { definePlugin } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
+import { mediaType, normalizeRoutePrefix as normalizePath } from '@factoria-js/support'
 import type { Router } from '@factoria-js/http'
 import { authOf, authorize } from '@factoria-js/auth'
 import { csrfToken } from '@factoria-js/security'
@@ -45,7 +46,7 @@ function html(body: string, status = 200): Response {
 /** The posted urlencoded form as a prototype-less record (the kernel parses bodies only for routes with a body schema). */
 async function readForm(ctx: HttpContext): Promise<Record<string, string>> {
   const form: Record<string, string> = Object.create(null) as Record<string, string>
-  if ((ctx.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() !== 'application/x-www-form-urlencoded') return form
+  if (mediaType(ctx.headers) !== 'application/x-www-form-urlencoded') return form
   for (const [key, value] of new URLSearchParams(await ctx.request.text())) if (!(key in form)) form[key] = value
   return form
 }
@@ -319,11 +320,6 @@ function registerResource(router: Router, base: string, res: Mounted, nav: (ctx:
     await audit.record({ userId: actor(ctx), resource: nameOf(), recordId: loaded.id, action: 'delete', fields: [] })
     return redirect(root)
   })
-}
-
-function normalizePath(path: string): string {
-  const trimmed = path.replace(/\/+$/, '')
-  return trimmed.startsWith('/') ? trimmed : `/${trimmed}`
 }
 
 const adminPlugin = definePlugin<AdminOptions>({

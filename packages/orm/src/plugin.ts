@@ -1,12 +1,14 @@
-import { mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs'
+import { mkdirSync, readdirSync, statSync, writeFileSync } from '@factoria-js/support/fs'
 import { isAbsolute, join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { definePlugin } from '@factoria-js/core'
-import { snakeCase } from './columns.ts'
+import { EncrypterToken, definePlugin } from '@factoria-js/core'
+import { snakeCase } from '@factoria-js/support'
 import type { AppContext } from '@factoria-js/core'
 import type { ModelCtor, OrmPluginOptions } from './contracts.ts'
 import { diffSchema, isEmptyDiff, renderMigration } from './diff.ts'
 import { relationsOf, useDatabase } from './model.ts'
+import { useEncrypter } from './encryption.ts'
+import { OrmRuntimeToken } from './runtime.ts'
 import { pruneModels } from './prune.ts'
 
 function isModel(value: unknown): value is ModelCtor {
@@ -63,7 +65,14 @@ const ormPlugin = definePlugin<OrmPluginOptions | undefined>({
   boot({ container, app, logger, config, extend }) {
     const options = config ?? {}
     // Lazy loading throws outside production so N+1 queries surface in dev and tests.
-    useDatabase(container.make('db'), { lazyLoading: options.lazyLoading ?? (app.env === 'production' ? 'log' : 'throw'), logger })
+    const db = container.make('db')
+    const lazyLoading: 'throw' | 'log' = options.lazyLoading ?? (app.env === 'production' ? 'log' : 'throw')
+    // Scoped to this app's container, so two apps in one process keep their own database and logger.
+    container.instance(OrmRuntimeToken, { db, lazyLoading, logger })
+    // Module-level fallback for code running outside container.run() (standalone use, tests).
+    useDatabase(db, { lazyLoading, logger })
+    // Encrypted columns use the app encrypter; a deterministic column needs its blindIndexes (FCT_E024 otherwise).
+    useEncrypter(container.make(EncrypterToken))
 
     // Built as a variable (structural console command): a literal would hit excess-property checks on CommandLike.
     const makeMigration = {

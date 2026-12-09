@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile, readdir } from 'node:fs/promises'
+import { readFile, readdir } from '@factoria-js/support/fs/promises'
 import { dirname } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { createPictureLoader, createWorkbook } from '../src/index.ts'

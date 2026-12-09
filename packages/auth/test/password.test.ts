@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, it } from 'node:test'
@@ -36,6 +36,21 @@ describe('password auth', () => {
     assert.equal(wrong, unknown, 'the message does not reveal whether the account exists')
   })
 
+  it('unknown emails are checked against a dummy hash made by each instance with its own hasher', async () => {
+    const other = createHasher({ memory: 4096, passes: 2 })
+    const verified: string[] = []
+    const spy = (base: typeof hasher) => ({ ...base, verify: async (hash: string, password: string) => (verified.push(hash), base.verify(hash, password)) })
+    const { guard } = fakeSession()
+    const provider = { findByEmail: async () => undefined, updatePasswordHash: async () => undefined }
+    const ctx = {} as HttpContext
+    const first = passwordAuth({ hasher: spy(hasher), session: guard, provider })
+    const second = passwordAuth({ hasher: spy(other), session: guard, provider })
+    await first.attempt(ctx, 'a@example.test', 'x').catch(() => undefined)
+    await second.attempt(ctx, 'b@example.test', 'x').catch(() => undefined)
+    assert.match(verified[0]!, /^\$argon2id\$v=19\$m=8192,t=1,p=\d+\$/)
+    assert.match(verified[1]!, /^\$argon2id\$v=19\$m=4096,t=2,p=\d+\$/)
+  })
+
   it('reset tokens are single-use, expire, and are stored hashed', async () => {
     let clock = 1_000_000
     const db = createDatabaseManager(defineDatabaseConfig({ default: 'main', connections: { main: sqlite({ file: ':memory:' }) } }))
@@ -56,14 +71,14 @@ describe('password auth', () => {
   })
 
   it('acceptance: generated login forms allow paste and password managers (WCAG 2.2 SC 3.3.8)', () => {
-    for (const [path, source] of Object.entries(AUTH_FILES).filter(([path]) => path.endsWith('.tpl.html'))) {
-      assert.doesNotMatch(source, /on(paste|copy|cut|drop)\s*=/i, `${path} must not block paste`)
-      assert.doesNotMatch(source, /type="password"[^>]*maxlength/i, `${path} must not cap passwords`)
+    for (const [name, source] of Object.entries(AUTH_FILES).filter(([path]) => path.endsWith('.tpl.html'))) {
+      assert.doesNotMatch(source, /on(paste|copy|cut|drop)\s*=/i, `${name} must not block paste`)
+      assert.doesNotMatch(source, /type="password"[^>]*maxlength/i, `${name} must not cap passwords`)
       for (const input of source.match(/<input[^>]*>/g) ?? []) {
         if (/type="hidden"/.test(input)) continue
         const id = /id="([^"]+)"/.exec(input)?.[1]
-        assert.ok(id !== undefined && source.includes(`<label for="${id}">`), `${path}: every field has a real label (${input})`)
-        assert.match(input, /autocomplete="(username|current-password|new-password)"/, `${path}: password managers can fill ${input}`)
+        assert.ok(id !== undefined && source.includes(`<label for="${id}">`), `${name}: every field has a real label (${input})`)
+        assert.match(input, /autocomplete="(username|current-password|new-password)"/, `${name}: password managers can fill ${input}`)
       }
     }
     assert.match(AUTH_FILES['resources/views/auth/login.tpl.html']!, /autocomplete="current-password"/)

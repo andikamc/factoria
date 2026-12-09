@@ -3,6 +3,7 @@
  * access; compiled code can reach nothing but the frozen data scope and these helpers.
  */
 import { FactoriaError, isFactoriaError } from '@factoria-js/core'
+import { escapeHtml as escapeText } from '@factoria-js/support'
 import type { InertiaRoot, ViewHelpers, ViewRenderContext } from '@factoria-js/view'
 
 /** HTML that is already safe: `{{ }}` prints it as is. Slots and sections are `SafeString`s. */
@@ -16,16 +17,16 @@ export class SafeString {
   }
 }
 
-const ESCAPES: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }
-
 /** Escapes `& < > " ' \`` (and prints a {@link SafeString} unchanged). `null` and `undefined` print nothing. */
 export function escapeHtml(value: unknown): string {
   if (value instanceof SafeString) return value.value
-  const text = value === null || value === undefined ? '' : String(value)
-  return text.replace(/[&<>"'`]/g, (char) => ESCAPES[char]!)
+  return escapeText(value)
 }
 
 export type RenderFn = (d: Readonly<Record<string, unknown>>, r: TemplateRuntime, s: Map<string, SafeString>, x: ViewRenderContext) => Promise<string>
+
+/** A `@fragment` of a compiled template: the same shape as {@link RenderFn}. */
+export type RenderFragmentFn = RenderFn
 
 /** What the runtime needs from the engine to find other templates. */
 export interface TemplateLoader {
@@ -143,6 +144,26 @@ export class TemplateRuntime {
     return render(d, this, sections, x)
   }
 
+  /** `@fragment` rendered on its own: `fragments` is the module's map, `d` the scope of the caller. */
+  async fragment(
+    fragments: Readonly<Record<string, RenderFragmentFn>>,
+    name: string,
+    d: Readonly<Record<string, unknown>>,
+    data: unknown,
+    x: ViewRenderContext,
+  ): Promise<string> {
+    const render = Object.hasOwn(fragments, name) ? fragments[name] : undefined
+    if (render === undefined) throw fail(`Fragment "${name}" is not defined in this template`)
+    if (data !== undefined && (typeof data !== 'object' || data === null)) throw fail('@renderFragment data must be an object')
+    return render(scopeOf(d, data as Record<string, unknown> | undefined), this, new Map(), x)
+  }
+
+  /** `@cspNonce`: the request's CSP nonce, or nothing when the app sends no policy with one. */
+  cspNonce(x: ViewRenderContext): string {
+    const nonce = x.http?.state['cspNonce']
+    return typeof nonce === 'string' ? escapeHtml(nonce) : ''
+  }
+
   /** `@csrf` */
   csrf(x: ViewRenderContext): string {
     const token = this.#helpers.csrfToken
@@ -174,11 +195,11 @@ export class TemplateRuntime {
   }
 
   /** `@vite(...)` */
-  async vite(entries: readonly unknown[], _x: ViewRenderContext): Promise<string> {
+  async vite(entries: readonly unknown[], x: ViewRenderContext): Promise<string> {
     const tags = this.#helpers.vite
     if (tags === undefined) throw fail('@vite needs @factoria-js/vite to be installed')
     if (entries.length === 0) throw fail("@vite needs at least one entry, as in @vite('resources/app.ts')")
-    return tags(entries.map(String))
+    return tags(entries.map(String), x)
   }
 
   /** `@inertia` */

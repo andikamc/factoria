@@ -64,6 +64,12 @@ export interface ImageOptimizerOptions {
   readonly binaries?: Partial<Record<OptimizerName, string>>
   /** Receives a warning for each optimizer that fails. Nothing is logged without it. */
   readonly logger?: Logger
+  /**
+   * Largest width × height, in pixels, of a raster image that is passed to an optimizer. Read from the header
+   * before any binary runs; an image over the limit, or one whose header cannot be read, is refused as `unsupported`.
+   * SVG is not rasterized, so it is not checked. Default `100000000` (100 MP). Must be a positive safe integer.
+   */
+  readonly maxPixels?: number
 }
 
 /** An optimizer instance, from {@link createImageOptimizer}. */

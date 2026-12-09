@@ -4,22 +4,26 @@
  * property on purpose: a package outside the allow-list that gains a runtime `dependencies` entry
  * fails here, and the failure names the new dependency so a human decides whether the trade is worth it.
  *
- * Only `dependencies` count. `peerDependencies` are the optional drivers (pg, mysql2, fastify, hono, vue,
- * …) that the app installs itself when it wants the driver; `devDependencies` are build and test tools.
+ * Only `dependencies` count. `peerDependencies` are the optional drivers (hono, vue, …) that the app
+ * installs itself when it wants the driver; `devDependencies` are build and test tools.
  *
  *   node scripts/dependency-guard.ts
  */
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 
 /** Packages that may carry a third-party runtime dependency, each with its reason. */
 export const ALLOWED_RUNTIME_DEPENDENCIES: Readonly<Record<string, string>> = {
+  console: 'esbuild, the per-file transform of `fct build` (minified by default). @factoria-js/console is a devDependency of every generated app, so esbuild never reaches a production image',
+  database: 'the PostgreSQL and MySQL wire protocols (pg, mysql2), loaded only when a connection uses them',
+  fastify: 'the Fastify HTTP server this driver wraps',
   graphql: 'the GraphQL protocol',
   grpc: 'the Connect/gRPC protocol',
   libsql: 'the libSQL wire protocol',
   mongodb: 'the MongoDB wire protocol',
   mssql: 'the SQL Server wire protocol',
   oracle: 'the Oracle wire protocol',
+  sentry: 'the Sentry SDK this plugin reports through',
 }
 
 /** Every third-party runtime dependency found, keyed by package directory. */

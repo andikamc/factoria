@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile } from '@factoria-js/support/fs/promises'
 import { extname, resolve, sep } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 

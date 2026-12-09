@@ -1,12 +1,12 @@
 {
   "name": "@factoria-js/telemetry",
   "version": "1.1.0",
-  "description": "Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics, built from the framework tracing channels",
+  "description": "Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics from the framework's tracing channels",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -31,10 +31,12 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@factoria-js/core": "workspace:^"
+    "@factoria-js/core": "workspace:^",
+    "@factoria-js/http": "workspace:^"
   },
   "devDependencies": {
-    "@factoria-js/core": "workspace:*"
+    "@factoria-js/core": "workspace:*",
+    "@factoria-js/http": "workspace:*"
   },
   "repository": {
     "type": "git",

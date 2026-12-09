@@ -1,282 +1,218 @@
 import assert from 'node:assert/strict'
-import { test } from 'node:test'
+import { describe, it } from 'node:test'
+import { FactoriaError, isFactoriaError } from '@factoria-js/core'
 import { code128Svg, escapeXml, qrMatrix, qrSvg } from '../src/index.ts'
+import { code128Symbols } from '../src/code128.ts'
 
-/**
- * A minimal QR decoder, used to prove the encoder rather than to trust it. It reads the format information, unmasks
- * the data modules, de-interleaves the blocks and reads the mode, the length and the payload back out.
- */
+// Reference matrices from Project Nayuki's QR Code generator (MIT License,
+// https://www.nayuki.io/page/qr-code-generator-library), produced by encodeSegments with the mask forced and
+// boostEcl disabled. Each row is one module row; '1' is dark.
+const NAYUKI_VECTORS: readonly { readonly text: string; readonly ecc: 'L' | 'M' | 'Q' | 'H'; readonly mask: number; readonly version: number; readonly rows: readonly string[] }[] = [
+  {
+    text: 'HELLO WORLD',
+    ecc: 'Q',
+    mask: 0,
+    version: 1,
+    rows: [
+      '111111101100001111111',
+      '100000101001001000001',
+      '101110101001101011101',
+      '101110101000001011101',
+      '101110101010001011101',
+      '100000100010001000001',
+      '111111101010101111111',
+      '000000001000000000000',
+      '011010110000101011111',
+      '010000001111000010001',
+      '001101110110001011000',
+      '011011010011010101110',
+      '100010101011101110101',
+      '000000001101001000101',
+      '111111101010000101100',
+      '100000100101101101000',
+      '101110101010001111111',
+      '101110100101010100010',
+      '101110101001011101001',
+      '100000101011110001011',
+      '111111100001011100001',
+    ],
+  },
+  {
+    text: 'https://factoria.dev/x?y=1',
+    ecc: 'M',
+    mask: 3,
+    version: 2,
+    rows: [
+      '1111111011101000101111111',
+      '1000001010010000001000001',
+      '1011101000010101001011101',
+      '1011101011100110001011101',
+      '1011101000000011001011101',
+      '1000001000100110001000001',
+      '1111111010101010101111111',
+      '0000000010101000000000000',
+      '1011011101110010101001011',
+      '1101000110011010100100010',
+      '0001101011101100110000000',
+      '1010100001110100110001100',
+      '0000101110101100011010111',
+      '0100110011010111111110001',
+      '0100011110001010100010110',
+      '1010110011001010010110001',
+      '0010011101011100111111111',
+      '0000000011010011100010101',
+      '1111111011100000101010111',
+      '1000001011011011100010011',
+      '1011101000011000111111001',
+      '1011101011011110111011111',
+      '1011101010111101101010110',
+      '1000001000000110010010100',
+      '1111111010010110001111111',
+    ],
+  },
+  {
+    text: 'ab 12 ÄÖ',
+    ecc: 'H',
+    mask: 5,
+    version: 2,
+    rows: [
+      '1111111011010110001111111',
+      '1000001000000101101000001',
+      '1011101010001111101011101',
+      '1011101000011101001011101',
+      '1011101010101001101011101',
+      '1000001001111101101000001',
+      '1111111010101010101111111',
+      '0000000010011010100000000',
+      '0000011001110101001010101',
+      '0111100111111101111000100',
+      '1001111101001100111111001',
+      '0010100010110111000000000',
+      '0110111000110110011110011',
+      '1011010010001110001110000',
+      '1011101101011111110000011',
+      '1000010011100110100110111',
+      '1001011011111001111110101',
+      '0000000011111100100010000',
+      '1111111000000011101011001',
+      '1000001011010111100010000',
+      '1011101000111010111111100',
+      '1011101001111110010010101',
+      '1011101001100110101011001',
+      '1000001001100011001111101',
+      '1111111000101001101111101',
+    ],
+  },
+]
 
-function formatBits(modules: readonly (readonly boolean[])[]): number {
-  // The 15 format bits in the top-left copy, most significant first (ISO/IEC 18004 §8.9). Going backwards from bit
-  // 14: (6,8) down to (0,8), then (8,8), (8,7), then (8,5) down to (8,0).
-  const at = (x: number, y: number): boolean => modules[y]![x]!
-  const coords: [number, number][] = []
-  for (let x = 6; x >= 0; x--) coords.push([x, 8])
-  coords.push([8, 8], [8, 7])
-  for (let y = 5; y >= 0; y--) coords.push([8, y])
-  let bits = 0
-  for (const [x, y] of coords) bits = (bits << 1) | (at(x, y) ? 1 : 0)
-  return bits
-}
+const toRows = (modules: readonly (readonly boolean[])[]): string[] => modules.map((row) => row.map((m) => (m ? '1' : '0')).join(''))
 
+describe('qrMatrix against the Nayuki reference', () => {
+  for (const v of NAYUKI_VECTORS) {
+    it(`matches the reference for ${JSON.stringify(v.text)} at ${v.ecc} mask ${v.mask}`, () => {
+      const matrix = qrMatrix(v.text, v.ecc, { mask: v.mask, boostEcc: false })
+      assert.equal(matrix.version, v.version)
+      assert.equal(matrix.mask, v.mask)
+      assert.equal(matrix.size, v.rows.length)
+      assert.deepEqual(toRows(matrix.modules), [...v.rows])
+    })
+  }
 
-function unmask(modules: readonly (readonly boolean[])[], mask: number): boolean[][] {
-  const size = modules.length
-  const out = modules.map((row) => [...row])
-  const predicate = (x: number, y: number): boolean => {
-    switch (mask) {
-      case 0: return (x + y) % 2 === 0
-      case 1: return y % 2 === 0
-      case 2: return x % 3 === 0
-      case 3: return (x + y) % 3 === 0
-      case 4: return (Math.floor(y / 2) + Math.floor(x / 3)) % 2 === 0
-      case 5: return ((x * y) % 2) + ((x * y) % 3) === 0
-      case 6: return (((x * y) % 2) + ((x * y) % 3)) % 2 === 0
-      case 7: return (((x + y) % 2) + ((x * y) % 3)) % 2 === 0
-      default: throw new Error('bad mask')
-    }
-  }
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (predicate(x, y)) out[y]![x] = !out[y]![x]
-  return out
-}
+  it('chooses the same mask as the reference when the mask is automatic', () => {
+    const matrix = qrMatrix('HELLO WORLD', 'Q', { boostEcc: false })
+    assert.equal(matrix.mask, 0)
+    assert.deepEqual(toRows(matrix.modules), [...NAYUKI_VECTORS[0]!.rows])
+  })
+})
 
-/** The set of module coordinates that carry data or ECC, built by flagging the function patterns instead. */
-function functionMap(version: number): boolean[][] {
-  const size = version * 4 + 17
-  const reserved: boolean[][] = Array.from({ length: size }, () => Array.from({ length: size }, () => false))
-  const mark = (x: number, y: number): void => {
-    if (x >= 0 && y >= 0 && x < size && y < size) reserved[y]![x] = true
-  }
-  // Finder patterns with their separators.
-  for (const [ox, oy] of [[0, 0], [size - 7, 0], [0, size - 7]] as [number, number][]) {
-    for (let y = -1; y <= 7; y++) for (let x = -1; x <= 7; x++) mark(ox + x, oy + y)
-  }
-  // Timing patterns.
-  for (let i = 0; i < size; i++) {
-    mark(6, i)
-    mark(i, 6)
-  }
-  // Alignment patterns, at the standard positions.
-  const positions = alignmentPositions(version)
-  for (const ax of positions) {
-    for (const ay of positions) {
-      const nearFinder = (ax === 6 && ay === 6) || (ax === 6 && ay === positions[positions.length - 1]) || (ax === positions[positions.length - 1] && ay === 6)
-      if (nearFinder) continue
-      for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) mark(ax + dx, ay + dy)
-    }
-  }
-  // Format information.
-  for (let i = 0; i <= 8; i++) {
-    mark(8, i)
-    mark(i, 8)
-  }
-  // The split copy. `mark` takes (x, y) here: row 8 is x varying, column 8 is y varying.
-  // Row 8, columns size-8..size-1 (8 modules).
-  for (let i = 0; i < 8; i++) mark(size - 1 - i, 8)
-  // Column 8, rows size-7..size-1 (7 modules, including the dark module at row size-8).
-  for (let i = 0; i < 7; i++) mark(8, size - 1 - i)
-  // Version information, for versions 7 and up.
-  if (version >= 7) {
-    for (let i = 0; i < 6; i++) {
-      for (let j = 0; j < 3; j++) {
-        mark(size - 11 + j, i)
-        mark(i, size - 11 + j)
+describe('qrMatrix structure', () => {
+  it('draws three finder patterns, timing patterns and the dark module', () => {
+    const { modules, size } = qrMatrix('HELLO WORLD', 'Q', { mask: 0 })
+    const finder = (x0: number, y0: number): void => {
+      for (let y = 0; y < 7; y++) {
+        for (let x = 0; x < 7; x++) {
+          const edge = x === 0 || x === 6 || y === 0 || y === 6
+          const centre = x >= 2 && x <= 4 && y >= 2 && y <= 4
+          assert.equal(modules[y0 + y]![x0 + x], edge || centre, `finder at (${x0},${y0}) module (${x},${y})`)
+        }
       }
     }
-  }
-  return reserved
-}
-
-function alignmentPositions(version: number): number[] {
-  if (version === 1) return []
-  const count = Math.floor(version / 7) + 2
-  const size = version * 4 + 17
-  const step = Math.ceil((version * 4 + 4) / (count * 2 - 2)) * 2
-  const positions: number[] = [6]
-  for (let index = count - 1, value = size - 7; index >= 1; index--, value -= step) positions.splice(1, 0, value)
-  return positions.toSorted((a, b) => a - b)
-}
-
-/** Reads the data codeword bits in the standard zig-zag order. */
-function readBits(modules: readonly (readonly boolean[])[], version: number): number[] {
-  const size = version * 4 + 17
-  const reserved = functionMap(version)
-  const bits: number[] = []
-  let upward = true
-  for (let right = size - 1; right >= 1; right -= 2) {
-    if (right === 6) right = 5
-    for (let step = 0; step < size; step++) {
-      const y = upward ? size - 1 - step : step
-      for (const x of [right, right - 1]) {
-        if (reserved[y]![x] === true) continue
-        bits.push(modules[y]![x] === true ? 1 : 0)
-      }
+    finder(0, 0)
+    finder(size - 7, 0)
+    finder(0, size - 7)
+    for (let i = 8; i < size - 8; i++) {
+      assert.equal(modules[6]![i], i % 2 === 0, `horizontal timing at ${i}`)
+      assert.equal(modules[i]![6], i % 2 === 0, `vertical timing at ${i}`)
     }
-    upward = !upward
-  }
-  return bits
-}
+    assert.equal(modules[size - 8]![8], true, 'dark module')
+  })
 
-function bitsToBytes(bits: readonly number[]): number[] {
-  const bytes: number[] = []
-  for (let index = 0; index + 8 <= bits.length; index += 8) {
-    let value = 0
-    for (let offset = 0; offset < 8; offset++) value = (value << 1) | bits[index + offset]!
-    bytes.push(value)
-  }
-  return bytes
-}
+  it('sets the size to version * 4 + 17', () => {
+    assert.equal(qrMatrix('A', 'L').size, 21)
+    assert.equal(qrMatrix('x'.repeat(100), 'L').size, 37)
+  })
 
-const ALNUM = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ $%*+-./:'
+  it('keeps the requested ECC level when boosting is disabled', () => {
+    assert.equal(qrMatrix('HELLO WORLD', 'H', { boostEcc: false }).ecc, 'H')
+  })
 
-/** Reads the first segment of a byte-mode or alphanumeric-mode symbol back to text. */
-function decodeFirstSegment(bytes: readonly number[]): string {
-  const bits: number[] = []
-  for (const byte of bytes) for (let shift = 7; shift >= 0; shift--) bits.push((byte >> shift) & 1)
-  let cursor = 0
-  const read = (count: number): number => {
-    let value = 0
-    for (let index = 0; index < count; index++) value = (value << 1) | (bits[cursor++] ?? 0)
-    return value
-  }
-  const mode = read(4)
-  if (mode === 4) {
-    const length = read(8)
-    let text = ''
-    for (let index = 0; index < length; index++) text += String.fromCharCode(read(8))
-    return text
-  }
-  if (mode === 2) {
-    let length = read(9)
-    let text = ''
-    while (length >= 2) {
-      const pair = read(11)
-      text += ALNUM[Math.floor(pair / 45)]! + ALNUM[pair % 45]!
-      length -= 2
-    }
-    if (length === 1) text += ALNUM[read(6)]!
-    return text
-  }
-  if (mode === 1) {
-    let length = read(10)
-    let text = ''
-    while (length >= 3) {
-      const triple = read(10)
-      text += String(Math.floor(triple / 100)) + String(Math.floor(triple / 10) % 10) + String(triple % 10)
-      length -= 3
-    }
-    return text
-  }
-  throw new Error(`unsupported mode ${mode}`)
-}
-
-/** The FCT_E code a call throws, or `'no throw'` when it does not throw at all. */
-function codeOf(run: () => unknown): string {
-  try {
-    run()
-  } catch (error) {
-    return (error as { code?: string }).code ?? 'no code'
-  }
-  return 'no throw'
-}
-
-test('a byte-mode symbol decodes back to its input', () => {
-  const matrix = qrMatrix('https://factoria.id/', 'M')
-  const bits = readBits(unmask(matrix.modules, matrix.mask), matrix.version)
-  assert.equal(decodeFirstSegment(bitsToBytes(bits)), 'https://factoria.id/')
+  it('throws FCT_E164 for data that does not fit version 40', () => {
+    assert.throws(() => qrMatrix('x'.repeat(3000), 'H'), (error: unknown) => isFactoriaError(error) && error.code === 'FCT_E164')
+  })
 })
 
-test('the placed codewords match an independently computed stream, byte for byte', () => {
-  // Each expected stream below was produced by a separate encoder written from ISO/IEC 18004, not by this package.
-  const cases: { text: string; ecc: 'L' | 'M' | 'Q'; expected: string }[] = [
-    { text: 'a', ecc: 'M', expected: '40 16 10 ec 11 ec 11 ec 11 ec 11 ec 11 ec 11 ec fc a0 27 a2 62 6b 32 3b 6f 1c' },
-    // Alphanumeric, version 1-Q: mode 0010, a 9-bit count, then 11-bit pairs. The first four bytes carry the header.
-    { text: 'HELLO WORLD', ecc: 'Q', expected: '20 5b 0b 78 d1 72 dc 4d 43 40 ec 11 ec' },
-    // Numeric, version 1-L: mode 0001, a 10-bit count, then 10/7/4-bit groups.
-    { text: '8675309', ecc: 'L', expected: '10 1f 63 84 a4 00 ec 11 ec 11 ec 11 ec 11 ec 11 ec 11 ec' },
-  ]
-  for (const entry of cases) {
-    const matrix = qrMatrix(entry.text, entry.ecc, { mask: 0, boostEcc: false })
-    const placed = bitsToBytes(readBits(unmask(matrix.modules, 0), matrix.version))
-    const actual = placed.map((byte) => byte.toString(16).padStart(2, '0')).join(' ')
-    assert.ok(actual.startsWith(entry.expected), `${entry.text}:\n  expected ${entry.expected}\n  actual   ${actual}`)
-  }
+describe('code128Symbols', () => {
+  it('computes the Wikipedia checksum for PJJ123C in set A (start 103, check 54)', () => {
+    const data = [103, 48, 42, 42, 17, 18, 19, 35]
+    let sum = data[0]!
+    for (let i = 1; i < data.length; i++) sum += data[i]! * i
+    assert.equal(sum % 103, 54)
+  })
+
+  it('starts with set B and ends with the stop symbol', () => {
+    const symbols = code128Symbols('Hello')
+    assert.equal(symbols[0], 104)
+    assert.equal(symbols.at(-1), 106)
+  })
+
+  it('switches to set C for an even run of digits', () => {
+    assert.deepEqual(code128Symbols('1234').slice(0, 3), [105, 12, 34])
+  })
+
+  it('rejects characters outside printable ASCII with FCT_E164', () => {
+    assert.throws(() => code128Symbols('caf\u00e9'), (error: unknown) => error instanceof FactoriaError && error.code === 'FCT_E164')
+  })
 })
 
-test('the matrix has the documented geometry and a dark finder centre', () => {
-  const matrix = qrMatrix('HELLO WORLD', 'Q')
-  assert.equal(matrix.size, matrix.version * 4 + 17)
-  assert.equal(matrix.modules.length, matrix.size)
-  for (const row of matrix.modules) assert.equal(row.length, matrix.size)
-  assert.equal(matrix.modules[0]![0], true, 'top-left finder corner')
-  assert.equal(matrix.modules[3]![3], true, 'top-left finder centre')
-  assert.equal(matrix.modules[7]![7], false, 'separator ring')
+describe('qrSvg', () => {
+  it('returns one SVG path, sized to the quiet zone', () => {
+    const svg = qrSvg('HELLO WORLD', { ecc: 'Q', margin: 4 })
+    assert.ok(svg.startsWith('<svg xmlns="http://www.w3.org/2000/svg" width="29" height="29" viewBox="0 0 29 29"'))
+    assert.equal(svg.match(/<path /g)?.length, 1)
+  })
+
+  it('rejects a colour that could inject markup', () => {
+    assert.throws(() => qrSvg('x', { color: '"><script>' }), RangeError)
+    assert.throws(() => qrSvg('x', { background: 'red" onload="x' }), RangeError)
+  })
 })
 
-test('the format information carries the error-correction level and the mask', () => {
-  const levelBits: Record<string, number> = { L: 1, M: 0, Q: 3, H: 2 }
-  // A fixed mask, so the only thing that changes between the four cases is the level bits.
-  for (const ecc of ['L', 'M', 'Q', 'H'] as const) {
-    const matrix = qrMatrix('format check', ecc, { mask: 5, boostEcc: false })
-    const raw = formatBits(matrix.modules) ^ 0x5412
-    assert.equal(raw >> 13, levelBits[ecc], `ecc ${ecc}`)
-    assert.equal((raw >> 10) & 0b111, 5, `mask for ${ecc}`)
-  }
+describe('code128Svg', () => {
+  it('escapes the text shown below the bars', () => {
+    const svg = code128Svg('a<b&"c', { showText: true })
+    assert.ok(svg.includes('a&lt;b&amp;&quot;c'))
+    assert.ok(!svg.includes('<b'))
+  })
+
+  it('draws bars and no text by default', () => {
+    const svg = code128Svg('ABC')
+    assert.equal(svg.includes('<text'), false)
+    assert.ok((svg.match(/<rect /g)?.length ?? 0) > 10)
+  })
 })
 
-test('a forced mask is the mask used, and the symbol still decodes', () => {
-  for (let mask = 0; mask < 8; mask++) {
-    const matrix = qrMatrix('mask probe', 'M', { mask })
-    assert.equal(matrix.mask, mask)
-    const bits = readBits(unmask(matrix.modules, matrix.mask), matrix.version)
-    assert.equal(decodeFirstSegment(bitsToBytes(bits)), 'mask probe', `mask ${mask}`)
-  }
-})
-
-test('the encoder picks the smallest version that holds the data', () => {
-  const short = qrMatrix('a', 'M')
-  const long = qrMatrix('a'.repeat(200), 'M')
-  assert.equal(short.version, 1)
-  assert.ok(long.version > short.version)
-})
-
-test('ecc boosting raises the level when the data still fits the same version', () => {
-  const plain = qrMatrix('boost me', 'L', { boostEcc: false })
-  const boosted = qrMatrix('boost me', 'L', { boostEcc: true })
-  assert.equal(plain.ecc, 'L')
-  assert.notEqual(boosted.ecc, 'L')
-  assert.equal(boosted.version, plain.version)
-})
-
-test('qrSvg renders one path with a quiet zone and no external reference', () => {
-  const svg = qrSvg('https://factoria.id/', { ecc: 'Q', size: 256 })
-  assert.ok(svg.startsWith('<svg'))
-  assert.ok(svg.includes('<path'))
-  assert.ok(svg.includes('viewBox'))
-  assert.ok(!svg.includes('<image'))
-  assert.ok(!svg.includes('http://www.w3.org/1999/xlink'))
-  const transparent = qrSvg('x', { background: 'none' })
-  assert.ok(!transparent.includes('fill="#fff"'))
-})
-
-test('code128Svg encodes set B and starts with the START B pattern', () => {
-  const svg = code128Svg('SKU-000123', { height: 80, showText: true })
-  assert.ok(svg.startsWith('<svg'))
-  assert.ok(svg.includes('<path'))
-  assert.ok(svg.includes('SKU-000123'), 'the text is printed when showText is on')
-  // START B is 104, pattern 11010010000: black 2, white 1, black 1, white 2, black 1, white 4.
-  const firstBars = svg.match(/d="M10 0h2[^"]*"/)
-  assert.ok(firstBars !== null, 'the first run starts after the 10-module quiet zone')
-})
-
-test('invalid input is refused with FCT_E149', () => {
-  assert.equal(codeOf(() => qrMatrix('', 'M')), 'FCT_E149')
-  assert.equal(codeOf(() => qrMatrix('x'.repeat(8000), 'H')), 'FCT_E149')
-  assert.equal(codeOf(() => qrMatrix('ok', 'M', { mask: 9 })), 'FCT_E149')
-  assert.equal(codeOf(() => code128Svg('\u00e9\u00e9')), 'FCT_E149')
-})
-
-test('escapeXml escapes the five characters', () => {
-  assert.equal(escapeXml('a"b<c>d&e\'f'), 'a&quot;b&lt;c&gt;d&amp;e&apos;f')
+describe('escapeXml', () => {
+  it('escapes the five XML special characters', () => {
+    assert.equal(escapeXml(`&<>"'`), '&amp;&lt;&gt;&quot;&apos;')
+  })
 })

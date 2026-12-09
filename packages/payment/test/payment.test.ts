@@ -56,6 +56,11 @@ describe('payment', () => {
     assert.deepEqual({ status: state.status, amount: state.amount, id: state.transactionId }, { status: 'settled', amount: 99_000, id: 'inv-1' })
   })
 
+  it('Xendit: an empty callback token never matches a callback that sends no token', async () => {
+    const gateway = xendit({ secretKey: 'xnd_development_x', callbackToken: '', client: createHttpClient({}).fake({}).preventStrayRequests() })
+    await assert.rejects(() => gateway.notification('{"external_id":"order-7","status":"PAID"}', new Headers()), { code: 'FCT_E108' })
+  })
+
   it('acceptance (live sandbox): a Midtrans sandbox payment settles', async (context) => {
     const serverKey = process.env.MIDTRANS_SERVER_KEY
     if (serverKey === undefined || !serverKey.startsWith('SB-')) return context.skip('set MIDTRANS_SERVER_KEY to a sandbox server key (SB-Mid-server-…) to run against the live sandbox')

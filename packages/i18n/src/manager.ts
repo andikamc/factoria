@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 import { compileMessage, MessageSyntaxError } from './message.ts'

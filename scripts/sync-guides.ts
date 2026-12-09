@@ -8,7 +8,7 @@
  *   node scripts/sync-guides.ts          rewrite the copy
  *   node scripts/sync-guides.ts --check  exit 1 when the copy is out of date
  */
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from '@factoria-js/support/fs'
 import { join, resolve } from 'node:path'
 
 const root = resolve(import.meta.dirname, '..')

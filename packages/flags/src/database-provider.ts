@@ -1,3 +1,4 @@
+import { isRecord } from '@factoria-js/support'
 import type { Database, DbValue, Row } from '@factoria-js/database/contracts'
 import type { DatabaseFlagProvider, DatabaseProviderOptions, FlagRecord, FlagRule } from './contracts.ts'
 
@@ -11,8 +12,6 @@ function parseJson(value: DbValue | undefined): unknown {
     return undefined
   }
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
 
 function toRules(value: unknown): readonly FlagRule[] {
   if (!Array.isArray(value)) return []

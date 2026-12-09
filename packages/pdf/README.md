@@ -1,34 +1,58 @@
 # @factoria-js/pdf
 
-Renders HTML or an allow-listed URL to PDF with an installed headless Chromium or Chrome, driven over
-`--remote-debugging-pipe`. No npm dependency and no shell.
+Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium or Chrome.
+
+Chrome is driven over `--remote-debugging-pipe`. The package has no npm dependencies and runs no shell. The DevTools framing (JSON messages each followed by a NUL byte, fd 3 for commands and fd 4 for responses) follows Puppeteer's `PipeTransport` and launcher:
+
+- https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/puppeteer-core/src/node/PipeTransport.ts
+- https://raw.githubusercontent.com/puppeteer/puppeteer/main/packages/browsers/src/launch.ts
+
+## Usage
 
 ```ts
-import { resolveExecutable } from '@factoria-js/pdf'
+import { renderPdf } from '@factoria-js/pdf'
 
-// Throws FCT_E144 when no browser is installed; a deployment sets executablePath or CHROME_PATH.
-const find = () => resolveExecutable()
-void find
+const pdf = await renderPdf({ html: '<h1>Invoice 42</h1>' })
 ```
 
 ```ts
 import { renderPdf } from '@factoria-js/pdf'
 
-const jobs = async (): Promise<void> => {
-  const pdf = await renderPdf({ html: '<h1>Invoice 42</h1>' })
-  const saved = await renderPdf({ html: '<p>Saved</p>' }, { outputPath: '/tmp/out.pdf' })
-  void pdf
-  void saved
-}
-void jobs
+const pdf = await renderPdf(
+  { url: 'https://reports.example.com/monthly' },
+  { allowedHosts: ['reports.example.com'], paper: 'Letter', landscape: true },
+)
 ```
 
-`paper` is `'A4'` (default), `'Letter'`, or `{ width, height }` in inches. `margin` is in inches (default 0.4),
-`printBackground` defaults to `true`, and `timeoutMs` to `30 000`. `outputPath` also writes the file.
+```ts
+import { renderPdf } from '@factoria-js/pdf'
 
-The security switches matter. HTML never reaches the command line: it is written to a temporary file and loaded from
-`file://`. The network is blocked unless `allowNetwork: true`, so a template cannot phone home. A URL source
-*requires* `allowedHosts`, and only those hosts are resolvable, which is what keeps this from being a server-side
-request forgery primitive. The temporary file and the browser profile are removed on every path, including a timeout.
+await renderPdf({ html: '<p>Saved</p>' }, { outputPath: '/tmp/out.pdf' })
+```
 
-Every failure is `FCT_E144` with the original error as `cause`.
+## Security
+
+- **HTML is never passed on the command line.** It is written to a temporary file and loaded from `file://`.
+- **The network is blocked for HTML by default.** Chrome gets `--host-resolver-rules=MAP * ~NOTFOUND`. Set `allowNetwork: true` to let remote images and fonts load.
+- **URL input needs an allowlist.** `allowedHosts` is required. Only the listed hosts are resolvable, and the URL host must be on the list. This limits server-side request forgery (SSRF) through `url`. Do not pass user-controlled URLs without an allowlist.
+- **Temporary files and the profile are always removed.** The render cleans up in a `finally` block, even after a timeout or crash.
+- **`sandbox: false` adds `--no-sandbox`.** Use it only when Chrome must run as root, for example in a container. Chrome's sandbox is otherwise on.
+
+## Options
+
+- `executablePath`: the Chrome or Chromium binary. Defaults to `CHROME_PATH`, then the usual install locations for the platform.
+- `paper`: `'A4'` (default), `'Letter'`, or `{ width, height }` in inches.
+- `landscape`, `margin` (inches, default `0.4`), `printBackground` (default `true`).
+- `headerTemplate` and `footerTemplate`: HTML for Chrome's header and footer.
+- `timeoutMs`: time limit for the whole render, default `30000`.
+- `outputPath`: also write the PDF to this file.
+
+## Errors
+
+Every failure is a `FactoriaError` with code `FCT_E159` ("PDF rendering failed"). This covers invalid input, a missing browser, a navigation failure, a timeout, and an early browser exit. The original error is kept as `cause`.
+
+## Assumptions and limits
+
+- The pipe framing was taken from Puppeteer's sources above, and the render test confirms it against the installed Chrome. It has not been checked against other Chromium builds.
+- Headers and footers use Chrome's `printToPDF` templates. Their layout follows Chrome, not CSS paged media.
+- Rendering runs one page per call. There is no browser pool, so each call starts a fresh Chrome process.

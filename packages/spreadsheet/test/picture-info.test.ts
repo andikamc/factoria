@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { writeFile } from 'node:fs/promises'
+import { writeFile } from '@factoria-js/support/fs/promises'
 import { after, describe, it } from 'node:test'
 import { fitPicture, pictureRowHeight, readPictureInfo } from '../src/write/picture-info.ts'
 import { cleanup, gifHeader, jpegHeader, pngBytes, pngHeader, tempFile } from './helpers.ts'

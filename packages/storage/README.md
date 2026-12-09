@@ -121,6 +121,8 @@ Blob mode supports Put Blob and streamed block uploads. DFS mode creates a path,
 
 `url()` omits SAS credentials. This driver was tested only against an in-process fake server, not Azure. Visibility operations and `temporaryUrl()` are not supported: SAS creation requires the account key, and the configured SAS token determines the accessible resources and permissions.
 
+`list(directory, { signal })` and `delete(path, { signal })` take an `AbortSignal`: an aborted call rejects with `FCT_E125` and is not retried, and a listing stops before its next page (`s3().list` honours the signal too). In blob mode, `putFile` sends a file no larger than `blockSize` in one Put Blob request and passes `signal` to the streamed blocks of a larger one. A failed request throws `FCT_E107` whose `meta.errorCode` holds Azure's `x-ms-error-code` (for example `AuthorizationFailure`) when the response has one; the URL in the error never carries the SAS.
+
 ```ts
 import type { HttpContext } from '@factoria-js/core'
 import { local, storeUpload } from '@factoria-js/storage'
@@ -145,7 +147,7 @@ export async function uploadAvatar(ctx: HttpContext) {
 4. stores it as `uploads/<random UUID>.<extension from the real type>`: the client's name is never part of the path (it is returned as `originalName`, for display only);
 5. refuses a disk whose `visibility` is `public` (a `local` root with a `public` path segment, by default) unless you pass `allowPublicDisk: true`.
 
-Every refusal is `FCT_E104` (422). Serve stored files through a route that checks permissions (`disk.stream(path)`), not through a public folder.
+Every refusal is `FCT_E104`: 422 for a file that is refused, and 415 when the request is not `multipart/form-data`. An extension that does not match the sniffed type is refused unless `checkExtension: false` is passed (the type sniffing and `allowedTypes` still apply). Serve stored files through a route that checks permissions (`disk.stream(path)`), not through a public folder.
 
 `storeUpload` reads the request with `request.formData()`, so the file is held in memory: use it for small files (avatars, documents of a few MB).
 
@@ -177,7 +179,7 @@ router.post('/imports', { bodyLimit: 600 * 1024 * 1024 }, async (ctx: HttpContex
 - **Type** is decided from each file's first bytes, which are held until the type is known; nothing is written before that. `sniffType(bytes, options?)` recognises PNG, JPEG, GIF, WebP, PDF, ZIP (and Office Open XML extensions), OLE (legacy Office), ISO BMFF video (`video/mp4`, `video/quicktime`, `video/3gpp`, `video/3gpp2`; HEIF/AVIF/M4A/M4B brands return `undefined`), EBML (`video/webm`, `video/x-matroska`), and AVI (`video/x-msvideo`). Plain text (`text/plain`) is only sniffed when `{ text: true }` is passed (or `'text/plain'` is in `allowedTypes`) for NUL-free valid UTF-8.
 - **Size** (`maxBytes`) is counted as bytes arrive, so an oversized file is cut off as soon as it crosses the limit, not after it is fully received.
 - **Clean-up:** if any file is refused, or the body is malformed or cut off, every file this call already stored, plus the one being written, is deleted before the error is thrown. One request either stores all its files or none.
-- `fields` holds the non-file form fields (prototype-less; a repeated name keeps every value). `maxFiles` (default 1), `maxFieldSize` (64 KiB) and `maxFields` (100) bound the rest of the form; going over is `FCT_E124` (400), a file over `maxBytes` is `FCT_E043` (413), a refused file is `FCT_E104` (422), and the route's `bodyLimit` is also `FCT_E043` (413).
+- `fields` holds the non-file form fields (prototype-less; a repeated name keeps every value). `maxFiles` (default 1), `maxFieldSize` (64 KiB) and `maxFields` (100) bound the rest of the form; going over is `FCT_E124` (400), a file over `maxBytes` is `FCT_E043` (413), a refused file is `FCT_E104` (422), a non-multipart request is `FCT_E104` (415), and the route's `bodyLimit` is also `FCT_E043` (413).
 
 Four optional settings control how each file is stored. None of them changes the defaults.
 
@@ -185,6 +187,11 @@ Four optional settings control how each file is stored. None of them changes the
 - `visibility: 'public' | 'private'` is passed to each `put`. The `allowPublicDisk` check is unchanged.
 - `signal` is an `AbortSignal` passed to each `put`. When it aborts, the files already stored are deleted, as with any other error.
 - `checksum: 'sha256'` hashes each file's bytes while they stream, with no second read, and sets `checksum` (lowercase hex) on each stored file. The hash covers exactly the bytes written to the disk. Without the option there is no `checksum` field.
+
+Two more options on `storeUploads`, `spoolUploads` and `storeUpload` change how a refused request is answered or how a name is kept. Both default to today's behaviour.
+
+- `limitStatus: 400 | 422` (default `400`) sets the status of a multipart body refused because a count or size limit was exceeded (too many files, fields or parts, or a field over `maxFieldSize`). The code stays `FCT_E124`, and the message and meta are unchanged. A malformed body stays `400`, and a file over `maxBytes` stays `FCT_E043` (413).
+- `maxLabelLength` (default `120`, an integer from 1 to 255) sets how many characters of the client's file name are kept as `originalName` (or `name` when spooled). The label is for display only and is never used as a path.
 
 ### Spooling uploads to temporary files: `spoolUploads` and `checksumFile`
 
@@ -205,7 +212,35 @@ export async function inspectUpload(ctx: HttpContext) {
 }
 ```
 
-## Bulk visibility and quarantine
+### Resumable uploads: `tusUploads`
+
+`tusUploads({ disk, maxSize, ... })` implements the [tus 1.0.0](https://tus.io/protocols/resumable-upload) resumable-upload protocol: the core protocol plus the creation, creation-with-upload, expiration, termination and checksum extensions. Bytes are staged in a local file under `tempDir` (default the OS temp directory) and written to the disk only when the upload is complete, so a half-received file never reaches the disk. `register(router, prefix)` mounts the routes, and `pruneExpired()` removes unfinished uploads past their expiry.
+
+```ts
+import { createRouter } from '@factoria-js/http'
+import { local, tusUploads } from '@factoria-js/storage'
+
+const disk = local({ root: 'storage/private' })
+const tus = tusUploads({
+  disk,
+  maxSize: 2 * 1024 * 1024 * 1024,
+  accept: ['video/mp4', 'application/pdf'],
+  onComplete: async (upload) => {
+    // upload.path is the disk key the file was written to.
+  },
+})
+
+const router = createRouter()
+tus.register(router, '/files')
+```
+
+- **Ids and paths.** Each upload gets a random 128-bit id (base64url). The id is validated before any file is touched, and the client never supplies a path. A malformed id is refused by the router; an unknown one is `404`.
+- **Chunks.** A `PATCH` must send `Content-Type: application/offset+octet-stream` and the current `Upload-Offset`. A wrong offset is `409`. The request body may be as large as `maxSize`, and a body over the declared length or `maxSize` is `413`. If a `PATCH` is interrupted, the bytes already received are kept and `HEAD` reports them, so the client resumes from that offset.
+- **Checksums.** `Upload-Checksum` accepts `sha1`, `sha256` or `md5`. A mismatch is `460` and the chunk is discarded.
+- **Concurrency.** Only one `PATCH` per upload runs at a time, enforced in-process and with a lock file. A second concurrent `PATCH` is `409`.
+- **Expiry and deletion.** An upload expires `expireMs` after its last change (default 24 hours) and then answers `410`. `DELETE` terminates an upload.
+- **Completion.** When the last byte arrives, the type is sniffed from the first bytes and checked against `accept` (`415` on mismatch), the file is written with `disk.putFile`, `onComplete` runs, and the staging files are removed.
+- **Errors** are `FCT_E150` with the tus status and `meta.reason`: `412` for a missing or wrong `Tus-Resumable`, `413` for size, `415` for a wrong content type or type, `460` for checksum, `410` for expiry, `404` for an unknown id.
 
 These work on any `Disk` whose operations they need. A disk without an operation throws `FCT_E140` that names it.
 

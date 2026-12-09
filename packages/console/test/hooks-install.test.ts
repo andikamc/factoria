@@ -1,6 +1,6 @@
 import { strict as assert } from 'node:assert'
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync, writeFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { after, describe, it } from 'node:test'
 import { createKernel } from '../src/kernel.ts'

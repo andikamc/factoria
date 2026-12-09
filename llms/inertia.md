@@ -69,6 +69,8 @@ export function routes(router: Router): void {
 | `X-Inertia` GET with another `X-Inertia-Version` | `409` with `X-Inertia-Location` (the client reloads the page) |
 | Partial reload (`X-Inertia-Partial-Component` + `X-Inertia-Partial-Data` / `-Except`) | Only the requested props (and `always` props) |
 | Redirect after PUT / PATCH / DELETE | `303` instead of `302` |
+| `encryptHistory` / `clearHistory` set (see below) | the page object carries `encryptHistory` / `clearHistory` |
+| `merge()`, `deepMerge()`, `scroll()` on a partial reload | `mergeProps`, `prependProps`, `deepMergeProps`, `matchPropsOn`, `scrollProps` |
 
 Props can be plain values, functions (called when needed, may be async), `optional(fn)` (only on a partial reload that names it),
 `always(value)` (on every visit) and `defer(fn, group)` (loaded by the client right after the first render).
@@ -94,6 +96,73 @@ inertia({
 
 The `head` is printed by `@inertiaHead` and the `body` is placed inside the root element.
 
+## Merge props and infinite scroll
+
+Inertia overwrites a prop on every reload. `merge()` and `deepMerge()` make a partial reload add the new data to the
+client's copy instead; `scroll()` does the same for a paginated value and adds the `scrollProps` metadata that the
+`<InfiniteScroll>` component reads. A full visit always replaces the props, as the protocol says.
+
+<!-- no-test -->
+```ts
+import { deepMerge, merge, scroll } from '@factoria-js/inertia'
+import type { Router } from '@factoria-js/http'
+
+export function routes(router: Router): void {
+  router.get('/posts', (ctx) => {
+    const page = Number(ctx.url.searchParams.get('page') ?? '1')
+    return ctx.inertia.render('Posts/Index', {
+      posts: scroll(() => ({ data: [], page, lastPage: 1 })), // offset page
+      feed: merge(['new'], { prepend: true }), // added to the front of the client's copy
+      chat: deepMerge({ messages: [] }, { matchOn: 'messages.id' }), // nested items matched by id
+    })
+  })
+}
+```
+
+- `merge(value)` appends at the root. `merge(value, { append: 'data' })` appends to a nested path, and `append` takes a list of paths. `merge(value, { prepend: true })` prepends at the root; `prepend` also takes a path or a list.
+- `matchOn: 'id'` on `merge()` replaces an existing item that has the same `id` instead of adding a duplicate (`matchPropsOn`).
+- `deepMerge(value, { matchOn })` deep-merges the whole value (`deepMergeProps`). `matchOn` is a dotted path relative to the prop.
+- `scroll(paginator, { pageName })` takes an offset page (`page`, `lastPage`, as `paginate()` of `@factoria-js/database` returns) or a cursor page (`next`, as `cursorPaginate()` returns), or a function returning one. Its `data` is appended (`mergeProps: ['<prop>.data']`).
+  - Offset pages: `currentPage` is `page`; `previousPage` is `page - 1` or `null` on the first page; `nextPage` is `page + 1` or `null` on the last page.
+  - Cursor pages: `previousPage` and `currentPage` are `null` (a cursor has no previous value or page number) and `nextPage` is the cursor of the next page, or `null` on the last page.
+  - `reset` is not sent: the client sets it from its own `reset` visit option.
+
+The protocol names these fields: `mergeProps`, `prependProps`, `deepMergeProps`, `matchPropsOn` and `scrollProps`
+(`{ pageName, previousPage, nextPage, currentPage }`), see [the protocol](https://inertiajs.com/docs/v2/core-concepts/the-protocol),
+[merging props](https://inertiajs.com/docs/v3/data-props/merging-props) and [infinite scroll](https://inertiajs.com/docs/v3/data-props/infinite-scroll).
+The field names match the official client types in [`packages/core/src/types.ts`](https://github.com/inertiajs/inertia/blob/master/packages/core/src/types.ts)
+and the Laravel adapter's [`ScrollProp`](https://github.com/inertiajs/inertia-laravel/blob/master/src/ScrollProp.php).
+
+## History encryption and clearing
+
+Encrypted history keeps a logged-in user's pages unreadable through the browser's back button after they log out
+(see [history encryption](https://inertiajs.com/docs/v3/security/history-encryption); it needs a secure origin, HTTPS).
+The page object carries `encryptHistory` and `clearHistory`, which are protocol fields (see the protocol link above).
+
+```ts
+import { inertia } from '@factoria-js/inertia'
+
+// Encrypt every page's history by default. This is a package option, not a protocol field.
+inertia({ encryptHistory: true })
+```
+
+```ts
+import type { Router } from '@factoria-js/http'
+
+export function routes(router: Router): void {
+  // A response overrides the plugin default: `false` opts this page out, `true` opts it in.
+  router.get('/public', (ctx) => ctx.inertia.render('Public/Index', {}, { encryptHistory: false }))
+  // Send this on the response right after logout, so the client clears the history it stored.
+  router.post('/logout', (ctx) => ctx.inertia.render('Login', {}, { clearHistory: true }))
+}
+```
+
+The package has no session dependency, so it does not detect logout by itself: apps pass `clearHistory: true` on the response that follows logout.
+
+Decisions the package makes (the protocol leaves them open): the `encryptHistory` plugin default is `false`, so pages
+are unchanged unless you opt in; `encryptHistory` and `clearHistory` are sent only when set; merge entries are sent
+only on partial reloads; `scroll()` appends under `data`.
+
 ## Public entry point
 
 `packages/inertia/src/index.ts`
@@ -112,5 +181,6 @@ import type {} from '@factoria-js/view'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
 export { inertia } from './plugin.ts'
-export { always, defer, optional } from './props.ts'
+export { always, defer, deepMerge, merge, optional, scroll } from './props.ts'
+export type { CursorPage, DeepMergeOptions, MergeOptions, OffsetPage, ScrollablePage, ScrollOptions } from './props.ts'
 ```

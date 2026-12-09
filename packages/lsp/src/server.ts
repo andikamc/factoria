@@ -4,14 +4,18 @@
  * - completion: `<x-` lists components from `<viewsDir>/components`, `@` lists directives;
  * - hover: a component shows its file and the props it reads, a directive its syntax;
  * - diagnostics: the real template compiler runs on every change; FCT_E109 errors become
- *   diagnostics on their line, and an unknown `<x-name>` is a warning;
+ *   diagnostics on their line, and an unknown `<x-name>` is a warning. Once the file parses,
+ *   the compiler's view graph check runs against the other views on disk (missing `@layout`,
+ *   circular `@layout`, missing literal `@include`, unknown `@renderFragment`);
  * - go to definition: `<x-card>`, `@include('a.b')` and `@layout('base')` open the file.
  */
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, readFileSync, readdirSync } from '@factoria-js/support/fs'
+import { join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import type { Readable, Writable } from 'node:stream'
-import { compileTemplate, TEMPLATE_EXTENSION } from '@factoria-js/template'
+import { verifyViewGraph } from '@factoria-js/compiler'
+import type { ParsedViewFile } from '@factoria-js/compiler'
+import { compileTemplate, parseTemplate, TEMPLATE_EXTENSION } from '@factoria-js/template'
 
 export interface LspOptions {
   /** Directory with the views. Default: `<workspace root>/resources/views`. */
@@ -34,6 +38,13 @@ const DIRECTIVES: Readonly<Record<string, string>> = {
   csrf: '@csrf — hidden _csrf input (needs @factoria-js/security)',
   vite: "@vite('resources/app.ts') — script and style tags from the Vite manifest",
   inertia: '@inertia — the Inertia root element',
+  fragment: "@fragment('row') … @endfragment — a named block that `@renderFragment` renders",
+  endfragment: '@endfragment',
+  renderFragment: "@renderFragment('row', { user }) — renders a fragment defined in this view",
+  cspNonce: '@cspNonce — the Content-Security-Policy nonce for inline script and style tags',
+  formTrap: '@formTrap — a hidden honeypot field that traps spam bots in HTML forms',
+  json: '@json(value) — the value as JSON',
+  inertiaHead: '@inertiaHead — the Inertia head elements of the page',
 }
 
 interface Message {
@@ -46,6 +57,20 @@ interface Message {
 interface Position {
   readonly line: number
   readonly character: number
+}
+
+/** Every `.tpl.html` file under `dir`, at any depth. */
+function templatesUnder(dir: string): string[] {
+  const out: string[] = []
+  const walk = (current: string): void => {
+    for (const entry of readdirSync(current, { withFileTypes: true })) {
+      const path = join(current, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name.endsWith(TEMPLATE_EXTENSION)) out.push(path)
+    }
+  }
+  walk(dir)
+  return out
 }
 
 /** Pure language features; the transport below only frames messages. */
@@ -97,6 +122,32 @@ export function createTemplateLanguageService(options: { readonly viewsDir: stri
 
   const fileOf = (reference: { kind: 'component' | 'view'; name: string }): string => join(reference.kind === 'component' ? componentsRoot : options.viewsDir, ...reference.name.split('.')) + TEMPLATE_EXTENSION
 
+  /** A parsed view or component: named by its path under the views (or components) directory, else by its absolute path. */
+  const entryOf = (path: string, source: string, ast: ParsedViewFile['ast']): ParsedViewFile => {
+    const absolute = resolve(path)
+    const nameIn = (root: string): string => relative(root, absolute).slice(0, -TEMPLATE_EXTENSION.length).split(sep).join('.')
+    if (absolute.startsWith(resolve(componentsRoot) + sep)) return { name: nameIn(componentsRoot), kind: 'component', file: absolute, source, ast }
+    if (absolute.startsWith(resolve(options.viewsDir) + sep)) return { name: nameIn(options.viewsDir), kind: 'view', file: absolute, source, ast }
+    return { name: absolute, kind: 'view', file: absolute, source, ast }
+  }
+
+  /** The open buffer first, so a cycle through it is reported on it; then every view and component on disk that parses. */
+  const graphEntries = (text: string, file: string, ast: ParsedViewFile['ast']): ParsedViewFile[] => {
+    const target = resolve(file)
+    const entries: ParsedViewFile[] = [entryOf(target, text, ast)]
+    if (!existsSync(options.viewsDir)) return entries
+    for (const path of templatesUnder(options.viewsDir)) {
+      if (resolve(path) === target) continue
+      const source = readFileSync(path, 'utf8')
+      try {
+        entries.push(entryOf(path, source, parseTemplate(source)))
+      } catch {
+        // A file that does not parse is reported when it is opened or built, so it is left out of the graph here.
+      }
+    }
+    return entries
+  }
+
   return {
     components,
 
@@ -140,13 +191,25 @@ export function createTemplateLanguageService(options: { readonly viewsDir: stri
 
     diagnose(text: string, file: string) {
       const diagnostics: { range: { start: Position; end: Position }; severity: number; source: string; message: string; code?: string }[] = []
+      let ast: ParsedViewFile['ast'] | undefined
       try {
         compileTemplate(text, file)
+        ast = parseTemplate(text)
       } catch (error) {
         const meta = (error as { meta?: { line?: number } }).meta
         const line = Math.max(0, (meta?.line ?? 1) - 1)
         const message = (error instanceof Error ? error.message : String(error)).replace(/^[^:]+\.tpl\.html:\d+: /, '')
         diagnostics.push({ range: { start: { line, character: 0 }, end: { line, character: lineAt(text, line).length } }, severity: 1, source: 'factoria-template', message, code: (error as { code?: string }).code })
+      }
+      if (ast !== undefined) {
+        const graph = verifyViewGraph(graphEntries(text, file, ast))
+        const target = resolve(file)
+        for (const problem of graph) {
+          // Unknown `<x-…>` components are reported above at severity 2; skip them here so they are not duplicated.
+          if (resolve(problem.file) !== target || problem.message.startsWith('Unknown component')) continue
+          const line = Math.max(0, problem.line - 1)
+          diagnostics.push({ range: { start: { line, character: 0 }, end: { line, character: lineAt(text, line).length } }, severity: 1, source: 'factoria-compiler', message: problem.message, code: problem.code })
+        }
       }
       const known = new Set(components().map((component) => component.name))
       text.split('\n').forEach((content, line) => {

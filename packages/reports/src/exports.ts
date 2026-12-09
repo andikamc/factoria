@@ -12,8 +12,8 @@
  *   `findAny()` is the one unchecked read, for admin tools.
  */
 import { createHash, randomUUID } from 'node:crypto'
-import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdtemp, rm, stat } from 'node:fs/promises'
+import { createReadStream, createWriteStream } from '@factoria-js/support/fs'
+import { mkdtemp, rm, stat } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'

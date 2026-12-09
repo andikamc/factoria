@@ -26,12 +26,15 @@ if (!(await dockerAvailable())) {
   describe('mysql connect retry and registry: real server', () => {
     let engine: RunningEngine
     const password = randomBytes(9).toString('hex')
+    // 'burst' is new, so its first caching_sha2_password login needs the server's RSA key; the test server has no
+    // trusted TLS, and mysql2 ≥ 3.26 only fetches that key in clear text on explicit opt-in (loopback only here).
+    const keyRetrieval = { driverOptions: { allowPublicKeyRetrieval: true } }
     const limited = (connectRetry?: ConnectRetry) =>
       createDatabaseManager(
         defineDatabaseConfig({
           default: 'main',
           connections: {
-            main: mysql({ host: engine.host, port: engine.port, user: 'burst', password, database: engine.database, pool: { max: 10 }, ...(connectRetry === undefined ? {} : { connectRetry }) }),
+            main: mysql({ host: engine.host, port: engine.port, user: 'burst', password, database: engine.database, pool: { max: 10 }, ...keyRetrieval, ...(connectRetry === undefined ? {} : { connectRetry }) }),
           },
         }),
       )
@@ -91,7 +94,11 @@ if (!(await dockerAvailable())) {
           await assert.rejects(db.rawQuery('select 1'), (error: { code?: string; status?: number; meta?: { attempts?: number }; cause?: { code?: string } }) => {
             assert.equal(error.code, 'FCT_E122')
             assert.equal(error.status, 503)
-            assert.equal(error.meta?.attempts, 4)
+            // Retries stop at `attempts` or once the next wait no longer fits in `maxMs`, whichever comes first:
+            // a slow connect (a busy CI host) can spend the 600 ms budget before the fourth attempt. The exact
+            // attempt count for a given clock is covered by the fake-clock tests of withConnectRetry.
+            const attempts = error.meta?.attempts ?? 0
+            assert.ok(attempts >= 1 && attempts <= 4, `attempts within 1..4, got ${attempts}`)
             assert.ok(EXHAUSTED.has(error.cause?.code ?? ''), String(error.cause?.code))
             return true
           })
@@ -118,7 +125,7 @@ if (!(await dockerAvailable())) {
     })
 
     it('the registry connects to a real MySQL by an allowed IP, and refuses it otherwise', async () => {
-      const registry = createConnectionRegistry({ allowedHosts: ['127.0.0.1'], poolSize: 2 })
+      const registry = createConnectionRegistry({ allowedHosts: ['127.0.0.1'], poolSize: 2, mysql: keyRetrieval })
       const refusing = createConnectionRegistry()
       try {
         const db = registry.get({ host: engine.host, port: engine.port, user: 'burst', password, database: engine.database })
@@ -139,7 +146,7 @@ if (!(await dockerAvailable())) {
         allowedHosts: ['127.0.0.1'],
         poolSize: 2,
         // `url` and `host` here are ignored: only the vetted spec chooses the target (untyped callers included).
-        mysql: { timezone: '+07:00', ...({ url: 'mysql://evil@203.0.113.9:3306/x', host: '203.0.113.9' } as object) },
+        mysql: { timezone: '+07:00', ...keyRetrieval, ...({ url: 'mysql://evil@203.0.113.9:3306/x', host: '203.0.113.9' } as object) },
       })
       try {
         const db = registry.get({ host: engine.host, port: engine.port, user: 'burst', password, database: engine.database })
@@ -156,6 +163,7 @@ if (!(await dockerAvailable())) {
       const registry = createConnectionRegistry({
         allowedHosts: ['client-db.test', '127.0.0.0/8'],
         resolve: async () => [{ address: answer, family: 4 }],
+        mysql: keyRetrieval,
       })
       try {
         const db = registry.get({ host: 'client-db.test', port: engine.port, user: 'burst', password, database: engine.database })

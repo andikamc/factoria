@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert'
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@factoria-js/support/fs'
 import { resolve } from 'node:path'
 import { test } from 'node:test'
 import { matches, ownersOf, parseCodeowners } from './codeowners-check.ts'

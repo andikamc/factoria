@@ -1,6 +1,8 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHmac, timingSafeEqual } from 'node:crypto'
 import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
+import { mediaType, readCookie } from '@factoria-js/support'
+import { randomToken } from '@factoria-js/support/crypto'
 import type { CsrfOptions } from './contracts.ts'
 import { addVary, problem, withHeaders } from './util.ts'
 import type { Middleware } from './util.ts'
@@ -15,19 +17,6 @@ const STATE_ISSUED = 'csrf.issued'
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 const SIMPLE_TYPES = ['text/plain', 'application/x-www-form-urlencoded', 'multipart/form-data']
 const VALUE_PATTERN = /^[A-Za-z0-9_-]{43}$/
-
-function readCookie(header: string | null, name: string): string | undefined {
-  if (header === null) return undefined
-  for (const part of header.split(';')) {
-    const index = part.indexOf('=')
-    if (index > 0 && part.slice(0, index).trim() === name) return part.slice(index + 1).trim()
-  }
-  return undefined
-}
-
-function mediaType(headers: Headers): string {
-  return (headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-}
 
 function equal(a: string, b: string): boolean {
   const left = Buffer.from(a)
@@ -75,7 +64,7 @@ export function csrfToken(ctx: Pick<HttpContext, 'state'>): string {
  * Every response gets `Vary: Sec-Fetch-Site, Origin`. A rejection is FCT_E091 (403).
  */
 export function csrf(options: CsrfOptions = {}): Middleware {
-  const key = options.secret ?? randomBytes(32).toString('hex')
+  const key = options.secret ?? randomToken(32, 'hex')
   const allowed = new Set([...(options.allowOrigins ?? []), ...(options.trustedOrigins ?? [])])
   const trusted = new Set(options.trustedOrigins ?? [])
   const sign = (value: string): string => createHmac('sha256', key).update(value).digest('base64url')
@@ -97,7 +86,7 @@ export function csrf(options: CsrfOptions = {}): Middleware {
   return async (ctx, next) => {
     const cookie = readCookie(ctx.headers.get('cookie'), CSRF_COOKIE)
     const valid = cookie !== undefined && VALUE_PATTERN.test(cookie) ? cookie : undefined
-    const value = valid ?? randomBytes(32).toString('base64url')
+    const value = valid ?? randomToken(32, 'base64url')
     ctx.state[STATE_TOKEN] = () => sign(value)
 
     if (!SAFE_METHODS.has(ctx.method)) {

@@ -2,6 +2,9 @@
  * Public contracts of `@factoria-js/storage`: disks, S3 settings and safe uploads.
  */
 
+import type { HttpContext } from '@factoria-js/core'
+import type { Router } from '@factoria-js/http'
+
 /** What a disk accepts as file contents. */
 export type FileContents = string | Uint8Array | ReadableStream<Uint8Array>
 
@@ -106,6 +109,8 @@ export interface ListEntry {
 export interface ListOptions {
   /** Also list everything below subdirectories. Default false: direct children only. */
   readonly recursive?: boolean
+  /** Cancels the listing; honoured by `azure()` and `s3()`; the local disk ignores it. */
+  readonly signal?: AbortSignal
 }
 
 export interface LocalDiskOptions {
@@ -367,10 +372,24 @@ export interface UploadOptions {
   readonly directory?: string
   /** Store on a disk whose `visibility` is `public`. Default false: refused. */
   readonly allowPublicDisk?: boolean
+  /**
+   * Refuses a file whose client extension does not fit its sniffed type (FCT_E104). `false` accepts it; the
+   * type sniffing and `allowedTypes` still apply, and the stored extension is the one of the sniffed type.
+   * Default true.
+   */
+  readonly checkExtension?: boolean
+  /** Longest client file name kept as the label (`originalName`), in characters: an integer from 1 to 255. Default 120. The label is for display only and is never used as a path. */
+  readonly maxLabelLength?: number
 }
 
 /** Options of `storeUploads`: the `storeUpload` rules, applied while the bytes stream in. */
 export interface StreamingUploadOptions extends UploadOptions {
+  /**
+   * HTTP status of a multipart body refused because a count or size limit was exceeded: too many files, fields or
+   * parts, or a field over `maxFieldSize`. `400` (default) or `422`. The code stays FCT_E124 and the message and meta
+   * are unchanged; a malformed body stays 400, and a file over `maxBytes` stays FCT_E043 (413).
+   */
+  readonly limitStatus?: 400 | 422
   /** Form fields whose files are stored. Default: every file part. Files in other fields are refused. */
   readonly fields?: readonly string[]
   /** Most files stored from one request. Default 1. */
@@ -430,6 +449,20 @@ export interface SpoolUploadOptions {
   readonly signal?: AbortSignal
   /** Directory under which the temporary spool directory is created. Defaults to `os.tmpdir()`. */
   readonly tempDir?: string
+  /**
+   * Refuses a file whose client extension does not fit its sniffed type (FCT_E104). `false` accepts it; the
+   * type sniffing and `allowedTypes` still apply, and the spooled extension is the one of the sniffed type.
+   * Default true.
+   */
+  readonly checkExtension?: boolean
+  /** Longest client file name kept as the label (`name`), in characters: an integer from 1 to 255. Default 120. The label is for display only and is never used as a path. */
+  readonly maxLabelLength?: number
+  /**
+   * HTTP status of a multipart body refused because a count or size limit was exceeded: too many files, fields or
+   * parts, or a field over `maxFieldSize`. `400` (default) or `422`. The code stays FCT_E124 and the message and meta
+   * are unchanged; a malformed body stays 400, and a file over `maxBytes` stays FCT_E043 (413).
+   */
+  readonly limitStatus?: 400 | 422
 }
 
 /** One uploaded file written to a temporary file (mode `0o600`) by `spoolUploads`. */
@@ -456,4 +489,49 @@ export interface SpooledUploads extends AsyncDisposable {
   readonly fields: Readonly<Record<string, string | readonly string[]>>
   /** Removes the temporary files and spool directory created by this call. */
   [Symbol.asyncDispose](): Promise<void>
+}
+
+/** A finished tus upload, passed to `onComplete` after it has been written to the disk. */
+export interface TusUpload {
+  /** Opaque upload id: 128 random bits, base64url. */
+  readonly id: string
+  /** Disk key the file was written to: `<directory>/<id>`. */
+  readonly path: string
+  /** Total bytes, equal to the declared `Upload-Length`. */
+  readonly size: number
+  /** Upload-Metadata pairs, decoded. A key whose value is not valid base64 maps to `''`. */
+  readonly metadata: Readonly<Record<string, string>>
+  /** Sniffed type, when the content matched a known signature. */
+  readonly type: DetectedType | undefined
+}
+
+/** Options of `tusUploads()`. */
+export interface TusOptions {
+  /** Disk the completed file is written to. */
+  readonly disk: Disk
+  /** Key prefix on the disk for completed files. Default `tus`. */
+  readonly directory?: string
+  /** Largest declared `Upload-Length` in bytes; larger declarations and PATCH bodies past it are refused with 413. */
+  readonly maxSize: number
+  /** Milliseconds an unfinished upload lives after its last change. Default 24 h. */
+  readonly expireMs?: number
+  /**
+   * Sniffed types allowed to complete. Default: every upload is accepted, whatever its bytes. When set, unrecognised
+   * content is refused with 415 as well as any other type.
+   */
+  readonly accept?: readonly DetectedType[]
+  /** Runs after the file is written to the disk and the staging copy removed. */
+  readonly onComplete?: (upload: TusUpload, ctx: Pick<HttpContext, 'request' | 'url' | 'requestId'>) => Promise<void>
+  /** Origins allowed to call the endpoint from a browser (CORS). Default: none. */
+  readonly allowedOrigins?: readonly string[]
+  /** Directory holding the staging files. Default `os.tmpdir()`. */
+  readonly tempDir?: string
+}
+
+/** What `tusUploads()` returns: the path prefix it was mounted under. */
+export interface TusRoutes {
+  /** Adds the tus routes to `router` under `prefix` (e.g. `/files`). */
+  register(router: Router, prefix: string): void
+  /** Removes expired unfinished uploads and their staging files. Returns how many were removed. */
+  pruneExpired(): Promise<number>
 }

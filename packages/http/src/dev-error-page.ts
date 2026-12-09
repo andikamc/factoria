@@ -1,7 +1,8 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync } from '@factoria-js/support/fs'
 import { fileURLToPath } from 'node:url'
 import { ERROR_CODES, isFactoriaError } from '@factoria-js/core'
 import type { ProblemDetails } from '@factoria-js/core'
+import { escapeHtml } from '@factoria-js/support'
 
 /** Lines of source shown above and below the failing line. */
 const CONTEXT_LINES = 8
@@ -48,19 +49,7 @@ export function parseStack(stack: string | undefined): StackFrame[] {
   return frames
 }
 
-/** Escapes text for HTML element content and double-quoted attributes. */
-export function escapeHtml(text: string): string {
-  let out = ''
-  for (const char of text) {
-    if (char === '&') out += '&amp;'
-    else if (char === '<') out += '&lt;'
-    else if (char === '>') out += '&gt;'
-    else if (char === '"') out += '&quot;'
-    else if (char === "'") out += '&#39;'
-    else out += char
-  }
-  return out
-}
+export { escapeHtml } from '@factoria-js/support'
 
 function toPath(file: string): string | undefined {
   if (file.startsWith('file://')) {

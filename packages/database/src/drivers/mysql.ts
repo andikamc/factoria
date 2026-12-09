@@ -17,7 +17,7 @@ import type { Readable } from 'node:stream'
 import { FactoriaError } from '@factoria-js/core'
 import type * as Mysql from 'mysql2/promise'
 import type { ColumnType, DatabaseDriver, DbValue, Dialect, DriverConnection, DriverTransaction, QueryOptions, QueryResult, Queryable, Row } from '../contracts.ts'
-import { invalidIdentifier, parseJsonColumn } from '../dialects/base.ts'
+import { isRowLockRefusal, invalidIdentifier, parseJsonColumn } from '../dialects/base.ts'
 import { mysqlDialect, mysqlDialectFor } from '../dialects/mysql.ts'
 import { resolveConnectRetry, withConnectRetry } from '../retry.ts'
 import type { ConnectRetry } from '../retry.ts'
@@ -285,6 +285,8 @@ function queryError(context: Context, error: unknown, bindings: readonly DbValue
   // Duplicate-key messages name the index: "Duplicate entry '…' for key 'table.index'".
   const key = /for key '([^']+)'/.exec(text)
   if (key?.[1] !== undefined) meta.constraint = key[1]
+  // ER_LOCK_NOWAIT (3572) is raised when a row lock taken with NOWAIT is already held.
+  if (isRowLockRefusal(raw)) return new FactoriaError('FCT_E165', scrub(context, redact(text, bindings)), { cause: error, meta })
   return new FactoriaError('FCT_E071', scrub(context, redact(text, bindings)), { cause: error, meta })
 }
 

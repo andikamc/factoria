@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { after, before, describe, it } from 'node:test'
@@ -62,6 +62,26 @@ describe('escaping', () => {
   it('{!! !!} prints raw HTML', async () => {
     put('raw.tpl.html', '{!! html !!}|{{ html }}')
     assert.equal(await engine().render('raw', { html: '<i>x</i>' }), '<i>x</i>|&lt;i&gt;x&lt;/i&gt;')
+  })
+
+  it('an unquoted {{ }} attribute value cannot break out of the attribute', async () => {
+    put('unquoted.tpl.html', '<a title={{ v }}>x</a>')
+    const html = await engine().render('unquoted', { v: 'x onmouseover=alert(1)' })
+    assert.equal(html, '<a title="x onmouseover=alert(1)">x</a>')
+  })
+
+  it('quotes every unquoted {{ }} attribute of a tag, and leaves quoted values and text content alone', async () => {
+    const v = 'x onmouseover=alert(1)'
+    put('two.tpl.html', '<a class={{ a }} title={{ v }}>x</a>')
+    assert.equal(await engine().render('two', { a: 'c', v }), `<a class="c" title="${v}">x</a>`)
+    put('gt.tpl.html', '<a data-x="1>2" n={{ a > 1 }} title={{ v }}>x</a>')
+    assert.equal(await engine().render('gt', { a: 2, v }), `<a data-x="1>2" n="true" title="${v}">x</a>`)
+    put('quoted.tpl.html', '<a title="{{ v }}">x</a>')
+    assert.equal(await engine().render('quoted', { v }), `<a title="${v}">x</a>`)
+    put('text.tpl.html', '<p>a= {{ v }}</p>')
+    assert.equal(await engine().render('text', { v }), `<p>a= ${v}</p>`)
+    put('lt-start.tpl.html', '< b={{ v }}')
+    assert.equal(await engine().render('lt-start', { v }), `< b=${v}`)
   })
 
   it('does not treat data as template source', async () => {
@@ -237,12 +257,76 @@ describe('compile cache', () => {
     assert.equal(await tpl.render('live', { x: 1 }), 'v3 1')
   })
 
+  it('watch mode deletes the compiled module each edit replaces, so the cache does not accumulate', async () => {
+    put('pruned.tpl.html', 'p1 {{ x }}')
+    const tpl = engine(true)
+    const before = readdirSync(cache).filter((f) => f.endsWith('.mjs')).length
+    assert.equal(await tpl.render('pruned', { x: 1 }), 'p1 1')
+    for (const [index, version] of ['p2', 'p3', 'p4'].entries()) {
+      put('pruned.tpl.html', `${version} {{ x }}`)
+      const future = new Date(Date.now() + 5000 * (index + 1))
+      utimesSync(join(views, 'pruned.tpl.html'), future, future)
+      assert.equal(await tpl.render('pruned', { x: 1 }), `${version} 1`)
+    }
+    // Removal is best-effort and async: wait until only the current module is left.
+    const deadline = Date.now() + 2000
+    while (readdirSync(cache).filter((f) => f.endsWith('.mjs')).length > before + 1 && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    }
+    assert.equal(readdirSync(cache).filter((f) => f.endsWith('.mjs')).length, before + 1)
+  })
+
   it('without watch, a rendered template is not re-read', async () => {
     put('frozen.tpl.html', 'old')
     const tpl = engine(false)
     assert.equal(await tpl.render('frozen', {}), 'old')
     put('frozen.tpl.html', 'new')
     assert.equal(await tpl.render('frozen', {}), 'old')
+  })
+})
+
+describe('fragments and the CSP nonce', () => {
+  it('an inline fragment prints where it is defined and renders on its own', async () => {
+    put('frag.tpl.html', "<ul>@fragment('rows')@each(u in users)<li>{{ u }}</li>@endeach@endfragment</ul>")
+    const tpl = engine()
+    assert.equal(await tpl.render('frag', { users: ['a', '<b>'] }), '<ul><li>a</li><li>&lt;b&gt;</li></ul>')
+    assert.equal(await tpl.renderFragment('frag', 'rows', { users: ['x'] }), '<li>x</li>')
+  })
+
+  it('a fragment with false is defined but not printed in place', async () => {
+    put('frag-false.tpl.html', "<p>{{ v }}</p>@fragment('rows', false)<b>{{ v }}</b>@endfragment")
+    const tpl = engine()
+    assert.equal(await tpl.render('frag-false', { v: 'x' }), '<p>x</p>')
+    assert.equal(await tpl.renderFragment('frag-false', 'rows', { v: 'y' }), '<b>y</b>')
+  })
+
+  it('@renderFragment reuses a fragment of the same template', async () => {
+    put('frag-reuse.tpl.html', "@fragment('cell', false){{ v }}@endfragment<i>@renderFragment('cell', { v: 'z' })</i>")
+    assert.equal(await engine().render('frag-reuse', { v: 'q' }), '<i>z</i>')
+  })
+
+  it('an unknown fragment name is FCT_E109', async () => {
+    put('frag-missing.tpl.html', "@fragment('a')x@endfragment")
+    await assert.rejects(engine().renderFragment('frag-missing', 'nope', {}), (error: Error & { code?: string }) => error.code === 'FCT_E109' && /Fragment "nope"/.test(error.message))
+  })
+
+  it('fragment syntax errors name the line', () => {
+    assert.throws(() => compileTemplate("a\n@fragment('x')b", 'bad.tpl.html'), /bad\.tpl\.html:2: .*@endfragment/)
+    assert.throws(() => compileTemplate("@fragment('x')@endfragment\n@fragment('x')@endfragment", 'dup.tpl.html'), /dup\.tpl\.html:2: .*only once/)
+    assert.throws(() => compileTemplate("@endfragment", 'stray.tpl.html'), /stray\.tpl\.html:1: .*Unexpected @endfragment/)
+    assert.throws(() => compileTemplate("@fragment('1bad')@endfragment", 'name.tpl.html'), /name\.tpl\.html:1: .*Invalid fragment name/)
+  })
+
+  it('@cspNonce prints the nonce from the request state, or nothing without one', async () => {
+    put('nonce.tpl.html', '<script nonce="@cspNonce">x</script>')
+    const tpl = engine()
+    assert.equal(await tpl.render('nonce', {}), '<script nonce="">x</script>')
+    const request = { state: { cspNonce: 'abc"123' } } as never
+    assert.equal(await tpl.render('nonce', {}, { http: request }), '<script nonce="abc&quot;123">x</script>')
+  })
+
+  it('a template without fragments exports an empty fragment map', () => {
+    assert.match(compileTemplate('<p>{{ a }}</p>', 'same.tpl.html'), /export const fragments = \{\};/)
   })
 })
 

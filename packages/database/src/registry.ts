@@ -242,6 +242,7 @@ interface Entry {
   closing: Promise<void> | undefined
 }
 
+/** A registry of runtime connections, each opened from a host the allow-list approves. */
 export function createConnectionRegistry(options: ConnectionRegistryOptions = {}): ConnectionRegistry {
   const allow = parseAllowList(options.allowedHosts ?? [])
   const maxConnections = options.maxConnections ?? 50

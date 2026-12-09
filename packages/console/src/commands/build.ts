@@ -1,9 +1,12 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { stripTypeScriptTypes } from 'node:module'
+import { existsSync, readFileSync, writeFileSync } from '@factoria-js/support/fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
-import { FactoriaError } from '@factoria-js/core'
+import { formatBytes, FactoriaError } from '@factoria-js/core'
+import { compileProject, compileSource, rewriteRelativeSpecifiers, type CompilerMinifier } from '@factoria-js/compiler'
 import { defineCommand } from '../command.ts'
 import { dockerfile, dockerfileProblems, dockerignore } from '../docker.ts'
+import { minifyFile, requireEsbuild, type Esbuild } from '../minify.ts'
+import { findConfigFile } from '../project.ts'
+import { buildSea } from '../sea.ts'
 
 /** Whether the app depends on @factoria-js/health, so its image can check /health/live. */
 function usesHealth(root: string): boolean {
@@ -14,6 +17,7 @@ function usesHealth(root: string): boolean {
     return false
   }
 }
+
 /**
  * Whether the app installs any `@factoria-js/*` package. Every one of them lives on GitHub Packages, which asks for
  * a token even for a public package, so only such an app needs the build secret (ADR 0026).
@@ -26,41 +30,13 @@ function usesFrameworkPackages(root: string): boolean {
     return false
   }
 }
-import { findConfigFile } from '../project.ts'
-import { buildSea } from '../sea.ts'
-
-/** Folders never compiled: dependencies, tests, runtime data. Dot-folders are skipped as well. */
-const SKIP_DIRS = new Set(['node_modules', 'tests', 'test', 'coverage', 'storage'])
-
-/** Relative `.ts` specifiers in `from '…'`, side-effect `import '…'` and `import('…')`. */
-const RELATIVE_TS_SPECIFIER = /(\b(?:from|import)\s*\(?\s*)(['"])(\.{1,2}\/[^'"\n]*)\.ts\2/g
 
 /** Rewrites relative `.ts` import specifiers to `.js`, the way the compiled output is laid out. */
 export function rewriteSpecifiers(code: string): string {
-  return code.replace(RELATIVE_TS_SPECIFIER, '$1$2$3.js$2')
+  return rewriteRelativeSpecifiers(code)
 }
 
-/** Compiles one source file: erasable TypeScript is stripped, relative imports point to `.js`. */
-export function compileSource(source: string): string {
-  return rewriteSpecifiers(stripTypeScriptTypes(source))
-}
-
-function collectSources(root: string, out: string): string[] {
-  const found: string[] = []
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name)
-      if (entry.isDirectory()) {
-        if (entry.name.startsWith('.') || SKIP_DIRS.has(entry.name) || path === out) continue
-        walk(path)
-      } else if (entry.isFile() && entry.name.endsWith('.ts') && !entry.name.endsWith('.d.ts') && !entry.name.endsWith('.test.ts')) {
-        found.push(path)
-      }
-    }
-  }
-  walk(root)
-  return found.toSorted()
-}
+export { compileSource }
 
 export const buildCommand = defineCommand('build', {
   description: 'Compile the app to plain JavaScript in dist/ (never bakes in config or .env); --docker also writes a Dockerfile',
@@ -69,10 +45,15 @@ export const buildCommand = defineCommand('build', {
     docker: { type: 'boolean', description: 'Also write a multi-stage Dockerfile and .dockerignore', default: false },
     check: { type: 'boolean', description: 'With --docker: fail when the Dockerfile copies a missing folder or leaves out one the project has', default: false },
     'node-image': { type: 'string', description: 'With --docker: the base image for both stages', default: 'node:26-alpine' },
+    'no-minify': { type: 'boolean', description: 'Keep the compiled files unminified (minification is on by default; esbuild transforms each file, never bundles)', default: false },
+    'no-sourcemap': { type: 'boolean', description: 'With minification: do not write .js.map files (stack traces then point at the minified line)', default: false },
+    'sources-content': { type: 'boolean', description: 'With source maps: embed the original TypeScript in each .js.map (off by default, so dist/ does not carry the source)', default: false },
+    'no-cache': { type: 'boolean', description: 'Ignore the incremental compiler cache (.factoria/cache) and recompile every file', default: false },
+    'no-views': { type: 'boolean', description: 'Skip AOT compilation of .tpl.html views into dist/views/', default: false },
     sea: { type: 'boolean', description: 'Also build a single executable (Node SEA) that runs without Node installed', default: false },
     entry: { type: 'string', description: 'With --sea: the server entry (default: factoria.config.ts "entry", then bin/server.ts)' },
   },
-  run({ flags, cwd, output }) {
+  async run({ flags, cwd, output }) {
     const configFile = findConfigFile(cwd)
     if (configFile === undefined) {
       throw new FactoriaError('FCT_E062', 'factoria.config.ts was not found in the current directory or its parents.')
@@ -88,27 +69,36 @@ export const buildCommand = defineCommand('build', {
       throw new FactoriaError('FCT_E098', `Build failed: package.json was not found in ${root}.`)
     }
 
-    const failures: string[] = []
-    const compiled = new Map<string, string>()
-    for (const file of collectSources(root, out)) {
-      try {
-        compiled.set(join(out, relative(root, file)).replace(/\.ts$/, '.js'), compileSource(readFileSync(file, 'utf8')))
-      } catch (error) {
-        failures.push(`${relative(root, file)}: ${error instanceof Error ? error.message : String(error)}`)
-      }
-    }
-    if (failures.length > 0) {
-      throw new FactoriaError('FCT_E098', `Build failed for ${failures.length} file(s):\n${failures.join('\n')}`, { meta: { files: failures } })
+    // Minified by default; --no-minify keeps today's output. The map is written beside each file, so the
+    // compiled code is not changed except for its last sourceMappingURL comment line. The map holds the
+    // original TypeScript only with --sources-content.
+    const minify = flags['no-minify'] !== true
+    const sourcemap = minify && flags['no-sourcemap'] !== true
+    let minifier: CompilerMinifier | undefined
+    if (minify) {
+      const esbuild: Esbuild = await requireEsbuild()
+      minifier = { id: 'esbuild', minify: (code, sourcefile, withMap) => minifyFile(esbuild, code, sourcefile, withMap) }
     }
 
-    // Only a successful compile replaces the previous build.
-    rmSync(out, { recursive: true, force: true })
-    for (const [path, code] of compiled) {
-      mkdirSync(dirname(path), { recursive: true })
-      writeFileSync(path, code, 'utf8')
+    const result = await compileProject({
+      root,
+      outDir: out,
+      compileViews: flags['no-views'] !== true,
+      cache: flags['no-cache'] !== true,
+      checkImports: true,
+      minify,
+      sourcemap,
+      sourcesContent: flags['sources-content'] === true,
+      ...(minifier === undefined ? {} : { minifier }),
+    })
+    const errors = result.diagnostics.filter((diagnostic) => diagnostic.severity === 'error')
+    if (errors.length > 0) {
+      const lines = errors.map((diagnostic) => `${diagnostic.file}:${diagnostic.line}:${diagnostic.column} ${diagnostic.code} ${diagnostic.message}`)
+      throw new FactoriaError('FCT_E098', `Build failed for ${errors.length} file(s):\n${lines.join('\n')}`, { meta: { files: lines } })
     }
-    // `type: module` in package.json is what makes Node read dist/*.js as ESM.
-    copyFileSync(resolve(root, 'package.json'), join(out, 'package.json'))
+    const { manifest } = result
+    const files = manifest.stats.totalModules
+    const cached = manifest.stats.cachedModules + manifest.stats.cachedViews
 
     if (flags.check && !flags.docker) {
       throw new FactoriaError('FCT_E098', 'Build failed: --check needs --docker.')
@@ -124,6 +114,7 @@ export const buildCommand = defineCommand('build', {
         writable: ['storage'],
         patches: existsSync(resolve(root, 'patches')),
         nodeImage: String(flags['node-image']),
+        sourceMaps: sourcemap,
       }
       for (const [name, content] of [['Dockerfile', dockerfile(rel.split(sep).join('/'), options)], ['.dockerignore', dockerignore()]] as const) {
         const path = resolve(root, name)
@@ -152,8 +143,20 @@ export const buildCommand = defineCommand('build', {
       output.success(`Single executable: ${relative(root, sea.executable)} (${Math.round(sea.bytes / 1024 / 1024)} MB, ${sea.assets} files)`)
     }
 
-    output.result({ out, files: compiled.size, docker: written, ...(sea === undefined ? {} : { sea: sea.executable }) })
-    output.success(`Built ${compiled.size} file(s) into ${rel}`)
+    output.result({
+      out,
+      files,
+      docker: written,
+      ...(sea === undefined ? {} : { sea: sea.executable }),
+      manifest: result.manifestPath,
+      views: manifest.stats.totalViews,
+      cached,
+      buildHash: manifest.buildHash,
+    })
+    if (minify) output.success(`Minified ${files} file(s): ${formatBytes(manifest.stats.bytesBefore)} → ${formatBytes(manifest.stats.bytesAfter)}`)
+    output.success(`Built ${files} file(s) into ${rel}`)
+    if (manifest.stats.totalViews > 0) output.success(`Compiled ${manifest.stats.totalViews} view(s) into ${join(rel, 'views')}`)
+    if (cached > 0) output.success(`Reused ${cached} cached build artifact(s) from .factoria/cache`)
     return 0
   },
 })

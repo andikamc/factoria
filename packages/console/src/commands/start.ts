@@ -1,5 +1,5 @@
-import { existsSync, realpathSync } from 'node:fs'
-import { isAbsolute, join, relative, resolve } from 'node:path'
+import { existsSync, realpathSync } from '@factoria-js/support/fs'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { FactoriaError } from '@factoria-js/core'
 import { defineCommand } from '../command.ts'
 import { loadProject } from '../project.ts'
@@ -24,10 +24,12 @@ export const startCommand = defineCommand('start', {
     output.line(`Starting ${relative(project.rootDir, entry) || entry}…`)
     // Production defaults; the process environment (PORT, DATABASE_URL, …) is the only configuration.
     const env = { ...process.env, NODE_ENV: process.env.NODE_ENV ?? 'production' }
-    if (flags.permission !== true) return runNodeChild([join(entry)], project.rootDir, env)
+    // A minified build writes .js.map files; the flag makes stack traces name the original .ts lines.
+    const sourceMaps = existsSync(join(dirname(entry), `${basename(entry)}.map`)) ? ['--enable-source-maps'] : []
+    if (flags.permission !== true) return runNodeChild([...sourceMaps, join(entry)], project.rootDir, env)
     const grants = permissionGrants(project.rootDir, typeof flags['allow-write'] === 'string' ? flags['allow-write'] : '')
     output.line(`Permission model: ${grants.join(' ')}`)
-    return runNodeChild([...grants, join(entry)], project.rootDir, env)
+    return runNodeChild([...grants, ...sourceMaps, join(entry)], project.rootDir, env)
   },
 })
 

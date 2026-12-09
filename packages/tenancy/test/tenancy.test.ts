@@ -49,6 +49,17 @@ describe('cache and workers', () => {
     await assert.rejects(async () => cache.get('report'), code('FCT_E114'), 'no tenant: fail closed')
   })
 
+  it('acceptance: tagged and flexible cache entries are scoped per tenant', async () => {
+    const cache = tenantCache(createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } })))
+    const policy = { fresh: 60_000, stale: 60_000 }
+    await runAsTenant('acme', lookup, () => cache.tags(['reports']).put('summary', 'acme data', 60_000))
+    assert.equal(await runAsTenant('globex', lookup, () => cache.tags(['reports']).get('summary')), undefined, 'tag names are tenant-scoped')
+    await runAsTenant('globex', lookup, () => cache.tags(['reports']).flush())
+    assert.equal(await runAsTenant('acme', lookup, () => cache.tags(['reports']).get('summary')), 'acme data', 'another tenant flush leaves the entry')
+    await runAsTenant('acme', lookup, () => cache.flexible('feed', policy, () => 'acme feed'))
+    assert.equal(await runAsTenant('globex', lookup, () => cache.flexible('feed', policy, () => 'globex feed')), 'globex feed', 'flexible key is tenant-scoped')
+  })
+
   it('acceptance: a worker job for an unknown tenant is refused, and a job cannot switch tenant', async () => {
     await assert.rejects(() => runAsTenant('initech', lookup, () => 'ran'), code('FCT_E114'))
     await assert.rejects(() => runAsTenant('acme', lookup, () => runAsTenant('globex', lookup, () => 'ran')), code('FCT_E115'))

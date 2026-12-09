@@ -6,9 +6,10 @@
 import { randomUUID } from 'node:crypto'
 import { FactoriaError } from '@factoria-js/core'
 import type { Database, DbValue, Row, Transaction } from '@factoria-js/database'
-import { snakeCase } from './columns.ts'
+import { snakeCase } from '@factoria-js/support'
 import type { DedupeOptions, DedupeResult, ModelDefinition, QueryClient } from './contracts.ts'
 import { deserialize, historyTableOf, sensitiveAttributes, writeDedupeTags, writeRestoreMark } from './history.ts'
+import { encryptedAttributes } from './encryption.ts'
 
 type Writer = Pick<Database, 'from' | 'dialect'> | Pick<Transaction, 'from' | 'dialect'>
 
@@ -33,6 +34,10 @@ export async function dedupeRows(model: string, definition: ModelDefinition, cli
   if (!Number.isInteger(chunkSize) || chunkSize < 1) throw new FactoriaError('FCT_E082', `${model}.dedupe(): chunkSize must be a positive integer.`)
   if (definition.softDeletes === undefined && options.force !== true && options.dryRun !== true) {
     throw new FactoriaError('FCT_E082', `${model}.dedupe() would delete rows for good: "${definition.table}" does not soft-delete. Pass { force: true } to delete them (a snapshot is kept for restoreDeduped()), or { dryRun: true } to count.`)
+  }
+  // A hard delete's snapshot would hold ciphertext, and restoring it would need the key history; refuse it outright.
+  if (definition.softDeletes === undefined && options.dryRun !== true && encryptedAttributes(definition).length > 0) {
+    throw new FactoriaError('FCT_E082', `${model}.dedupe({ force: true }) would copy encrypted columns (${encryptedAttributes(definition).join(', ')}) into the history table. Add soft deletes to "${definition.table}", or pass { dryRun: true } to count.`)
   }
   // A hard delete keeps whole-row snapshots for restoreDeduped(); never copy secrets there without an explicit opt-in.
   if (definition.softDeletes === undefined && options.dryRun !== true && options.snapshotSensitive !== true) {

@@ -1,4 +1,5 @@
 import type { ResolvedServerConfig, SecurityHeadersOptions, ServerConfig } from './contracts.ts'
+import { attachRawBody, rawBodyOf } from './response.ts'
 
 /** Always stripped, whatever `internalHeaderPrefixes` says (CVE-2025-29927). */
 const ALWAYS_STRIPPED = 'x-middleware-subrequest'
@@ -76,14 +77,30 @@ function isTrustedProxy(trustProxy: ResolvedServerConfig['trustProxy'], remoteAd
   return trustProxy.some((proxy) => normalizeAddress(proxy) === peer)
 }
 
-/** The socket peer, or the first `X-Forwarded-For` hop when the peer is a trusted proxy. */
-export function clientAddress(headers: Headers, trustProxy: ResolvedServerConfig['trustProxy'], remoteAddress: string | undefined): string | undefined {
-  if (!isTrustedProxy(trustProxy, remoteAddress)) return remoteAddress
-  const first = headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-  return first === undefined || first === '' ? remoteAddress : first
+/** The non-empty, trimmed comma-separated values of a forwarding header, in the order they were added. */
+function forwardedHops(value: string | null): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((hop) => hop.trim())
+    .filter((hop) => hop !== '')
 }
 
-/** HTTPS by URL, or by `X-Forwarded-Proto` from a trusted proxy. */
+/**
+ * The socket peer, or the client behind a trusted proxy. Each proxy appends the address it received from,
+ * so the right-most `X-Forwarded-For` hop that is not a listed proxy is the client; a client-supplied
+ * leading value is never used. With `trustProxy: true` every hop is trusted, so the left-most hop is used.
+ */
+export function clientAddress(headers: Headers, trustProxy: ResolvedServerConfig['trustProxy'], remoteAddress: string | undefined): string | undefined {
+  if (!isTrustedProxy(trustProxy, remoteAddress)) return remoteAddress
+  const hops = forwardedHops(headers.get('x-forwarded-for'))
+  if (hops.length === 0) return remoteAddress
+  for (let index = hops.length - 1; index >= 0; index--) {
+    if (!isTrustedProxy(trustProxy, hops[index])) return hops[index]
+  }
+  return hops[0]
+}
+
+/** HTTPS by URL, or by `X-Forwarded-Proto` from a trusted proxy (the value that proxy added; the left-most with `trustProxy: true`). */
 export function isSecureRequest(
   url: URL,
   headers: Headers,
@@ -92,8 +109,9 @@ export function isSecureRequest(
 ): boolean {
   if (url.protocol === 'https:') return true
   if (!isTrustedProxy(trustProxy, remoteAddress)) return false
-  const forwarded = headers.get('x-forwarded-proto')
-  return forwarded !== null && forwarded.split(',')[0]?.trim().toLowerCase() === 'https'
+  const protos = forwardedHops(headers.get('x-forwarded-proto'))
+  const nearest = trustProxy === true ? protos[0] : protos[protos.length - 1]
+  return nearest?.toLowerCase() === 'https'
 }
 
 export interface FinalizeOptions {
@@ -122,25 +140,26 @@ export function finalizeResponse(response: Response, options: FinalizeOptions): 
   }
   for (const cookie of options.helperHeaders.getSetCookie()) headers.append('set-cookie', cookie)
 
-  const defaults: [string, string | false][] = [
-    ['x-content-type-options', 'nosniff'],
-    ['x-xss-protection', '0'],
-    ['content-security-policy', options.security.contentSecurityPolicy],
-    ['x-frame-options', options.security.frameOptions],
-    ['referrer-policy', options.security.referrerPolicy],
-    ['strict-transport-security', options.secure ? options.security.hsts : false],
-    ['x-request-id', options.requestId],
-  ]
-  for (const [name, value] of defaults) {
-    if (value !== false && !headers.has(name)) headers.set(name, value)
-  }
+  if (!headers.has('x-content-type-options')) headers.set('x-content-type-options', 'nosniff')
+  if (!headers.has('x-xss-protection')) headers.set('x-xss-protection', '0')
+  const csp = options.security.contentSecurityPolicy
+  if (csp !== false && !headers.has('content-security-policy')) headers.set('content-security-policy', csp)
+  const frame = options.security.frameOptions
+  if (frame !== false && !headers.has('x-frame-options')) headers.set('x-frame-options', frame)
+  const referrer = options.security.referrerPolicy
+  if (referrer !== false && !headers.has('referrer-policy')) headers.set('referrer-policy', referrer)
+  const hsts = options.secure ? options.security.hsts : false
+  if (hsts !== false && !headers.has('strict-transport-security')) headers.set('strict-transport-security', hsts)
+  if (!headers.has('x-request-id')) headers.set('x-request-id', options.requestId)
   headers.delete('x-powered-by')
   if (options.forced !== undefined) {
     for (const [name, value] of options.forced) headers.set(name, value)
   }
 
   if (options.head) void response.body?.cancel()
-  return new Response(options.head ? null : response.body, { status: response.status, statusText: response.statusText, headers })
+  const finalized = new Response(options.head ? null : response.body, { status: response.status, statusText: response.statusText, headers })
+  const raw = options.head ? undefined : rawBodyOf(response)
+  return raw === undefined ? finalized : attachRawBody(finalized, raw)
 }
 
 /** Defaults applied to `ServerConfig`; see `ServerConfig` JSDoc for each value. */

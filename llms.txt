@@ -31,6 +31,11 @@
 - [0024. First user from the CLI, datatables over client SQL, and translatable spreadsheet errors](docs/adr/0024-auth-user-sql-datatable-spreadsheet-errors.md)
 - [0025. App requests and the remaining group C items](docs/adr/0025-app-requests-and-remaining-group-c.md)
 - [0026. GitHub Packages is the only registry; a change under packages/ publishes automatically](docs/adr/0026-github-packages-as-the-only-registry.md)
+- [0026. Bundled runtime dependencies and batch 4](docs/adr/0027-bundled-runtime-dependencies-and-batch-4.md)
+- [0027. Batch 5](docs/adr/0028-batch-5.md)
+- [0028. The support package](docs/adr/0029-support-package.md)
+- [0029. Turbine, a cluster supervisor](docs/adr/0030-turbine.md)
+- [0030. The AOT compiler, `@factoria-js/compiler`](docs/adr/0031-compiler.md)
 - [Architecture decision records](docs/adr/README.md)
 - [NNNN. Short noun phrase](docs/adr/template.md)
 - [1. Vision](docs/design/01-vision.md)
@@ -53,6 +58,7 @@
 - [Getting started with Factoria](docs/guide/getting-started.md)
 - [How to set up AI coding agents on a Factoria app](docs/how-to/ai-agents.md)
 - [How to issue API tokens](docs/how-to/api-tokens.md)
+- [How to build and check a production app](docs/how-to/compiler.md)
 - [How to choose a database engine](docs/how-to/database-engine.md)
 - [How to deploy with Docker](docs/how-to/deploy-docker.md)
 - [How to install and update Factoria in an app](docs/how-to/install-and-update.md)
@@ -72,6 +78,7 @@
 - [@factoria-js/broadcast](llms/broadcast.md): Factoria broadcast: relays SSE and WebSocket messages between instances through a database driver
 - [@factoria-js/cache](llms/cache.md): Factoria cache: memory, database and failover stores, cross-process locks, funnel
 - [@factoria-js/collect](llms/collect.md): Factoria collect: pure array and iterable helpers (chunkBy, eachCons, keyBy, paginate, sectionBy, …) inspired by spatie/laravel-collection-macros
+- [@factoria-js/compiler](llms/compiler.md): Factoria AOT compiler: strips TypeScript, rewrites relative specifiers, optimizes compiled templates and writes a content-hash cached build with manifests
 - [@factoria-js/console](llms/console.md): Factoria console: the fct CLI, defineCommand, inspection commands, fct check
 - [@factoria-js/core](llms/core.md): Factoria core: container, inject(), providers, plugins, hooks, lifecycle, config, env, logger, errors, hashing and encryption
 - [@factoria-js/database](llms/database.md): Factoria database: connection manager, query builder, schema builder, migrations, seeders; PostgreSQL, MySQL (and MariaDB) and SQLite drivers
@@ -80,7 +87,7 @@
 - [@factoria-js/fastify](llms/fastify.md): Factoria HTTP driver on Fastify: Fastify owns the server lifecycle, the Factoria kernel owns every request
 - [@factoria-js/flags](llms/flags.md): Factoria feature flags: OpenFeature-compatible evaluation with a database provider
 - [@factoria-js/form-trap](llms/form-trap.md): Factoria form trap: honeypot field and minimum fill time against form spam bots (inspired by spatie/laravel-honeypot)
-- [@factoria-js/geoip](llms/geoip.md): Factoria GeoIP: reads MaxMind DB (.mmdb) files in pure TypeScript and looks up country and city by IP
+- [@factoria-js/geoip](llms/geoip.md): Factoria GeoIP: reads MaxMind DB (.mmdb) files to look up country and city by IP
 - [@factoria-js/graphql](llms/graphql.md): Factoria GraphQL: depth, count and cost limits, per-object rate limits, batching control, introspection off outside local
 - [@factoria-js/grpc](llms/grpc.md): Factoria gRPC on Connect: gRPC, gRPC-Web and the Connect protocol from one service definition
 - [@factoria-js/health](llms/health.md): Factoria health: liveness and readiness endpoints with pluggable checks and shutdown-aware readiness
@@ -96,7 +103,7 @@
 - [@factoria-js/lsp](llms/lsp.md): Factoria template language server: completion, hover, diagnostics and go-to-file for .tpl.html
 - [@factoria-js/mail](llms/mail.md): Factoria mail: mailables, SMTP (node:net/tls), log and fake transports
 - [@factoria-js/mcp](llms/mcp.md): Factoria AI-agent server: an MCP server (stdio) exposing app info, routes, schema, config and the last error
-- [@factoria-js/media](llms/media.md): Factoria media: files attached to ORM models in named collections, with conversions and URLs
+- [@factoria-js/media](llms/media.md): Factoria media library: files attached to ORM models in named collections, with conversions and URLs
 - [@factoria-js/meilisearch](llms/meilisearch.md): Factoria Meilisearch search driver (REST over fetch, no runtime dependencies)
 - [@factoria-js/mongodb](llms/mongodb.md): Factoria MongoDB: a typed document ODM with injection-safe queries and transactions
 - [@factoria-js/mssql](llms/mssql.md): Factoria database driver for Microsoft SQL Server (tedious via mssql)
@@ -107,7 +114,7 @@
 - [@factoria-js/orm](llms/orm.md): Factoria ORM: schema-first models, relations, eager loading, mass-assignment and lazy-loading guards, factories, schema diff
 - [@factoria-js/page-cache](llms/page-cache.md): Factoria page cache: full-response caching for GET and HEAD routes, per user, with tag invalidation (inspired by spatie/laravel-responsecache)
 - [@factoria-js/payment](llms/payment.md): Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria-js/webhooks and @factoria-js/http-client
-- [@factoria-js/pdf](llms/pdf.md): Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium or Chrome, over --remote-debugging-pipe, with no shell
+- [@factoria-js/pdf](llms/pdf.md): Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium
 - [@factoria-js/qrcode](llms/qrcode.md): Factoria QR code and Code 128 barcodes as SVG, without dependencies
 - [@factoria-js/queue](llms/queue.md): Factoria queue: jobs, retries, database driver with SKIP LOCKED, transactional outbox, workers
 - [@factoria-js/reports](llms/reports.md): Factoria reports: tracked exports, staged imports with resume and rollback, filter DSL, datatable protocol, datasets and widgets
@@ -121,11 +128,11 @@
 - [@factoria-js/storage](llms/storage.md): Factoria storage: local and S3 (SigV4) disks and safe uploads
 - [@factoria-js/support](llms/support.md): Factoria support: the shared, dependency-free helper toolkit (fs, crypto, process, net, stream, JSON, async, data, string, URL, semver), plus HTML escaping, type guards, cookie reading, media type, snake case, route prefixes and abort reasons
 - [@factoria-js/taggable](llms/taggable.md): Factoria taggable: polymorphic, typed, slugged tags with optional translated names over the query builder (inspired by spatie/laravel-tags)
-- [@factoria-js/telemetry](llms/telemetry.md): Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics, built from the framework tracing channels
+- [@factoria-js/telemetry](llms/telemetry.md): Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics from the framework's tracing channels
 - [@factoria-js/template](llms/template.md): Factoria template engine: .tpl.html compiled to ES modules, no eval
 - [@factoria-js/tenancy](llms/tenancy.md): Factoria multi-tenancy: tenant resolution, tenant-scoped ORM queries, prefixed cache keys, per-tenant databases, worker context and PostgreSQL row level security
 - [@factoria-js/testing](llms/testing.md): Factoria testing: createTestApp, in-process HTTP test client, fake time, events fake, hook recording
-- [@factoria-js/turbine](llms/turbine.md): Factoria turbine: serves a built app on several cluster workers with recycling, zero-downtime reload and crash-loop protection
+- [@factoria-js/turbine](llms/turbine.md): Factoria Turbine: serves a built Factoria app on several cluster workers with recycling, zero-downtime reload and crash-loop protection
 - [@factoria-js/typesense](llms/typesense.md): Factoria Typesense search driver (REST over fetch, no runtime dependencies)
 - [@factoria-js/validator](llms/validator.md): Factoria validator: typed schemas implementing Standard Schema v1
 - [@factoria-js/view](llms/view.md): Factoria view layer: the ViewEngine contract, engine registry and ctx.view

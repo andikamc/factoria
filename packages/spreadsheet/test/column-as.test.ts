@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { after, describe, it } from 'node:test'
-import { createWorkbook, readWorkbook } from '../src/index.ts'
+import { createWorkbook, readWorkbook, validateWorkbook } from '../src/index.ts'
 import type { SheetRow } from '../src/index.ts'
 import { cleanup, tempFile } from './helpers.ts'
 
@@ -132,5 +132,83 @@ describe('column as', () => {
         'hello',
       ],
     )
+  })
+
+  it('sheet as types every column by default, and a column as wins over it', async () => {
+    const path = tempFile('as-sheet-default.xlsx')
+    const book = createWorkbook(path)
+    const sheet = book.addWorksheet('Defaults', {
+      as: 'auto',
+      columns: [
+        { key: 'code', header: 'Code', as: 'text' },
+        { key: 'amount', header: 'Amount' },
+        { key: 'day', header: 'Day' },
+      ],
+    })
+    await sheet.addRow({ code: '000288', amount: '42', day: '2026-11-01' })
+    await book.close()
+    const rows = await rowsOf(path)
+    assert.deepEqual(rows[0]!.values, ['Code', 'Amount', 'Day'])
+    assert.deepEqual(rows[1]!.values, ['000288', 42, new Date('2026-11-01T00:00:00Z')])
+  })
+
+  it('sheet as date types other columns as date, and a column with its own number wins', async () => {
+    const path = tempFile('as-sheet-date.xlsx')
+    const book = createWorkbook(path)
+    const sheet = book.addWorksheet('Dates', {
+      as: 'date',
+      columns: [
+        { key: 'day', header: 'Day' },
+        { key: 'qty', header: 'Qty', as: 'number' },
+      ],
+    })
+    await sheet.addRow({ day: '2026-11-01', qty: '42' })
+    await book.close()
+    const [, row] = await rowsOf(path)
+    assert.deepEqual(row!.values, [new Date('2026-11-01T00:00:00Z'), 42])
+  })
+
+  it('column as text keeps 000288, 2026-11-01 and 42 as text under a sheet as auto', async () => {
+    const path = tempFile('as-text-override.xlsx')
+    const book = createWorkbook(path)
+    const sheet = book.addWorksheet('Text', {
+      as: 'auto',
+      columns: [{ key: 'a', as: 'text' }, { key: 'b', as: 'text' }, { key: 'c', as: 'text' }],
+    })
+    await sheet.addRow({ a: '000288', b: '2026-11-01', c: '42' })
+    await book.close()
+    const [row] = await rowsOf(path)
+    assert.deepEqual(row!.values, ['000288', '2026-11-01', '42'])
+  })
+
+  it('header cells stay text under a sheet as auto', async () => {
+    const path = tempFile('as-header-text.xlsx')
+    const book = createWorkbook(path)
+    const sheet = book.addWorksheet('Headers', { as: 'number', columns: [{ key: 'n', header: '42' }] })
+    await sheet.addRow({ n: '7' })
+    await book.close()
+    const [header, data] = await rowsOf(path)
+    assert.deepEqual(header!.values, ['42'])
+    assert.deepEqual(data!.values, [7])
+  })
+
+  it('without sheet or column as, strings stay text (regression)', async () => {
+    const path = tempFile('as-none-regression.xlsx')
+    const book = createWorkbook(path)
+    const sheet = book.addWorksheet('None', { columns: [{ key: 'n' }, { key: 'd' }] })
+    await sheet.addRow({ n: '42', d: '2026-11-01' })
+    await book.close()
+    const [row] = await rowsOf(path)
+    assert.deepEqual(row!.values, ['42', '2026-11-01'])
+  })
+
+  it('a workbook with sheet and column as passes validateWorkbook', async () => {
+    const path = tempFile('as-validate.xlsx')
+    const book = createWorkbook(path)
+    const sheet = book.addWorksheet('Valid', { as: 'auto', columns: [{ key: 'a', header: 'A' }, { key: 'b', as: 'text' }] })
+    await sheet.addRow({ a: '42', b: '000288' })
+    await book.close()
+    const result = await validateWorkbook(path)
+    assert.equal(result.ok, true, JSON.stringify(result.issues ?? result))
   })
 })

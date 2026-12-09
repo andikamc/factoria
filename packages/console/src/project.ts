@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs'
+import { existsSync } from '@factoria-js/support/fs'
 import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { FactoriaError } from '@factoria-js/core'

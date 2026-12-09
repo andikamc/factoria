@@ -55,6 +55,7 @@ export function createQueueCommands(resolve: (app: AppContext) => Queue): readon
         once: { type: 'boolean', description: 'Process one job and exit' },
         'max-jobs': { type: 'number', description: 'Exit after this many jobs' },
         poll: { type: 'number', description: 'Idle poll interval in ms', default: 500 },
+        concurrency: { type: 'number', description: 'Jobs this worker runs at once (1 to 256)', default: 1 },
       },
       async run(context) {
         const queue = resolve(await context.app())
@@ -69,6 +70,7 @@ export function createQueueCommands(resolve: (app: AppContext) => Queue): readon
             once: context.flags.once === true,
             ...(maxJobs === undefined ? {} : { maxJobs }),
             pollMs: typeof context.flags.poll === 'number' ? context.flags.poll : 500,
+            concurrency: typeof context.flags.concurrency === 'number' ? context.flags.concurrency : 1,
             signal: controller.signal,
           })
           context.output.result(result)
@@ -121,5 +123,27 @@ export function createQueueCommands(resolve: (app: AppContext) => Queue): readon
     },
   }
 
-  return [work, failed, retry]
+  const prune: QueueCommand = {
+    kind: 'command',
+    name: 'queue:prune',
+    description: 'Delete old job history',
+    definition: {
+      description: 'Delete job history finished more than --older-than ms ago (default: the driver\'s pruneMs). Needs features: true',
+      flags: { 'older-than': { type: 'number', description: 'Delete history older than this many ms' } },
+      async run(context) {
+        const queue = resolve(await context.app())
+        if (queue.prune === undefined) {
+          context.output.error('queue:prune needs the database driver with features: true and keepCompleted or keepFailed. (FCT_E144)')
+          return 1
+        }
+        const olderThan = typeof context.flags['older-than'] === 'number' ? context.flags['older-than'] : undefined
+        const removed = await queue.prune(olderThan)
+        context.output.result({ removed })
+        context.output.success(`Deleted ${removed} history row(s).`)
+        return 0
+      },
+    },
+  }
+
+  return [work, failed, retry, prune]
 }

@@ -1,18 +1,15 @@
 import { FactoriaError } from '@factoria-js/core'
+import { isRecord, mediaType } from '@factoria-js/support'
 
 const UNSAFE_KEYS: ReadonlySet<string> = new Set(['__proto__', 'constructor', 'prototype'])
 
 /** Query and form values: one string, or an array when a key repeats. */
 export type StringRecord = Record<string, string | string[]>
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 /** Recursively copies objects into prototype-less ones and drops `__proto__`, `constructor`, `prototype`. */
 export function toSafeValue(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(toSafeValue)
-  if (!isPlainObject(value)) return value
+  if (!isRecord(value)) return value
   const safe: Record<string, unknown> = Object.create(null)
   for (const key of Object.keys(value)) {
     if (!UNSAFE_KEYS.has(key)) safe[key] = toSafeValue(value[key])
@@ -78,7 +75,7 @@ function guardFormData(request: Request): Request {
   Object.defineProperty(request, 'formData', {
     configurable: true,
     value: async (): Promise<FormData> => {
-      const type = mediaType(request)
+      const type = mediaType(request.headers)
       if (type !== 'application/x-www-form-urlencoded' && type !== 'multipart/form-data') {
         void request.body?.cancel().catch(() => {})
         throw new FactoriaError('FCT_E048', `Content-Type "${type === '' ? '(none)' : type}" is not a form type; formData() needs application/x-www-form-urlencoded or multipart/form-data.`)
@@ -115,10 +112,6 @@ export async function readBody(request: Request, limit: number): Promise<Uint8Ar
   return bytes
 }
 
-function mediaType(request: Request): string {
-  return (request.headers.get('content-type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-}
-
 function dropUnsafeKeys(key: string, value: unknown): unknown {
   return UNSAFE_KEYS.has(key) ? undefined : value
 }
@@ -131,7 +124,7 @@ function dropUnsafeKeys(key: string, value: unknown): unknown {
 export async function parseBody(request: Request, limit: number): Promise<unknown> {
   checkContentLength(request, limit)
   if (request.body === null) return undefined
-  const type = mediaType(request)
+  const type = mediaType(request.headers)
   const isJson = type === 'application/json' || type.endsWith('+json')
   const isForm = type === 'application/x-www-form-urlencoded'
   if (!isJson && !isForm && type !== 'text/plain') {

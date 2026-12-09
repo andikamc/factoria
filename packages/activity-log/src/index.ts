@@ -9,6 +9,8 @@
 import type {} from '@factoria-js/database'
 // oxlint-enable unicorn/require-module-specifiers
 export type * from './contracts.ts'
-export { DEFAULT_ACTIVITY_TABLE, activityLogMigration, activityLogOutcomeMigration } from './migration.ts'
+export { DEFAULT_ACTIVITY_TABLE, activityLogHashChainMigration, activityLogMigration, activityLogOutcomeMigration } from './migration.ts'
 export { activityLog } from './plugin.ts'
 export { createActivityLog } from './service.ts'
+export { verifyActivityChain } from './verify.ts'
+export { activityVerifyCommand } from './command.ts'

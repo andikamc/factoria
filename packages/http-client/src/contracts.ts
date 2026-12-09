@@ -25,6 +25,11 @@ export interface RetryOptions {
    * `Retry-After` (seconds or HTTP-date) is honoured and capped by the max `backoffMs` entry.
    */
   readonly on: readonly number[];
+  /**
+   * Methods that are retried. Defaults to the idempotent set `GET`, `HEAD`, `OPTIONS`, `PUT`, `DELETE`, `TRACE`.
+   * A request with an `Idempotency-Key` header is retried whatever its method. Listing methods here replaces the default set.
+   */
+  readonly methods: readonly string[];
 }
 
 /** Per-exchange settings a transport receives besides the request. */
@@ -44,6 +49,33 @@ export type Awaitable<T> = T | Promise<T>;
 /** Anything `fetch` accepts as a request body. */
 export type RequestBody = NonNullable<RequestInit['body']>;
 
+/** State of one circuit: `open` refuses calls, `half-open` lets trial calls through. */
+export type CircuitState = 'closed' | 'open' | 'half-open';
+
+/**
+ * Per-origin circuit breaker. Once `failureThreshold` failed calls land inside `windowMs`, the circuit opens
+ * and calls fail fast with `FCT_E148` without touching the network. After `coolDownMs` it turns half-open and
+ * admits `halfOpenMaxCalls` trial calls: a success closes it, a failure opens it again.
+ * Retries count as one call: the breaker records the final outcome, not each attempt.
+ */
+export interface CircuitBreakerOptions {
+  /** Failed calls inside `windowMs` that open the circuit. Default 5. */
+  readonly failureThreshold?: number;
+  /** Sliding window in which failures are counted. Default 60 000 ms. */
+  readonly windowMs?: number;
+  /** How long an open circuit refuses calls before trial calls are allowed. Default 30 000 ms. */
+  readonly coolDownMs?: number;
+  /** Trial calls admitted while half-open. Default 1. */
+  readonly halfOpenMaxCalls?: number;
+  /** Maps a request URL to its circuit. Receives the absolute URL. Default: the URL's origin. */
+  readonly key?: (url: string) => string;
+  /**
+   * Decides whether a finished call is a failure. Receives the final `Response`, or the thrown error when no
+   * response came back. Default: a 5xx response, or any thrown error (network error, timeout). 4xx is not a failure.
+   */
+  readonly isFailure?: (outcome: unknown) => boolean;
+}
+
 export interface HttpClientOptions {
   /** Prefix for relative request URLs. */
   readonly baseUrl?: string;
@@ -60,6 +92,16 @@ export interface HttpClientOptions {
   readonly allowedHosts?: readonly string[];
   /** Redirects followed (each hop is re-vetted in untrusted mode). Default 5. */
   readonly maxRedirects?: number;
+  /**
+   * Extra header names removed when a redirect leaves the origin, on top of the defaults (`authorization`, `cookie`,
+   * `proxy-authorization`, `x-api-key`, `api-key`, `x-auth-token`, `x-access-token`). Case-insensitive.
+   */
+  readonly sensitiveHeaders?: readonly string[];
+  /**
+   * Largest response body read, in bytes, counted on the bytes actually read. Default 10 MiB for untrusted requests,
+   * unlimited for trusted ones. A declared `Content-Length` above the cap is refused before reading. Exceeding it throws `FCT_E107`.
+   */
+  readonly maxResponseBytes?: number;
   /** Host resolver; defaults to `node:dns/promises` `lookup(all)`. */
   readonly resolver?: HostResolver;
   /** Transport override (tests, custom agents). */
@@ -71,6 +113,14 @@ export interface HttpClientOptions {
   readonly proxyUrl?: string;
   /** Hosts that skip the proxy: `*`, `host`, `.domain` / `*.domain`, `host:port`, an IP or a CIDR range. */
   readonly noProxy?: readonly string[];
+  /** Per-origin circuit breaker. Off unless set. */
+  readonly circuitBreaker?: CircuitBreakerOptions;
+  /**
+   * Sends the trace headers from `traceCarrier()` (such as `traceparent`). Default: on for trusted URLs, off for
+   * `untrusted` ones, where trace IDs would reach a host the caller does not control. Set `true` to send them
+   * to untrusted hosts anyway. Headers the caller already set are never overwritten.
+   */
+  readonly propagateTrace?: boolean;
 }
 
 export interface RequestOptions {
@@ -87,6 +137,10 @@ export interface RequestOptions {
   /** Overrides `HttpClientOptions.allowedHosts` for this request. */
   readonly allowedHosts?: readonly string[];
   readonly maxRedirects?: number;
+  /** Adds to `HttpClientOptions.sensitiveHeaders` for this request; the defaults always apply. */
+  readonly sensitiveHeaders?: readonly string[];
+  /** Overrides `HttpClientOptions.maxResponseBytes` for this request. */
+  readonly maxResponseBytes?: number;
   readonly signal?: AbortSignal;
   /** Proxy for this request, overriding `HttpClientOptions.proxyUrl`; `null` sends it direct. */
   readonly proxyUrl?: string | null;
@@ -136,4 +190,8 @@ export interface HttpClient {
   /** Requests handled since the client was created (or {@link clearRecorded}). */
   recorded(): readonly RecordedRequest[];
   clearRecorded(): void;
+  /** State of the circuit for `key` (an origin by default). `closed` when untracked or no breaker is configured. */
+  circuitState(key: string): CircuitState;
+  /** State of every tracked circuit, keyed by circuit key. */
+  circuitState(): Readonly<Record<string, CircuitState>>;
 }

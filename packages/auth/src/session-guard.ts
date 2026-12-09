@@ -1,7 +1,8 @@
-import { createHash, timingSafeEqual } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { FactoriaError, currentContext, setActor } from '@factoria-js/core'
 import type { HookEmitter, HttpContext } from '@factoria-js/core'
 import { sessionOf } from '@factoria-js/session'
+import { safeEqual } from '@factoria-js/support/crypto'
 import type { AuthUser, GuardDependencies, ImpersonatingSessionGuard, ImpersonationEvent, SessionGuardOptions } from './contracts.ts'
 import { AUTH_KEY, authOf } from './errors.ts'
 
@@ -45,12 +46,6 @@ function holdsEvery(actor: readonly string[], target: readonly string[]): boolea
 /** SHA-256 of the credential version bound to the actor id: the session never holds a password hash or token. */
 function fingerprint(actorId: string | number, version: string | number | null | undefined): string {
   return createHash('sha256').update(`factoria.impersonation\u0000${String(actorId)}\u0000${version ?? ''}`).digest('base64url')
-}
-
-function sameFingerprint(a: string, b: string): boolean {
-  const left = Buffer.from(a)
-  const right = Buffer.from(b)
-  return left.length === right.length && timingSafeEqual(left, right)
 }
 
 function refused(message: string, meta: Readonly<Record<string, unknown>>): FactoriaError {
@@ -131,7 +126,7 @@ export function sessionGuard<U extends AuthUser = AuthUser>(options: SessionGuar
       }
       // The actor's credentials changed since the impersonation began (password reset, remember-me revoked):
       // whoever holds this session may no longer be the actor, so the whole session is signed out.
-      if (!sameFingerprint(record.fp, fingerprint(user.id, credentialVersion(user)))) {
+      if (!safeEqual(record.fp, fingerprint(user.id, credentialVersion(user)))) {
         await session.invalidate()
         await stopped(ctx, user.id, record.target, 'credentials-changed')
         return undefined

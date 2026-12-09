@@ -6,7 +6,7 @@
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -30,15 +30,15 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json"
   },
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/andikamc/factoria.git",
-    "directory": "packages/qrcode"
-  },
   "peerDependencies": {
     "@factoria-js/core": "workspace:^"
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/andikamc/factoria.git",
+    "directory": "packages/qrcode"
   }
 }

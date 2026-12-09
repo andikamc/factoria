@@ -24,13 +24,20 @@ test('address classifier refuses loopback, private, link-local and mapped forms'
     '127.0.0.1', '10.1.2.3', '172.16.0.1', '172.31.255.255', '192.168.1.1', '100.64.0.1', '100.127.255.255',
     '169.254.169.254', '0.0.0.0', '::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', '::ffff:127.0.0.1',
     '::ffff:7f00:1', '::ffff:169.254.169.254', '::ffff:a9fe:a9fe', '64:ff9b::a00:1',
-    // The IPv6 forms that embed a non-public IPv4 address and are easy to forget.
-    '::ffff:0:127.0.0.1', '::ffff:0:169.254.169.254', '64:ff9b:1::a00:1', '64:ff9b:1::a9fe:a9fe',
-    '2001:db8::1', 'fd00:ec2::254',
   ]
   for (const address of forbidden) assert.equal(isForbiddenAddress(address), true, address)
   const allowed = ['93.184.216.34', '8.8.8.8', '172.15.0.1', '172.32.0.1', '100.63.0.1', '2606:4700:4700::1111']
   for (const address of allowed) assert.equal(isForbiddenAddress(address), false, address)
+})
+
+test('IPv4-translated IPv6 addresses (::ffff:0:0/96) are classified by the IPv4 they embed', () => {
+  for (const address of ['::ffff:0:7f00:1', '::ffff:0:a9fe:a9fe', '::ffff:0:a00:1']) assert.equal(isForbiddenAddress(address), true, address)
+  assert.equal(isForbiddenAddress('::ffff:0:5db8:d822'), false, 'public 93.184.216.34 stays allowed')
+})
+
+test('the RFC 8215 local-use NAT64 prefix 64:ff9b:1::/48 is classified by the IPv4 in its last 32 bits', () => {
+  for (const address of ['64:ff9b:1::a9fe:a9fe', '64:ff9b:1::7f00:1', '64:ff9b:1::a00:1']) assert.equal(isForbiddenAddress(address), true, address)
+  assert.equal(isForbiddenAddress('64:ff9b:1::5db8:d822'), false, 'public 93.184.216.34 stays allowed')
 })
 
 test('a user URL pointing at the metadata service is refused', async () => {

@@ -39,7 +39,7 @@ With `@factoria-js/database` registered, a `database` check (`select 1`) is adde
 
 ### Directories that must exist
 
-`directoryCheck(path)` passes when `path` exists and is a directory. It fails with a message naming the path when the path is missing or is a file, so an image that lacks its views folder answers `503` instead of `200`. The check uses only `node:fs`; health has no dependency on the template or view packages.
+`directoryCheck(path)` passes when `path` exists and is a directory. It fails with a message naming the path when the path is missing or is a file, so an image that lacks its views folder answers `503` instead of `200`. The check uses only `stat` from `@factoria-js/support/fs/promises`; health has no dependency on the template or view packages.
 
 ```ts
 import { health, directoryCheck } from '@factoria-js/health'

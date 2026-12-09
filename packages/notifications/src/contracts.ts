@@ -7,6 +7,16 @@ import type { MailMessage } from '@factoria-js/mail/contracts'
 export interface Notifiable {
   readonly id: string | number
   readonly email?: string
+  /** Phone number in E.164 form (`+` and up to 15 digits), read by the `sms` and `whatsapp` channels. */
+  readonly phone?: string
+  /** Browser push subscriptions, read by the `webPush` channel. Each one is stored as the browser reports it. */
+  readonly pushSubscriptions?: readonly WebPushSubscription[]
+}
+
+/** A browser push subscription, as `PushManager.subscribe()` reports it: the endpoint and the two keys (base64url). */
+export interface WebPushSubscription {
+  readonly endpoint: string
+  readonly keys: { readonly p256dh: string; readonly auth: string }
 }
 
 /** A mail draft: the recipient defaults to the notifiable's `email`. */

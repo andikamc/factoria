@@ -35,6 +35,22 @@ describe('encryption', () => {
     assert.equal(rotated.decrypt(rotated.encrypt('new')), 'new')
   })
 
+  it('blind indexes are deterministic per value and purpose, current key first, and hide the key', () => {
+    const oldKey = newKey()
+    const current = newKey()
+    const rotated = createEncrypter({ key: current, previousKeys: [oldKey] })
+    const indexes = rotated.blindIndexes?.('alice@example.test', 'users.email') ?? []
+    assert.equal(indexes.length, 2)
+    assert.deepEqual(rotated.blindIndexes?.('alice@example.test', 'users.email'), indexes)
+    assert.notDeepEqual(rotated.blindIndexes?.('alice@example.test', 'posts.email'), indexes)
+    assert.notEqual(rotated.blindIndexes?.('bob@example.test', 'users.email')?.[0], indexes[0])
+    assert.deepEqual(createEncrypter({ key: oldKey }).blindIndexes?.('alice@example.test', 'users.email')?.[0], indexes[1])
+    for (const index of indexes) {
+      assert.match(index, /^[\w-]{43}$/)
+      assert.ok(!index.includes(Buffer.from(current.slice(7), 'base64').toString('base64url')))
+    }
+  })
+
   it('rejects malformed keys with FCT_E031', () => {
     for (const key of [undefined, '', 'plain', `base64:${randomBytes(16).toString('base64')}`, 'base64:!!!']) {
       assert.throws(() => createEncrypter({ key }), { code: 'FCT_E031' })

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { FactoriaError, currentActor, redact, redactText } from '@factoria-js/core'
-import type { Database, DbValue, Row } from '@factoria-js/database/contracts'
+import type { Database, DbValue, QueryResult, Row } from '@factoria-js/database/contracts'
 import type {
   ActivityBuilder,
   ActivityCauser,
@@ -13,9 +13,10 @@ import type {
   ActivityRequestContext,
   ActivitySubject,
 } from './contracts.ts'
+import { chainBody, chainHash } from './chain.ts'
 import { DEFAULT_ACTIVITY_TABLE } from './migration.ts'
 
-type Reader = Pick<Database, 'from'> & Partial<Pick<Database, 'schema'>>
+type Reader = Pick<Database, 'from' | 'transaction'> & Partial<Pick<Database, 'schema'>>
 type Key = { readonly type: string; readonly id: string }
 
 const EXTENDED_COLUMNS = ['outcome', 'error_name', 'error_message', 'ip', 'user_agent', 'request_id'] as const
@@ -27,6 +28,7 @@ interface Config {
   readonly table: string
   readonly causerType: string
   readonly redact: readonly string[]
+  readonly chain: { readonly key: string | undefined } | undefined
   extendedSupported: boolean | undefined
 }
 
@@ -95,7 +97,8 @@ function toKey(value: unknown, field: string, fallbackType: string | undefined):
   return { type: typeName(resolved, `${field}.type`), id: idText(id, `${field}.id`) }
 }
 
-function toInstant(value: unknown): Temporal.Instant {
+/** Reads a stored `created_at` (driver instant, epoch number or text) as a `Temporal.Instant`. */
+export function toInstant(value: unknown): Temporal.Instant {
   if (value instanceof Temporal.Instant) return value
   if (value instanceof Temporal.PlainDateTime) return value.toZonedDateTime('UTC').toInstant()
   if (typeof value === 'number' || typeof value === 'bigint') return Temporal.Instant.fromEpochMilliseconds(Number(value))
@@ -243,6 +246,21 @@ async function fetchPage(config: Config, query: ActivityQuery | undefined, narro
   return rows.map(toEntry)
 }
 
+/**
+ * Appends one row to the chain inside a transaction: the previous row's hash is read and the new hash written in the same
+ * unit, so concurrent writers on one database cannot both chain to the same predecessor on SQLite (one writer at a time).
+ * On PostgreSQL or MySQL two concurrent transactions may read the same predecessor; `verifyActivityChain()` then reports
+ * a `link` break, so the chain stays detectable but not forked silently.
+ */
+async function insertChained(config: Config, values: Record<string, DbValue>, createdAt: Temporal.Instant): Promise<QueryResult> {
+  return config.db().transaction(async (trx) => {
+    const last = await trx.from(config.table).orderBy('id', 'desc').first()
+    const prev = typeof last?.hash === 'string' ? last.hash : null
+    const hash = chainHash(config.chain?.key, prev, chainBody(values, createdAt.epochMilliseconds))
+    return trx.from(config.table).insert({ ...values, prev_hash: prev, hash })
+  })
+}
+
 async function write(config: Config, state: State, description: string): Promise<ActivityEntry | undefined> {
   if (!config.enabled) return undefined
   const summary = text(description, 'description', 65_535)
@@ -252,7 +270,8 @@ async function write(config: Config, state: State, description: string): Promise
   const encoded = JSON.stringify(redact(state.properties, config.redact))
   // The round trip gives plain objects (redact() returns prototype-less ones), equal to what a read returns.
   const properties = JSON.parse(encoded) as Readonly<Record<string, unknown>>
-  const createdAt = Temporal.Now.instant()
+  // Whole milliseconds: the chain hashes the stored time, and a finer value would not survive a round trip through the database.
+  const createdAt = Temporal.Instant.fromEpochMilliseconds(Temporal.Now.instant().epochMilliseconds)
   const baseValues: Record<string, DbValue> = {
     log_name: logName,
     description: summary,
@@ -278,7 +297,9 @@ async function write(config: Config, state: State, description: string): Promise
 
   let wroteExtended = useExtended
   let result
-  if (useExtended) {
+  if (config.chain !== undefined) {
+    result = await insertChained(config, { ...baseValues, ...(useExtended ? extendedValues : {}) }, createdAt)
+  } else if (useExtended) {
     try {
       result = await config.db().from(config.table).insert({ ...baseValues, ...extendedValues })
     } catch (error) {
@@ -332,6 +353,12 @@ function builderOf(config: Config, state: State): ActivityBuilder {
   })
 }
 
+function chainOf(value: ActivityLogOptions['hashChain']): Config['chain'] {
+  if (value === undefined || value === false) return undefined
+  if (value === true) return { key: undefined }
+  return { key: value.key === undefined ? undefined : text(value.key, 'hashChain.key', 4096) }
+}
+
 function validateOptions(options: ActivityLogOptions | undefined): Omit<Config, 'db' | 'extendedSupported'> {
   try {
     return {
@@ -340,6 +367,7 @@ function validateOptions(options: ActivityLogOptions | undefined): Omit<Config, 
       table: typeName(options?.table ?? DEFAULT_ACTIVITY_TABLE, 'table'),
       causerType: typeName(options?.causerType ?? 'user', 'causerType'),
       redact: options?.redact ?? [],
+      chain: chainOf(options?.hashChain),
     }
   } catch (error) {
     throw new FactoriaError('FCT_E024', `activityLog: invalid option, ${error instanceof Error ? error.message : String(error)}`, { cause: error })

@@ -36,6 +36,12 @@ export const col = {
   text: (): Column<string> => make(base('text')),
   /** JSON stored as text; read and written as a JSON string. */
   json: (): Column<string> => make(base('json')),
+  /**
+   * Text encrypted with the app key (AES-256-GCM, bound to `table.column`). The model reads and writes plain
+   * strings; the database holds ciphertext. `deterministic: true` adds a `<column>_bidx` blind index that makes
+   * `where(col, value)` and `whereIn(col, values)` work; the `<column>_bidx` column must exist in the schema.
+   */
+  encrypted: (options: { readonly deterministic?: boolean } = {}): Column<string> => make(base('text', { encrypted: { deterministic: options.deterministic === true } })),
   binary: (): Column<Uint8Array> => make(base('binary')),
   date: (): Column<Temporal.PlainDate> => make(base('date')),
   datetime: (): Column<Temporal.PlainDateTime> => make(base('datetime')),
@@ -51,16 +57,6 @@ export const col = {
       autoUpdate: () => make<Temporal.Instant, true>(base('timestamptz', { generated: 'updatedAt' })),
     }
   },
-}
-
-/** `createdAt` → `created_at`; already snake_case names are unchanged. */
-export function snakeCase(name: string): string {
-  let out = ''
-  for (const char of name) {
-    const lower = char.toLowerCase()
-    out += char !== lower && out.length > 0 ? `_${lower}` : lower
-  }
-  return out
 }
 
 /** `User` → `user`, `BlogPost` → `blogPost`. */

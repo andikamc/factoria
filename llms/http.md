@@ -8,7 +8,7 @@
 
 # @factoria-js/http
 
-`@factoria-js/http` provides a typed router, HTTP kernel, Node server driver, middleware pipeline, schema validation, response conversion, and HTTP plugin. It uses the Fetch API `Request` and `Response` types internally and requires Node.js ≥ 26.13.0. The examples below are checked against the public exports and types (**tested**).
+`@factoria-js/http` provides a typed router, HTTP kernel, Node server driver, middleware pipeline, schema validation, response conversion, and HTTP plugin. It uses the Fetch API `Request` and `Response` types internally and requires Node.js ≥ 26.14.0. The examples below are checked against the public exports and types (**tested**).
 
 ## 1. Install
 
@@ -90,6 +90,51 @@ export function pageLinks(ctx: HttpContext): { next: string; first: string } {
 
 export const users = withQuery('/users', { sort: 'name', active: true, tag: ['a', 'b'] })
 ```
+
+### Named URLs with `router.url()`
+
+`router.url(name, params, options)` builds the URL of a named route. Params are percent-encoded, `query` is appended in the order given, and `absolute: true` prefixes `baseUrl`. An unknown route name, a missing param, or an absolute URL with no base raises `FCT_E167`. `route()` keeps its own `FCT_E051` error.
+
+```ts
+import { createRouter } from '@factoria-js/http'
+
+const router = createRouter()
+router.get('/users/:id', { name: 'users.show' }, () => 'user')
+
+export const profile = router.url('users.show', { id: 7 }, { query: { tab: 'posts' } })
+// → '/users/7?tab=posts'
+```
+
+Typing is a runtime check only: the names and params are not checked at compile time. A generated, fully typed builder would need the route list to be written out by a codegen step (the same data `describeRoutes` returns), which this batch does not add.
+
+### API versioning
+
+Set `version` on a route, or on a group (inherited by its routes, as the other group options are). Routes with the same method and path may coexist only when each one has a distinct `version`. Mixing a versioned and an unversioned route on the same method and path is a duplicate error (`FCT_E046`), and unversioned duplicates are detected as before.
+
+```ts
+import { createHttpKernel } from '@factoria-js/http'
+import type { AppContext } from '@factoria-js/core'
+
+declare const app: AppContext
+
+// A route file that serves two versions of GET /items (`defineRoutes` is the usual way to write them).
+const itemRoutes = {
+  kind: 'routes' as const,
+  register: (router: import('@factoria-js/http').Router) => {
+    router.get('/items', { version: '1' }, () => 'v1')
+    router.get('/items', { version: '2' }, () => 'v2')
+  },
+}
+
+export const kernel = await createHttpKernel(app, {
+  routes: [() => Promise.resolve(itemRoutes)],
+  apiVersioning: { header: 'API-Version', default: '2', supported: ['1', '2'], deprecated: { '1': { deprecatedAt: '2026-06-01', sunset: '2027-01-01' } } },
+})
+```
+
+The version is read from the first of: `query` (when named), the `header` (default `API-Version`), the `mediaTypeParam` of `Accept` (when named), a leading `v<digits>` path segment when `path: true` (the segment is removed before routing), then `default`. A request whose version no route serves gets `400` (`FCT_E147`). A route that names a version not in `supported`, or a `default` that no route serves, is a boot error (`FCT_E011`).
+
+A request that names a version tries that version's routes first, then unversioned routes, so a route that does not change between versions needs no copies. Each deprecated version adds `Sunset` and `Link` headers from its entry. `Deprecation` is sent only when `deprecatedAt` is given; it accepts an ISO date or an HTTP date and is sent in the `@<unix seconds>` form of RFC 9745. When the matched route has a version, `ctx.state.apiVersion` holds it.
 
 ## 4. Controllers and route files
 
@@ -197,14 +242,47 @@ For the Ignition UI instead of this page, add [`@factoria-js/ignition`](https://
 | Handler timeout | 30 seconds; aborts `ctx.signal` and responds with `503` (`FCT_E044`). |
 | Request body limit | 1 MiB for JSON, form and text bodies (`bodyLimit` can override). |
 | Request data | Parsed params, query and body structures are prototype-less; unsafe keys are filtered. |
+| Host allowlist | Off by default. With `allowedHosts`, a Host (or `:authority`) that is not listed gets `400` (`FCT_E047`) before routing; use it behind a proxy that does not validate Host, and in development to stop DNS rebinding against debug pages. |
 
 The timeout and body limit can also be configured per route with `timeout` and `bodyLimit`.
 
-`trustProxy` entries are exact addresses compared after normalisation: an IPv4-mapped IPv6 peer such as `::ffff:10.0.0.9` (how Node reports IPv4 clients on a dual-stack socket) matches `10.0.0.9` and the reverse, and IPv6 is compared case-insensitively.
+`trustProxy` entries are exact addresses compared after normalisation: an IPv4-mapped IPv6 peer such as `::ffff:10.0.0.9` (how Node reports IPv4 clients on a dual-stack socket) matches `10.0.0.9` and the reverse, and IPv6 is compared case-insensitively. With a list, the client address is the right-most `X-Forwarded-For` hop that is not one of the listed proxies; with `true`, every hop is trusted and the left-most is used, so use `true` only when every hop in front of the app is yours.
+
+### CSP nonce and violation reports
+
+Put `{nonce}` in `securityHeaders.contentSecurityPolicy` and every response gets a fresh nonce: the kernel substitutes `'nonce-<value>'` into the header and exposes the value as `ctx.state.cspNonce` for your views. A policy without the placeholder is sent unchanged, and no nonce is created.
+
+```ts
+import { createHttpKernel } from '@factoria-js/http'
+import type { AppContext } from '@factoria-js/core'
+
+declare const app: AppContext
+const audit = { record(report: Readonly<Record<string, unknown>>): void { void report } }
+
+export const kernel = await createHttpKernel(app, {
+  securityHeaders: { contentSecurityPolicy: "script-src {nonce}; report-to csp" },
+  cspReport: { path: '/_csp-report', onReport: (report) => audit.record(report) },
+})
+```
+
+`cspReport` mounts a `POST` endpoint (default `/_csp-report`) that accepts `application/csp-report` and `application/reports+json` bodies up to 16 KiB. It always answers `204`, so a browser never sees an error. Without `onReport`, each report is logged as one warn line with only the blocked URI and the violated directive. When `cspReport` is set, the policy also gets `report-to csp` and a `Reporting-Endpoints` header is sent.
+
+### Maintenance mode
+
+`fct down` puts the app into maintenance: every request gets `503` (`FCT_E146`) with `Retry-After` when `--retry` is given. `fct up` removes the state file and the app serves again within about a second. The state lives in `storage/framework/maintenance.json`, created on `fct down`, and can be moved with `maintenance.file`.
+
+```sh
+fct down --secret=open-sesame --allow=203.0.113.7 --retry=60 --message="Back at 14:00"
+fct up
+```
+
+These pass through while down: health paths (`/health/live`, `/health/ready`), addresses in `--allow`, routes with `meta: { maintenance: 'allow' }`, and a browser that has visited `/<secret>` (it gets an `HttpOnly` cookie holding a per-process random token, never the secret). A restart clears the bypass cookies. A state file that exists but cannot be parsed keeps the app down, so a damaged file never opens it.
+
+For signed, expiring URLs, use `signToken` from [`@factoria-js/security`](https://github.com/andikamc/factoria/blob/main/packages/security/README.md) rather than this package.
 
 ### Compression
 
-Responses are compressed by default according to `Accept-Encoding`, preferring zstd, then brotli, then gzip; q-values and `*` are honoured. The body is streamed through the encoder, never buffered. `Content-Length` is removed, `Vary: Accept-Encoding` is added, and a strong `ETag` becomes weak.
+Responses are compressed by default according to `Accept-Encoding`, preferring zstd, then brotli, then gzip; q-values and `*` are honoured. The body is streamed through the encoder, never buffered. `Content-Length` is removed, `Vary: Accept-Encoding` is added, and a strong `ETag` becomes weak. A response built from an in-memory string (`text`, `json`, `created`, and Problem Details) carries its UTF-8 `Content-Length`, so the `threshold` (default 1024 bytes) applies to it; a streamed body has no length and is always considered for compression.
 
 A response is sent uncompressed when it is HEAD, 1xx, 204, or 304; already has `Content-Encoding`; has `Cache-Control: no-transform`; is `text/event-stream` (SSE); is already-compressed media (images other than SVG, video, audio, WOFF fonts, ZIP, gzip, zstd, 7z, RAR, PDF, or `application/octet-stream`); or has a known `Content-Length` under the threshold.
 
@@ -218,7 +296,7 @@ export const server: ServerConfig = {
 
 ### Static files
 
-`staticFile(root, name, options?)` serves one file under `root`. `name` is resolved against `root` and answered `404` (`FCT_E105`) when it is absolute, contains a NUL, leaves `root` through `..`, or is a missing file or a directory. Pass `missingStatus: 500` to throw `FCT_E105` with status `500` when a file or directory is missing on disk. The check is lexical: a symlink inside `root` is followed, as the file read follows it, so keep links out of `root` when that matters. The file is read whole into memory. `content-type` comes from the extension (unknown extensions get `application/octet-stream`) unless `contentType` is given. `cache-control` defaults to `no-cache`, and `cacheControl` sets it. `headers` adds extra response headers (`content-type` and `content-length` cannot be overridden). Any `cacheControl`, `contentType`, or `headers` name/value with CR, LF or NUL throws `FCT_E045` and is never sent.
+`staticFile(root, name, options?)` serves one file under `root`. `name` is resolved against `root` and answered `404` (`FCT_E105`) when it is absolute, contains a NUL, leaves `root` through `..`, or is a missing file or a directory. Pass `missingStatus: 500` to throw `FCT_E105` with status `500` when a file or directory is missing on disk. The check also uses real paths: the file's `realpath` must be inside the `realpath` of `root`, so a symlink that points outside `root` gets the same `404`, while a symlink that stays inside `root` is served. The file is read whole into memory. `content-type` comes from the extension (unknown extensions get `application/octet-stream`) unless `contentType` is given. `cache-control` defaults to `no-cache`, and `cacheControl` sets it. `headers` adds extra response headers (`content-type` and `content-length` cannot be overridden). Any `cacheControl`, `contentType`, or `headers` name/value with CR, LF or NUL throws `FCT_E045` and is never sent.
 
 The helper throws rather than returning a 404 `Response`, so the kernel answers it with the usual Problem Details body, like any other route error.
 
@@ -412,7 +490,7 @@ router.post('/posts', { bodyLimit: 2 * 1024 * 1024 }, async (ctx) => {
 `request.formData()` holds every uploaded file in memory. `parseMultipart(ctx.request, options?)` reads `multipart/form-data` as it arrives instead, and yields the parts in order: `{ kind: 'field', name, value, type }` for fields and `{ kind: 'file', name, filename, type, stream }` for files. A file's bytes are pulled from the request only while you read its `stream`, so you can pipe it to a disk or S3 before the next part is read. Memory stays at about one network chunk plus one boundary length, whatever the file size.
 
 ```ts
-import { createWriteStream } from 'node:fs'
+import { createWriteStream } from '@factoria-js/support/fs'
 import { randomUUID } from 'node:crypto'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'

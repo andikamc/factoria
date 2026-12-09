@@ -3,7 +3,7 @@
  * Each test failed on the code before its fix; see the README "Review fixes" notes.
  */
 import { strict as assert } from 'node:assert'
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { mkdtempSync, readdirSync, rmSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, it } from 'node:test'

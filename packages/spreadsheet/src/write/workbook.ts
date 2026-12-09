@@ -6,8 +6,8 @@
  * first byte is ready and closed when the next sheet starts or the workbook closes. Row XML is buffered
  * into 256 KiB chunks; `addRow()` resolves after its chunk (when one was due) has drained to the output.
  */
-import { createWriteStream } from 'node:fs'
-import { mkdtemp, rm, unlink } from 'node:fs/promises'
+import { createWriteStream } from '@factoria-js/support/fs'
+import { mkdtemp, rm, unlink } from '@factoria-js/support/fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import type { Writable } from 'node:stream'
@@ -28,6 +28,10 @@ import type { CellValue, DateKind, SerialOptions } from './values.ts'
 export const MAX_ROWS = 1_048_576
 export const MAX_COLUMNS = 16_384
 export const MAX_MERGES = 10_000
+/** Most rows in a sheet's `headerRows`. */
+const MAX_HEADER_ROWS = 100
+/** Excel's largest row height, in points. */
+const MAX_ROW_HEIGHT = 409
 const CHUNK_CHARS = 256 * 1024
 const AUTO_WIDTH_SAMPLE = 100
 const AUTO_WIDTH_MIN = 8
@@ -65,13 +69,20 @@ export interface ColumnDefinition {
    * Writes a string value of this column as the typed value it names: `'number'` for a plain decimal (not one with
    * leading zeros or over 15 significant digits), `'date'` for `YYYY-MM-DD`, `'datetime'` for `YYYY-MM-DD HH:mm:ss`
    * (or with `T`, optional fraction), or `'auto'` (tries `'number'`, then `'date'`, then `'datetime'`). A string that
-   * does not parse, and every other value, stays as it is.
+   * does not parse, and every other value, stays as it is. `'text'` keeps every string of this column as written,
+   * even when the sheet's `as` converts the others. Without this option the sheet's `as` applies. Header cells are never typed.
    */
-  readonly as?: 'number' | 'date' | 'datetime' | 'auto'
+  readonly as?: 'number' | 'date' | 'datetime' | 'auto' | 'text'
 }
 
 export interface WorksheetOptions {
   readonly columns?: readonly ColumnDefinition[]
+  /**
+   * Default `as` for every data column that does not set its own: the string values of the sheet are typed as
+   * named (see `ColumnDefinition.as`). A column's `as` always wins, and `'text'` on a column keeps its strings as text.
+   * Header cells are never typed. Default: none, so strings stay text.
+   */
+  readonly as?: 'number' | 'date' | 'datetime' | 'auto'
   /** Style of the header row. Default: bold. */
   readonly headerStyle?: CellStyle
   readonly freeze?: { readonly rows?: number; readonly columns?: number }
@@ -81,6 +92,17 @@ export interface WorksheetOptions {
   readonly maxRows?: 'split' | 'error'
   /** Rows per sheet, header included. Default and maximum 1 048 576 (Excel's limit); lower it in tests. */
   readonly rowLimit?: number
+  /**
+   * Rows written above the column header row, at the top of every part (the first sheet and each `Name (2)`, …).
+   * A cell takes the column's header style (`headerStyle`, then the column's `headerStyle`), then its own
+   * `StyledCell` style. Header rows are not data rows: they are not counted in `rows`, progress or the result.
+   * `as` and `cellStyle` do not apply to them. At most 100 rows.
+   */
+  readonly headerRows?: readonly (readonly RowCell[])[]
+  /** Merged ranges inside the header block (rows 1 to the header row count, `headerRows` and the column header row). Written on every part. */
+  readonly headerMerges?: readonly string[]
+  /** Height in points of every header-block row (`headerRows` and the column header row). Above 0 and at most 409. */
+  readonly headerHeight?: number
   readonly state?: 'visible' | 'hidden' | 'veryHidden'
   /** `#RRGGBB` or `AARRGGBB`. */
   readonly tabColor?: string
@@ -190,7 +212,11 @@ export interface Worksheet {
   readonly rows: number
   /** Appends one row. Resolves when it is buffered or written; a later failure also rejects the next call. */
   addRow(values: RowValues, options?: RowOptions | CellStyle): Promise<void>
-  /** A merged range such as `A1:C1`, written when the sheet ends. At most 10 000 per sheet. */
+  /**
+   * A merged range such as `A1:C1`, written when the sheet ends and on every part. Refused when it is not a range
+   * inside the sheet (past XFD or row 1 048 576), starts after it ends, or overlaps another merge. `A1:A1` is allowed.
+   * At most 10 000 per sheet.
+   */
   mergeCells(range: string): void
   /** Ends the sheet. Called for you by the next `addWorksheet()` and by `close()`. */
   end(): Promise<void>
@@ -208,6 +234,35 @@ export type WorkbookTarget = string | Writable | { readonly disk: Disk; readonly
 const limitError = (message: string, meta: Record<string, unknown>): FactoriaError => new FactoriaError('FCT_E136', message, { meta })
 
 const RANGE = /^\$?[A-Z]{1,3}\$?[1-9]\d{0,6}(:\$?[A-Z]{1,3}\$?[1-9]\d{0,6})?$/
+
+/** A merged range as its rectangle, one-based and inclusive. */
+interface MergeBox {
+  readonly left: number
+  readonly top: number
+  readonly right: number
+  readonly bottom: number
+}
+
+/** A cell reference as its column (A = 1) and row, refused when it is past the sheet's last column or row. */
+const cellAt = (reference: string, range: string): { readonly column: number; readonly row: number } => {
+  const match = /^([A-Z]+)(\d+)$/.exec(reference)!
+  const column = [...match[1]!].reduce((total, letter) => total * 26 + letter.charCodeAt(0) - 64, 0)
+  const row = Number(match[2])
+  if (column > MAX_COLUMNS || row < 1 || row > MAX_ROWS) throw limitError(`"${range}" is outside the sheet: columns end at XFD and rows at ${MAX_ROWS}.`, { range })
+  return { column, row }
+}
+
+/** The rectangle of a merged range, after the checks every merge gets: a cell range inside the sheet, starting before it ends. */
+const mergeBox = (range: string): MergeBox => {
+  if (!RANGE.test(range)) throw limitError(`"${range}" is not a cell range such as A1:C1.`, { range })
+  const [start, end = start] = range.replace(/\$/g, '').split(':') as [string, string?]
+  const from = cellAt(start, range)
+  const to = cellAt(end, range)
+  if (from.column > to.column || from.row > to.row) throw limitError(`"${range}" starts after it ends.`, { range })
+  return { left: from.column, top: from.row, right: to.column, bottom: to.row }
+}
+
+const overlaps = (a: MergeBox, b: MergeBox): boolean => a.left <= b.right && b.left <= a.right && a.top <= b.bottom && b.top <= a.bottom
 
 const isStyledCell = (cell: RowCell): cell is StyledCell =>
   typeof cell === 'object' && cell !== null && !(cell instanceof Date) && 'value' in cell && 'style' in cell && Object.keys(cell).length === 2
@@ -248,6 +303,12 @@ const mergeStyles = (...styles: readonly (CellStyle | undefined)[]): CellStyle |
     merged = { ...merged, ...style }
   }
   return merged as CellStyle | undefined
+}
+
+/** A header-block cell: the sheet's header style, then the column's `headerStyle`, then the cell's own style on top. */
+const headerCell = (cell: RowCell, column: ColumnDefinition | undefined, headerStyle: CellStyle): RowCell => {
+  const own = isStyledCell(cell) ? cell : undefined
+  return { value: own === undefined ? (cell as CellValue) : own.value, style: mergeStyles(headerStyle, column?.headerStyle, own?.style)! }
 }
 
 /** W3CDTF without milliseconds, as Office writes it. */
@@ -366,6 +427,14 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
     readonly #rowLimit: number
     readonly #headerStyle: CellStyle
     readonly #merges: string[] = []
+    /** The rectangles of `#merges`, in the same order, for the overlap checks. */
+    readonly #mergeBoxes: MergeBox[] = []
+    /** The `headerRows` option, with each cell's header style applied once the sheet's header style is known. */
+    #headerRows: readonly (readonly RowCell[])[]
+    /** Rows of the header block per part: `headerRows` plus the column header row when there is one. */
+    readonly #headerCount: number
+    readonly #headerHeight: number | undefined
+    readonly #headerMerges: readonly { readonly range: string; readonly box: MergeBox }[]
     /** Style index per column, cached by date kind: the common path does no style lookup at all. */
     readonly #columnStyles = new Map<string, number>()
     #name: string
@@ -393,9 +462,25 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
       this.#columns = sheetOptions.columns ?? []
       if (this.#columns.length > MAX_COLUMNS) throw limitError(`A sheet has at most ${MAX_COLUMNS} columns; ${this.#columns.length} were given.`, { columns: this.#columns.length })
       this.#hasHeader = this.#columns.some((column) => column.header !== undefined)
-      this.#rowLimit = Math.min(MAX_ROWS, Math.max(this.#hasHeader ? 2 : 1, sheetOptions.rowLimit ?? MAX_ROWS))
+      const headerRows = sheetOptions.headerRows ?? []
+      if (headerRows.length > MAX_HEADER_ROWS) throw limitError(`headerRows holds at most ${MAX_HEADER_ROWS} rows; ${headerRows.length} were given.`, { headerRows: headerRows.length })
+      this.#headerCount = headerRows.length + (this.#hasHeader ? 1 : 0)
+      const headerHeight = sheetOptions.headerHeight
+      if (headerHeight !== undefined && (!Number.isFinite(headerHeight) || headerHeight <= 0 || headerHeight > MAX_ROW_HEIGHT)) throw limitError(`headerHeight must be above 0 and at most ${MAX_ROW_HEIGHT} points.`, { headerHeight })
+      this.#headerHeight = headerHeight
+      this.#headerRows = headerRows
+      const headerMerges: { readonly range: string; readonly box: MergeBox }[] = []
+      for (const range of sheetOptions.headerMerges ?? []) {
+        const box = mergeBox(range)
+        if (box.bottom > this.#headerCount) throw limitError(`"${range}" is outside the header block, rows 1 to ${this.#headerCount}.`, { range, headerCount: this.#headerCount })
+        if (headerMerges.some((other) => overlaps(box, other.box))) throw limitError(`"${range}" overlaps another header merge.`, { range })
+        headerMerges.push({ range, box })
+      }
+      this.#headerMerges = headerMerges
+      this.#rowLimit = Math.min(MAX_ROWS, Math.max(this.#headerCount + 1, sheetOptions.rowLimit ?? MAX_ROWS))
       this.#headerStyle = sheetOptions.headerStyle ?? { font: { bold: true } }
       validateStyleColors(this.#headerStyle, 'headerStyle')
+      this.#headerRows = this.#headerRows.map((row) => row.map((cell, index) => headerCell(cell, this.#columns[index], this.#headerStyle)))
       for (const column of this.#columns) {
         if (column.style !== undefined) validateStyleColors(column.style, 'columns.style')
         if (column.headerStyle !== undefined) validateStyleColors(column.headerStyle, 'columns.headerStyle')
@@ -480,8 +565,8 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
       const index = parts.length + 1
       parts.push({ name: this.#name, state: this.#options.state ?? 'visible', rows: 0 })
       this.#partIndex = index
-      if (this.#options.print?.repeatHeader === true && this.#hasHeader) {
-        titles.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${index - 1}">${escapeText(`'${this.#name.replaceAll("'", "''")}'!$1:$1`)}</definedName>`)
+      if (this.#options.print?.repeatHeader === true && this.#headerCount > 0) {
+        titles.push(`<definedName name="_xlnm.Print_Titles" localSheetId="${index - 1}">${escapeText(`'${this.#name.replaceAll("'", "''")}'!$1:$${this.#headerCount}`)}</definedName>`)
       }
       this.#sink = await writer.openEntry(`xl/worksheets/sheet${index}.xml`, { level })
       this.#rowInPart = 0
@@ -510,13 +595,18 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
           '<sheetData>',
         true,
       )
+      for (const row of this.#headerRows) await this.#writeRow(row, { style: this.#headerStyle, height: this.#headerHeight }, true)
       if (this.#hasHeader) {
         // Each header cell is the sheet's header style, then the column's own (a fill per column, say).
         const header = this.#columns.map((column): RowCell => {
           const text = column.header ?? null
           return column.headerStyle === undefined ? text : { value: text, style: mergeStyles(this.#headerStyle, column.headerStyle)! }
         })
-        await this.#writeRow(header, { style: this.#headerStyle }, true)
+        await this.#writeRow(header, { style: this.#headerStyle, height: this.#headerHeight }, true)
+      }
+      for (const { range, box } of this.#headerMerges) {
+        this.#merges.push(range)
+        this.#mergeBoxes.push(box)
       }
     }
 
@@ -574,8 +664,8 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
         const cell = cells[column]
         const styled = cell !== undefined && cell !== null && isStyledCell(cell)
         const raw = styled ? cell.value : (cell as CellValue)
-        const as = header ? undefined : this.#columns[column]?.as
-        const value = as !== undefined && typeof raw === 'string' ? typedText(raw, as) : raw
+        const as = header ? undefined : (this.#columns[column]?.as ?? this.#options.as)
+        const value = as !== undefined && as !== 'text' && typeof raw === 'string' ? typedText(raw, as) : raw
         if (isPictureValue(value)) {
           pictures ??= createPictureRegistry(options.pictures, options.signal)
           // Registered now, never awaited: the cell below is complete without the picture (ADR 0019).
@@ -602,12 +692,13 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
       await this.#write('</sheetData>')
       const filter = this.#options.autoFilter
       if (filter !== undefined && filter !== false) {
-        const range = filter === true ? `A1:${columnLetter(Math.max(0, this.#maxColumn - 1))}${Math.max(1, this.#rowInPart)}` : filter
+        const range = filter === true ? `A${Math.max(1, this.#headerCount)}:${columnLetter(Math.max(0, this.#maxColumn - 1))}${Math.max(1, this.#rowInPart)}` : filter
         await this.#write(`<autoFilter ref="${escapeAttribute(range)}"/>`)
       }
       if (this.#merges.length > 0) {
         await this.#write(`<mergeCells count="${this.#merges.length}">${this.#merges.map((range) => `<mergeCell ref="${range}"/>`).join('')}</mergeCells>`)
         this.#merges.length = 0
+        this.#mergeBoxes.length = 0
       }
       await this.#write(`${this.#printXml()}${pictures?.hasPart(this.#partIndex) === true ? '<drawing r:id="rId1"/>' : ''}</worksheet>`, true)
       await this.#sink?.close()
@@ -646,9 +737,12 @@ export function createWorkbook(target: WorkbookTarget, options: WorkbookOptions 
     }
 
     mergeCells(range: string): void {
-      if (!RANGE.test(range)) throw limitError(`"${range}" is not a cell range such as A1:C1.`, { range })
+      const box = mergeBox(range)
       if (this.#merges.length >= MAX_MERGES) throw limitError(`A sheet holds at most ${MAX_MERGES} merged ranges.`, { sheet: this.#name })
+      // Header merges are checked here too: before the first row they are not yet on the part.
+      if ([...this.#mergeBoxes, ...this.#headerMerges.map((header) => header.box)].some((other) => overlaps(box, other))) throw limitError(`"${range}" overlaps a merge already on this sheet.`, { range })
       this.#merges.push(range)
+      this.#mergeBoxes.push(box)
     }
 
     /** Closes the sheet's entry. Internal callers already run on the chain, so this does not enqueue. */

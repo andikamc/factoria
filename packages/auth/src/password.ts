@@ -1,7 +1,8 @@
-import { randomBytes, timingSafeEqual, createHash } from 'node:crypto'
+import { timingSafeEqual, createHash } from 'node:crypto'
 import { FactoriaError, createHasher } from '@factoria-js/core'
 import type { Hasher, HttpContext } from '@factoria-js/core'
 import type { Database } from '@factoria-js/database'
+import { randomToken } from '@factoria-js/support/crypto'
 import type { AuthUser, SessionGuard } from './contracts.ts'
 
 /** A user with a stored Argon2id password hash. */
@@ -24,8 +25,7 @@ export interface PasswordAuthOptions<U extends PasswordUser> {
   readonly hasher?: Hasher
 }
 
-/** Constant-ish work for unknown emails, so timing does not reveal which accounts exist. */
-let dummyHash: Promise<string> | undefined
+const digest = (token: string): string => createHash('sha256').update(token).digest('hex')
 
 /**
  * Password sign-in with Argon2id from core. Hashes are upgraded on login when the cost
@@ -33,6 +33,10 @@ let dummyHash: Promise<string> | undefined
  */
 export function passwordAuth<U extends PasswordUser>(options: PasswordAuthOptions<U>) {
   const hasher = options.hasher ?? createHasher()
+  // Unknown emails verify against a dummy hash made by this instance's own hasher, so they cost
+  // the same as a real check. Created eagerly so the first unknown email is not slower.
+  const dummyHash = hasher.make(randomToken(16, 'hex'))
+  dummyHash.catch(() => {}) // a failure surfaces in attempt(), not as an unhandled rejection
   return {
     hash: (password: string) => hasher.make(password),
 
@@ -40,7 +44,6 @@ export function passwordAuth<U extends PasswordUser>(options: PasswordAuthOption
       const normalized = email.trim().toLowerCase()
       const user = normalized === '' ? undefined : await options.provider.findByEmail(normalized)
       if (user === undefined || user === null) {
-        dummyHash ??= hasher.make(randomBytes(16).toString('hex'))
         await hasher.verify(await dummyHash, password)
         throw new FactoriaError('FCT_E093', 'These credentials do not match our records.', { expose: true })
       }
@@ -81,15 +84,13 @@ export function passwordResets(options: PasswordResetOptions) {
     })()
     return ensured
   }
-  const digest = (token: string): string => createHash('sha256').update(token).digest('hex')
-
   return {
     /** Returns the plain token to put in the reset link. */
     async create(email: string): Promise<string> {
       await ensure()
       const db = options.database()
       const normalized = email.trim().toLowerCase()
-      const token = randomBytes(32).toString('base64url')
+      const token = randomToken(32)
       await db.from(table).where('email', normalized).delete()
       await db.from(table).insert({ email: normalized, token_hash: digest(token), expires_at: now() + ttlMs })
       return token

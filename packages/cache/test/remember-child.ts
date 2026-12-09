@@ -5,7 +5,7 @@
  *
  * argv: <sqlite file> <start file> <build ms> <waitMs> <lockTtlMs>
  */
-import { existsSync } from 'node:fs'
+import { existsSync } from '@factoria-js/support/fs'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { createDatabaseManager, defineDatabaseConfig, sqlite } from '@factoria-js/database'
 import { createCacheManager, databaseStore, defineCacheConfig } from '../src/index.ts'

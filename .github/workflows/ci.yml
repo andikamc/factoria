@@ -28,8 +28,40 @@ env:
 # and `coverage` jobs need Docker and take about 25 minutes, so they run only on the nightly schedule and on a
 # manual run (Actions → CI → Run workflow). They run one after another (`needs`): the runners share one Docker
 # daemon and the last step of each removes leftover test containers, so parallel jobs would disturb each other.
-# scripts/ci-tests.test.ts fails when a package with tests has no step here.
+# `affected` (scripts/affected-packages.ts) lists the packages a change can affect; on a push or pull request each
+# package step runs only for its own changes and their dependents, and a change outside packages/ runs them all.
+# scripts/ci-tests.test.ts fails when a package with tests has no step here, or a step is not gated.
 jobs:
+  affected:
+    name: Affected packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      all: ${{ steps.affected.outputs.all }}
+      packages: ${{ steps.affected.outputs.packages }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+      - name: Packages affected by this change
+        id: affected
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          case "$EVENT_NAME" in
+            pull_request) base="$PR_BASE_SHA" ;;
+            push) base="$PUSH_BEFORE" ;;
+            *) base="" ;;
+          esac
+          node scripts/affected-packages.ts --base "$base" --head "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
   checks:
     name: Typecheck, lint, licences, code owners, budgets
     runs-on: ubuntu-24.04
@@ -76,6 +108,7 @@ jobs:
 
   test-foundation:
     name: Tests · foundation
+    needs: affected
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -91,44 +124,48 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: core
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' core '))
         run: node --no-warnings --test --test-timeout=300000 "packages/core/test/**/*.test.ts"
       - name: validator
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' validator '))
         run: node --no-warnings --test --test-timeout=300000 "packages/validator/test/**/*.test.ts"
       - name: dto
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' dto '))
         run: node --no-warnings --test --test-timeout=300000 "packages/dto/test/**/*.test.ts"
       - name: collect
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' collect '))
         run: node --no-warnings --test --test-timeout=300000 "packages/collect/test/**/*.test.ts"
       - name: env-crypt
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' env-crypt '))
         run: node --no-warnings --test --test-timeout=300000 "packages/env-crypt/test/**/*.test.ts"
       - name: i18n
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' i18n '))
         run: node --no-warnings --test --test-timeout=300000 "packages/i18n/test/**/*.test.ts"
       - name: flags
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' flags '))
         run: node --no-warnings --test --test-timeout=300000 "packages/flags/test/**/*.test.ts"
       - name: testing
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' testing '))
         run: node --no-warnings --test --test-timeout=300000 "packages/testing/test/**/*.test.ts"
       - name: support
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' support '))
         run: node --no-warnings --test --test-timeout=300000 "packages/support/test/**/*.test.ts"
       - name: console
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' console '))
         run: node --no-warnings --test --test-timeout=300000 "packages/console/test/**/*.test.ts"
+      - name: compiler
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' compiler '))
+        run: node --no-warnings --test --test-timeout=300000 "packages/compiler/test/**/*.test.ts"
       - name: lsp
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' lsp '))
         run: node --no-warnings --test --test-timeout=300000 "packages/lsp/test/**/*.test.ts"
       - name: mcp
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' mcp '))
         run: node --no-warnings --test --test-timeout=300000 "packages/mcp/test/**/*.test.ts"
 
   test-web:
     name: Tests · HTTP and web
+    needs: affected
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -144,68 +181,69 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: http
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' http '))
         run: node --no-warnings --test --test-timeout=300000 "packages/http/test/**/*.test.ts"
       - name: http-client
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' http-client '))
         run: node --no-warnings --test --test-timeout=300000 "packages/http-client/test/**/*.test.ts"
       - name: telemetry
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' telemetry '))
         run: node --no-warnings --test --test-timeout=300000 "packages/telemetry/test/**/*.test.ts"
       - name: fastify
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' fastify '))
         run: node --no-warnings --test --test-timeout=300000 "packages/fastify/test/**/*.test.ts"
       - name: hono
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' hono '))
         run: node --no-warnings --test --test-timeout=300000 "packages/hono/test/**/*.test.ts"
       - name: session
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' session '))
         run: node --no-warnings --test --test-timeout=300000 "packages/session/test/**/*.test.ts"
       - name: security
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' security '))
         run: node --no-warnings --test --test-timeout=300000 "packages/security/test/**/*.test.ts"
       - name: form-trap
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' form-trap '))
         run: node --no-warnings --test --test-timeout=300000 "packages/form-trap/test/**/*.test.ts"
       - name: auth
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' auth '))
         run: node --no-warnings --test --test-timeout=300000 "packages/auth/test/**/*.test.ts"
       - name: access
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' access '))
         run: node --no-warnings --test --test-timeout=300000 "packages/access/test/**/*.test.ts"
       - name: webhooks
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' webhooks '))
         run: node --no-warnings --test --test-timeout=300000 "packages/webhooks/test/**/*.test.ts"
       - name: openapi
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' openapi '))
         run: node --no-warnings --test --test-timeout=300000 "packages/openapi/test/**/*.test.ts"
       - name: graphql
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' graphql '))
         run: node --no-warnings --test --test-timeout=300000 "packages/graphql/test/**/*.test.ts"
       - name: grpc
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' grpc '))
         run: node --no-warnings --test --test-timeout=300000 "packages/grpc/test/**/*.test.ts"
       - name: health
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' health '))
         run: node --no-warnings --test --test-timeout=300000 "packages/health/test/**/*.test.ts"
       - name: sentry
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' sentry '))
         run: node --no-warnings --test --test-timeout=300000 "packages/sentry/test/**/*.test.ts"
       - name: ignition
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' ignition '))
         run: node --no-warnings --test --test-timeout=300000 "packages/ignition/test/**/*.test.ts"
       - name: inspector
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' inspector '))
         run: node --no-warnings --test --test-timeout=300000 "packages/inspector/test/**/*.test.ts"
       - name: page-cache
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' page-cache '))
         run: node --no-warnings --test --test-timeout=300000 "packages/page-cache/test/**/*.test.ts"
       - name: sitemap
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' sitemap '))
         run: node --no-warnings --test --test-timeout=300000 "packages/sitemap/test/**/*.test.ts"
 
   test-views:
     name: Tests · views
+    needs: affected
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -221,26 +259,27 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: view
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' view '))
         run: node --no-warnings --test --test-timeout=300000 "packages/view/test/**/*.test.ts"
       - name: template
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' template '))
         run: node --no-warnings --test --test-timeout=300000 "packages/template/test/**/*.test.ts"
       - name: vite
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' vite '))
         run: node --no-warnings --test --test-timeout=300000 "packages/vite/test/**/*.test.ts"
       - name: inertia
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' inertia '))
         run: node --no-warnings --test --test-timeout=300000 "packages/inertia/test/**/*.test.ts"
       - name: vue
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' vue '))
         run: node --no-warnings --test --test-timeout=300000 "packages/vue/test/**/*.test.ts"
       - name: admin
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' admin '))
         run: node --no-warnings --test --test-timeout=300000 "packages/admin/test/**/*.test.ts"
 
   test-data:
     name: Tests · data and features
+    needs: affected
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -256,77 +295,78 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: database
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' database '))
         run: node --no-warnings --test --test-timeout=300000 "packages/database/test/**/*.test.ts"
       - name: orm
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' orm '))
         run: node --no-warnings --test --test-timeout=300000 "packages/orm/test/**/*.test.ts"
       - name: cache
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' cache '))
         run: node --no-warnings --test --test-timeout=300000 "packages/cache/test/**/*.test.ts"
       - name: queue
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' queue '))
         run: node --no-warnings --test --test-timeout=300000 "packages/queue/test/**/*.test.ts"
       - name: scheduler
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' scheduler '))
         run: node --no-warnings --test --test-timeout=300000 "packages/scheduler/test/**/*.test.ts"
       - name: search
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' search '))
         run: node --no-warnings --test --test-timeout=300000 "packages/search/test/**/*.test.ts"
       - name: tenancy
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' tenancy '))
         run: node --no-warnings --test --test-timeout=300000 "packages/tenancy/test/**/*.test.ts"
       - name: taggable
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' taggable '))
         run: node --no-warnings --test --test-timeout=300000 "packages/taggable/test/**/*.test.ts"
       - name: activity-log
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' activity-log '))
         run: node --no-warnings --test --test-timeout=300000 "packages/activity-log/test/**/*.test.ts"
       - name: reports
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' reports '))
         run: node --no-warnings --test --test-timeout=300000 "packages/reports/test/**/*.test.ts"
       - name: spreadsheet
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' spreadsheet '))
         run: node --no-warnings --test --test-timeout=300000 "packages/spreadsheet/test/**/*.test.ts"
       - name: storage
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' storage '))
         run: node --no-warnings --test --test-timeout=300000 "packages/storage/test/**/*.test.ts"
       - name: geoip
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' geoip '))
         run: node --no-warnings --test --test-timeout=300000 "packages/geoip/test/**/*.test.ts"
       - name: media
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' media '))
         run: node --no-warnings --test --test-timeout=300000 "packages/media/test/**/*.test.ts"
       - name: ai
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' ai '))
         run: node --no-warnings --test --test-timeout=300000 "packages/ai/test/**/*.test.ts"
       - name: pdf
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' pdf '))
         run: node --no-warnings --test --test-timeout=300000 "packages/pdf/test/**/*.test.ts"
       - name: qrcode
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' qrcode '))
         run: node --no-warnings --test --test-timeout=300000 "packages/qrcode/test/**/*.test.ts"
       - name: turbine
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' turbine '))
         run: node --no-warnings --test --test-timeout=300000 "packages/turbine/test/**/*.test.ts"
       - name: image-optimizer
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' image-optimizer '))
         run: node --no-warnings --test --test-timeout=300000 "packages/image-optimizer/test/**/*.test.ts"
       - name: mail
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' mail '))
         run: node --no-warnings --test --test-timeout=300000 "packages/mail/test/**/*.test.ts"
       - name: notifications
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' notifications '))
         run: node --no-warnings --test --test-timeout=300000 "packages/notifications/test/**/*.test.ts"
       - name: broadcast
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' broadcast '))
         run: node --no-warnings --test --test-timeout=300000 "packages/broadcast/test/**/*.test.ts"
       - name: payment
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' payment '))
         run: node --no-warnings --test --test-timeout=300000 "packages/payment/test/**/*.test.ts"
 
   test-drivers:
     name: Tests · optional drivers
+    needs: affected
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
@@ -342,25 +382,25 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: libsql
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' libsql '))
         run: node --no-warnings --test --test-timeout=300000 "packages/libsql/test/**/*.test.ts"
       - name: mongodb
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' mongodb '))
         run: node --no-warnings --test --test-timeout=300000 "packages/mongodb/test/**/*.test.ts"
       - name: mssql
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' mssql '))
         run: node --no-warnings --test --test-timeout=300000 "packages/mssql/test/**/*.test.ts"
       - name: oracle
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' oracle '))
         run: node --no-warnings --test --test-timeout=300000 "packages/oracle/test/**/*.test.ts"
       - name: meilisearch
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' meilisearch '))
         run: node --no-warnings --test --test-timeout=300000 "packages/meilisearch/test/**/*.test.ts"
       - name: typesense
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' typesense '))
         run: node --no-warnings --test --test-timeout=300000 "packages/typesense/test/**/*.test.ts"
       - name: opensearch
-        if: always()
+        if: always() && (needs.affected.outputs.all == 'true' || contains(needs.affected.outputs.packages, ' opensearch '))
         run: node --no-warnings --test --test-timeout=300000 "packages/opensearch/test/**/*.test.ts"
 
   test-scripts:

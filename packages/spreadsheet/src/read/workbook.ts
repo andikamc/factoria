@@ -670,8 +670,10 @@ export interface PreviewOptions {
   readonly maxSheets?: number
   /** Maximum number of rows per sheet to read. Default 20. */
   readonly maxRows?: number
-  /** Maximum characters kept per cell string; longer values are sliced. Default 200. */
+  /** Maximum characters kept per cell string, counted in Unicode code points (an emoji is one); longer values are sliced. Default 200. */
   readonly maxCellChars?: number
+  /** How a boolean cell is written: `'lower'` gives `true`/`false` (default), `'upper'` gives `TRUE`/`FALSE`. */
+  readonly booleanCase?: 'lower' | 'upper'
   /** ZIP and reader limits passed to the workbook reader. */
   readonly limits?: ReadLimits
 }
@@ -688,13 +690,22 @@ export interface PreviewSheet {
 export interface WorkbookPreview {
   /** Previewed sheets, up to `maxSheets`, in workbook order. */
   readonly sheets: PreviewSheet[]
+  /** Sheets in the whole workbook, including those not previewed. */
+  readonly sheetCount: number
 }
 
 const previewBound = (value: number | undefined, fallback: number): number =>
   value === undefined || !Number.isFinite(value) ? fallback : Math.max(0, Math.floor(value))
 
-const previewCell = (value: ReadValue, maxCellChars: number): string =>
-  (value === null ? '' : value instanceof Date ? phpDate(value) : String(value)).slice(0, maxCellChars)
+/** Keeps at most `maxCellChars` code points; a string of at most that many UTF-16 units is kept whole without splitting it. */
+const truncateCodePoints = (text: string, maxCellChars: number): string => (text.length <= maxCellChars ? text : Array.from(text).slice(0, maxCellChars).join(''))
+
+const previewCell = (value: ReadValue, maxCellChars: number, booleanCase: 'lower' | 'upper'): string => {
+  if (value === null) return ''
+  if (value instanceof Date) return truncateCodePoints(phpDate(value), maxCellChars)
+  if (typeof value === 'boolean' && booleanCase === 'upper') return value ? 'TRUE' : 'FALSE'
+  return truncateCodePoints(String(value), maxCellChars)
+}
 
 /**
  * Bounded preview of an XLSX workbook: reads at most `maxSheets` sheets (default 10), `maxRows` rows per sheet
@@ -705,6 +716,7 @@ export async function previewWorkbook(path: string, options: PreviewOptions = {}
   const maxSheets = previewBound(options.maxSheets, 10)
   const maxRows = previewBound(options.maxRows, 20)
   const maxCellChars = previewBound(options.maxCellChars, 200)
+  const booleanCase = options.booleanCase === 'upper' ? 'upper' : 'lower'
   const workbook = await openWorkbook(path, options.limits === undefined ? {} : { limits: options.limits })
   try {
     const sheets: PreviewSheet[] = []
@@ -717,11 +729,11 @@ export async function previewWorkbook(path: string, options: PreviewOptions = {}
           break
         }
         const cells = row.values as readonly ReadValue[]
-        rows.push(cells.map((cell) => previewCell(cell, maxCellChars)))
+        rows.push(cells.map((cell) => previewCell(cell, maxCellChars, booleanCase)))
       }
       sheets.push({ name: info.name, rows, truncated })
     }
-    return { sheets }
+    return { sheets, sheetCount: workbook.sheets.length }
   } finally {
     await workbook.close()
   }

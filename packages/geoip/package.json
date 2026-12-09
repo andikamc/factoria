@@ -1,12 +1,12 @@
 {
   "name": "@factoria-js/geoip",
   "version": "1.1.0",
-  "description": "Factoria GeoIP: reads MaxMind DB (.mmdb) files in pure TypeScript and looks up country and city by IP",
+  "description": "Factoria GeoIP: reads MaxMind DB (.mmdb) files to look up country and city by IP",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
   "engines": {
-    "node": ">=26.13.0"
+    "node": ">=26.14.0"
   },
   "exports": {
     ".": {
@@ -32,11 +32,11 @@
   },
   "peerDependencies": {
     "@factoria-js/core": "workspace:^",
-    "@factoria-js/http": "workspace:^"
+    "@factoria-js/support": "workspace:^"
   },
   "devDependencies": {
     "@factoria-js/core": "workspace:*",
-    "@factoria-js/http": "workspace:*"
+    "@factoria-js/support": "workspace:*"
   },
   "repository": {
     "type": "git",

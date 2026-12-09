@@ -1,95 +1,163 @@
 /**
- * Stream helpers on the web `ReadableStream` and Node's stream module: collecting, splitting, teeing with a limit
- * and enforcing a byte cap on an untrusted response.
+ * Byte-capped stream helpers. Every helper counts real bytes, so a lying `Content-Length` or a chunked body is held to
+ * the same cap. Dependency-free: `node:` built-ins only. Errors are plain `Error`s with a `code` property.
  */
 
-/** Gathers a stream to one `Uint8Array`. `maxBytes` refuses a stream that grows past it, so an untrusted response cannot exhaust memory. */
-export async function collectBytes(stream: ReadableStream<Uint8Array>, options: { readonly maxBytes?: number } = {}): Promise<Uint8Array> {
-  const reader = stream.getReader()
+export interface LimitOptions {
+  /** Builds the error raised when the cap is exceeded. Defaults to an `Error` with code `ELIMIT`. */
+  readonly error?: () => Error
+}
+
+export interface ReadBytesOptions extends LimitOptions {
+  /** Refuses (and cancels the source) as soon as more bytes arrive than this. Without it nothing is capped. */
+  readonly maxBytes?: number
+  /** Rejects with `signal.reason` and cancels the source when aborted. */
+  readonly signal?: AbortSignal
+}
+
+const noop = (): void => {}
+
+function checkLimit(maxBytes: number): number {
+  if (!Number.isSafeInteger(maxBytes) || maxBytes <= 0) {
+    throw new RangeError(`maxBytes must be a positive safe integer, got ${maxBytes}.`)
+  }
+  return maxBytes
+}
+
+function overLimit(limit: number, error?: () => Error): Error {
+  if (error !== undefined) return error()
+  return Object.assign(new Error(`The stream is larger than the ${limit} byte limit.`), { code: 'ELIMIT', limit })
+}
+
+/**
+ * Passes chunks through and errors the returned stream as soon as the running total exceeds `maxBytes`; the source is
+ * cancelled at that point. Exactly `maxBytes` passes. Pull-based: the source is read only when the consumer reads, and
+ * cancelling the returned stream cancels the source.
+ */
+export function limitBytes(source: ReadableStream<Uint8Array>, maxBytes: number, options: LimitOptions = {}): ReadableStream<Uint8Array> {
+  const limit = checkLimit(maxBytes)
+  const reader = source.getReader()
+  let total = 0
+  return new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        const { done, value } = await reader.read()
+        if (done) {
+          controller.close()
+          return
+        }
+        total += value.byteLength
+        if (total > limit) {
+          const error = overLimit(limit, options.error)
+          await reader.cancel(error).catch(noop)
+          controller.error(error)
+          return
+        }
+        controller.enqueue(value)
+      },
+      cancel: (reason) => reader.cancel(reason),
+    },
+    { highWaterMark: 0 },
+  )
+}
+
+interface Pull {
+  /** The next chunk, or `undefined` once the source has ended. */
+  next(): Promise<Uint8Array | undefined>
+  cancel(reason: unknown): Promise<unknown>
+}
+
+function openSource(source: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>): Pull {
+  if ('getReader' in source) {
+    const reader = source.getReader()
+    return {
+      next: () => reader.read().then((result) => (result.done ? undefined : result.value)),
+      cancel: (reason) => reader.cancel(reason),
+    }
+  }
+  const iterator = source[Symbol.asyncIterator]()
+  return {
+    next: () => iterator.next().then((result) => (result.done ? undefined : result.value)),
+    cancel: (reason) => Promise.resolve(iterator.return?.(reason)),
+  }
+}
+
+/** An abort promise that rejects with `signal.reason`, so a read still pending on abort can be raced against it. */
+function watchAbort(signal: AbortSignal): { aborted: Promise<never>; stop: () => void } {
+  let reject!: (reason: unknown) => void
+  const aborted = new Promise<never>((_, rejectPromise) => {
+    reject = rejectPromise
+  })
+  aborted.catch(noop)
+  const onAbort = (): void => reject(signal.reason)
+  signal.addEventListener('abort', onAbort, { once: true })
+  return { aborted, stop: () => signal.removeEventListener('abort', onAbort) }
+}
+
+/**
+ * Collects the whole source into one `Uint8Array`. Refuses as soon as the total exceeds `maxBytes` and rejects with
+ * `signal.reason` when aborted; either way the source is cancelled. Accepts a web stream, an async iterable or a Node
+ * `Readable`.
+ */
+export async function readBytes(source: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>, options: ReadBytesOptions = {}): Promise<Uint8Array> {
+  const limit = options.maxBytes === undefined ? undefined : checkLimit(options.maxBytes)
+  const signal = options.signal
+  const pull = openSource(source)
+  if (signal?.aborted === true) {
+    void pull.cancel(signal.reason).catch(noop)
+    throw signal.reason
+  }
+  const watch = signal === undefined ? undefined : watchAbort(signal)
   const chunks: Uint8Array[] = []
   let total = 0
   try {
     for (;;) {
-      const { done, value } = await reader.read()
-      if (done === true) break
+      const next = pull.next()
+      const value = watch === undefined ? await next : await Promise.race([next, watch.aborted])
+      if (value === undefined) break
       total += value.byteLength
-      if (options.maxBytes !== undefined && total > options.maxBytes) {
-        throw new RangeError(`The stream is larger than ${options.maxBytes} bytes.`)
-      }
+      if (limit !== undefined && total > limit) throw overLimit(limit, options.error)
       chunks.push(value)
     }
+  } catch (error) {
+    // Not awaited: an async iterator with a read still pending would only settle once that read does.
+    void pull.cancel(error).catch(noop)
+    throw error
   } finally {
-    reader.releaseLock()
+    watch?.stop()
   }
-  if (chunks.length === 1) return chunks[0]!
-  const out = new Uint8Array(total)
+  const bytes = new Uint8Array(total)
   let offset = 0
   for (const chunk of chunks) {
-    out.set(chunk, offset)
+    bytes.set(chunk, offset)
     offset += chunk.byteLength
   }
-  return out
+  return bytes
 }
 
-/** Gathers a stream to text in the given encoding. `maxBytes` is enforced while reading. */
-export async function collectText(stream: ReadableStream<Uint8Array>, options: { readonly maxBytes?: number; readonly encoding?: string } = {}): Promise<string> {
-  const bytes = await collectBytes(stream, options)
-  return new TextDecoder(options.encoding ?? 'utf-8').decode(bytes)
-}
-
-/** Converts a Node `Readable` or an async iterable into a web `ReadableStream`, so the same code path reads both. */
-export function toWebStream(source: NodeJS.ReadableStream | AsyncIterable<Uint8Array>): ReadableStream<Uint8Array> {
-  const iterable: AsyncIterable<Uint8Array> = typeof (source as AsyncIterable<Uint8Array>)[Symbol.asyncIterator] === 'function'
-    ? (source as AsyncIterable<Uint8Array>)
-    : (ReadableFrom(source as NodeJS.ReadableStream))
-  return new ReadableStream<Uint8Array>({
-    async start(controller) {
-      try {
-        for await (const chunk of iterable) controller.enqueue(typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk)
-        controller.close()
-      } catch (error) {
-        controller.error(error)
-      }
-    },
-  })
-}
-
-function ReadableFrom(stream: NodeJS.ReadableStream): AsyncIterable<Uint8Array> {
-  return {
-    async *[Symbol.asyncIterator]() {
-      for await (const chunk of stream as AsyncIterable<Uint8Array | string>) {
-        yield typeof chunk === 'string' ? new TextEncoder().encode(chunk) : chunk
-      }
-    },
+/** `readBytes` decoded as UTF-8 with a fatal decoder, as http's body parser does. Invalid UTF-8 is `EUTF8`. */
+export async function readText(source: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>, options: ReadBytesOptions = {}): Promise<string> {
+  const bytes = await readBytes(source, options)
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch (error) {
+    throw Object.assign(new Error('The body is not valid UTF-8.', { cause: error }), { code: 'EUTF8' })
   }
 }
 
 /**
- * Sends `source` through `transform` while also returning a copy of the original bytes, so a caller can hash or
- * inspect what it passed on without buffering it twice. Both must be read.
+ * Checks a declared `Content-Length` against `maxBytes` before any byte is read. Over the cap throws the limit error
+ * (`ELIMIT`, or `options.error`). A malformed value throws `EHEADER`: the same rule as http's `checkContentLength`,
+ * which takes `Number(header)` and needs a non-negative integer. Repeated headers are joined by `Headers.get`, so
+ * `5, 6` and `5, 5` are both malformed.
  */
-export function teeTransform(source: ReadableStream<Uint8Array>, transform: (stream: ReadableStream<Uint8Array>) => ReadableStream<Uint8Array>): [ReadableStream<Uint8Array>, ReadableStream<Uint8Array>] {
-  const [a, b] = source.tee()
-  return [transform(a), b]
-}
-
-/** A `TransformStream` that passes bytes through unchanged while counting them, so a cap can be enforced mid-stream. */
-export function countingStream(limit?: number): { stream: TransformStream<Uint8Array, Uint8Array>; readonly bytes: number } {
-  const state = { bytes: 0 }
-  const stream = new TransformStream<Uint8Array, Uint8Array>({
-    transform(chunk, controller) {
-      state.bytes += chunk.byteLength
-      if (limit !== undefined && state.bytes > limit) {
-        controller.error(new RangeError(`The stream is larger than ${limit} bytes.`))
-        return
-      }
-      controller.enqueue(chunk)
-    },
-  })
-  return {
-    stream,
-    get bytes() {
-      return state.bytes
-    },
+export function assertContentLength(headers: Headers, maxBytes: number, options: LimitOptions = {}): void {
+  const limit = checkLimit(maxBytes)
+  const header = headers.get('content-length')
+  if (header === null) return
+  const length = Number(header)
+  if (!Number.isInteger(length) || length < 0) {
+    throw Object.assign(new Error('The Content-Length header is not a valid number.'), { code: 'EHEADER' })
   }
+  if (length > limit) throw overLimit(limit, options.error)
 }

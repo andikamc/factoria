@@ -9,7 +9,7 @@ Thanks for helping with factoria. The packages are in `packages/`; the architect
 
 ## Requirements
 
-- Node.js 26 LTS (≥ 26.13.0). Older versions are refused by `devEngines` in `package.json`.
+- Node.js 26 LTS (≥ 26.14.0). Older versions are refused by `devEngines` in `package.json`.
 - pnpm 12. Node 26 no longer bundles Corepack, so install it with `npm i -g pnpm@12`.
 
 ## Workflow
@@ -17,9 +17,33 @@ Thanks for helping with factoria. The packages are in `packages/`; the architect
 1. Create a branch from `main`.
 2. Make the smallest change that solves one problem.
 3. Run `pnpm typecheck`, `pnpm lint` and `pnpm test`. `FCT_REQUIRE_DOCKER=1 pnpm test` also runs the database engine suites; [`.env.example`](.env.example) lists every switch the suites read.
+   - CI also runs two guards, `node scripts/support-guard.ts` (fails when a package defines a helper that `@factoria-js/support` exports) and `node scripts/fs-guard.ts` (fails on a direct `node:fs` or `node:fs/promises` import). Import file-system APIs from `@factoria-js/support/fs` or `@factoria-js/support/fs/promises` instead. Only the scripts on the guard's allow-list may import `node:fs`, because they run before `pnpm install`.
 4. Changed the starter kit? Regenerate [`examples/api`](examples/api) (the command is at the top of `scripts/examples.test.ts`).
 5. Add a changeset (`pnpm changeset`) for anything users would notice.
-6. Open a pull request and fill in its template.
+6. Update the documentation as the [Documentation checklist](#documentation-checklist) says.
+7. Open a pull request and fill in its template.
+
+## Documentation checklist
+
+Documentation is part of the change, not a follow-up. For each change, go through this list and tick what applies; the verification commands at the end are what CI runs.
+
+1. **Package README** (`packages/<name>/README.md`) for every user-visible change to a package: new APIs, new options, changed behaviour, and new error codes. Each `ts` example is checked by `scripts/doc-examples.test.ts`; use `<!-- no-test -->` above an illustrative block that cannot run.
+2. **Guides.** A change that affects how users do a task updates the matching page in [`docs/how-to/`](docs/how-to/), `docs/guide/` or `docs/tutorial/`. Then run `node scripts/sync-guides.ts`, which copies them into `packages/console/guides/`; commit the copy with the source. CI fails when it drifts (`--check`).
+3. **Index.** A new page or package is listed in [`docs/README.md`](docs/README.md).
+4. **ADR.** A significant decision gets a new record in [`docs/adr/`](docs/adr/README.md), copied from [`template.md`](docs/adr/template.md). A later change to a decided behaviour is a dated `## Amendment (<date>)` section at the end of that ADR, not an edit of the decision.
+5. **Design.** When the architecture changes, update the matching file in [`docs/design/`](docs/design/README.md) and add an `Amendment (<date>)` note where the old text was stated.
+6. **JSDoc.** Every new export has a `/** doc comment */`. For a new package, add its entry to [`scripts/doc-coverage.json`](scripts/doc-coverage.json) with the current count of undocumented exports. The baseline only goes down; `node scripts/doc-coverage.ts --update` refuses to raise it.
+7. **Changeset.** Run `pnpm changeset` and add one changeset per affected package. Changesets are for the package changelogs, which the release process generates.
+8. **Project CHANGELOG.** [`CHANGELOG.md`](CHANGELOG.md) gets its entry in the `chore(release):` commit made after `pnpm changeset version`, using the dated heading and Keep a Changelog sections shown at the top of that file. Do not hand-edit it in a feature commit.
+9. **Examples.** When a starter kit changes, regenerate `examples/web` and `examples/api` with the commands at the top of [`scripts/examples.test.ts`](scripts/examples.test.ts).
+10. **New package.** Add it to [`.github/CODEOWNERS`](.github/CODEOWNERS) and add a test step for it to [`.github/workflows/ci.yml`](.github/workflows/ci.yml). `node scripts/codeowners-check.ts` fails when a tracked file has no owner.
+11. **Verification.** Before the pull request:
+    - `node --test scripts/doc-examples.test.ts` checks the README examples.
+    - `node scripts/sync-guides.ts --check` checks the guide copy.
+    - `node scripts/doc-coverage.ts` checks the JSDoc ratchet.
+    - `node scripts/codeowners-check.ts` checks ownership.
+    - `node --test scripts/publish-paths.test.ts` checks the publish paths.
+    - `pnpm typecheck`, `pnpm lint` and `pnpm test`.
 
 ## Review
 

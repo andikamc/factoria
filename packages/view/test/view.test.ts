@@ -89,6 +89,43 @@ describe('view({ helpers })', () => {
   })
 })
 
+/** An engine with fragments: `name#fragment` reports the fragment, its data and the request's CSP nonce. */
+const fragmentEngine = definePlugin({
+  name: 'fragment-engine',
+  requires: { plugins: ['@factoria-js/view'] },
+  boot: ({ container }) =>
+    container.make('view.registry').register('frag', {
+      render: async (name, data) => `${name}:${JSON.stringify(data)}`,
+      renderFragment: async (name, fragment, data, ctx) => `${name}#${fragment}:${JSON.stringify(data)}:${String(ctx?.http?.state['cspNonce'])}`,
+    }),
+})
+
+describe('name#fragment', () => {
+  it('ctx.view.render("name#fragment") renders the fragment with the data and the request state', async () => {
+    await using test = await createTestApp({
+      plugins: [http(), view(), fragmentEngine()],
+      routes: (router) =>
+        router.get('/', (ctx) => {
+          ctx.state['cspNonce'] = 'n1'
+          return ctx.view.render('users/index#rows', { a: 1 })
+        }),
+    })
+    assert.equal((await test.http.get('/')).text, 'users/index#rows:{"a":1}:n1')
+  })
+
+  it('an engine without fragments is FCT_E109 for name#fragment, and whole views still render', async () => {
+    await using test = await createTestApp({
+      plugins: [http(), view(), fakeEngine()],
+      routes: (router) => {
+        router.get('/fragment', (ctx) => ctx.view.render('home#rows'))
+        router.get('/view', (ctx) => ctx.view.render('home', {}))
+      },
+    })
+    ;(await test.http.get('/fragment')).assertProblem(500, 'FCT_E109')
+    assert.equal((await test.http.get('/view')).text, 'fake:home:{}')
+  })
+})
+
 describe('ctx.view', () => {
   it('renders text/html with the active engine, merging shared data under the render data', async () => {
     await using test = await createTestApp({

@@ -108,6 +108,54 @@ build outlasts `maxWaitMs`, when an in-process caller's `waitMs` runs out, or wh
 trip takes longer than two thirds of `lockTtlMs` (the renewal margin); size `maxWaitMs` above your
 slowest build.
 
+## Tags
+
+`cache.tags(['user:1', 'reports'])` files entries under one or more tags, and `flush()` invalidates every
+entry under those tags at once. It works on every store (memory, database and failover) without a new table.
+
+```ts
+import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria-js/cache'
+
+const cache = createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } }))
+
+const userTags = cache.tags(['user:1', 'reports'])
+await userTags.put('profile', { name: 'Ana' }, 60_000)
+const report = await userTags.remember('summary', 60_000, async () => ({ rows: 42 }))
+
+// Only entries filed under 'user:1' (or 'reports') become unreachable; other tags are untouched.
+await cache.tags(['user:1']).flush()
+console.log(await userTags.get('profile'), report.rows) // undefined 42
+```
+
+How it works: each tag has a version counter stored in the cache itself. An entry's store key includes the
+current versions of its tags, and `flush()` bumps those versions. Flushed entries are **orphaned**: they are
+no longer reachable, but they stay in the store until their TTL ends. A key filed under two tags is dropped by
+a flush of either tag. Tag names are case-sensitive and any non-empty string is accepted. Tag versions never
+expire, so keep TTLs on tagged entries finite.
+
+## Stale-while-revalidate
+
+`cache.flexible(key, { fresh, stale }, compute)` returns a value immediately, even when it is old:
+
+- within `fresh` ms of computation it returns the stored value;
+- between `fresh` and `fresh + stale` ms it returns the stale value at once and starts **one** background
+  refresh (across processes, the refresh lock makes only one run);
+- past `fresh + stale`, or on a miss, it computes synchronously.
+
+A refresh that throws is logged with `console.error`, and the stale value stays in the store.
+
+```ts
+import { createCacheManager, defineCacheConfig, memoryStore } from '@factoria-js/cache'
+
+const cache = createCacheManager(defineCacheConfig({ default: 'm', stores: { m: memoryStore() } }))
+
+const rates = await cache.flexible('exchange-rates', { fresh: 60_000, stale: 300_000 }, async () => ({ usd: 16_250 }))
+console.log(rates.usd)
+```
+
+The stored entry is an envelope `{ value, at }` and expires after `fresh + stale`. Use a key for `flexible`
+only, not for plain `put` or `remember` writes, since a plain value under the same key would not be read as an envelope.
+
 ## Locks
 
 `cache.lock(name, ttlMs)` returns a handle with its own random owner token. `release()` only works

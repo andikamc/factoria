@@ -1,0 +1,10 @@
+/** Public API of `@factoria-js/compiler`. */
+export * from './contracts.ts'
+export * from './diagnostics.ts'
+export * from './lexer.ts'
+export * from './ir-optimizer.ts'
+export * from './cache.ts'
+export * from './pipeline.ts'
+export { compileSchemaSerializer, createSchemaSerializer } from './serializer.ts'
+export type { JsonSchemaNode } from './serializer.ts'
+export { detectRouteConflicts, extractRoutes } from './route-aot.ts'

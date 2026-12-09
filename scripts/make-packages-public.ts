@@ -33,7 +33,7 @@ const PACKAGES: readonly string[] = [
   'mongodb', 'mssql', 'notifications', 'openapi', 'opensearch', 'oracle', 'orm', 'page-cache', 'payment', 'queue',
   'reports', 'scheduler', 'search', 'security', 'sentry', 'session', 'sitemap', 'spreadsheet', 'storage', 'taggable',
   'template', 'tenancy', 'testing', 'typesense', 'validator', 'view', 'vite', 'vue', 'webhooks', 'visibility-probe',
-  'ai', 'geoip', 'media', 'pdf', 'qrcode', 'support', 'telemetry', 'turbine',
+  'ai', 'compiler', 'geoip', 'media', 'pdf', 'qrcode', 'support', 'telemetry', 'turbine',
 ]
 
 function settingsUrl(name: string): string {

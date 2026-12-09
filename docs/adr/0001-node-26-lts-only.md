@@ -23,3 +23,5 @@ Each future major release sets exactly one minimum Node LTS version.
 - Contributors install pnpm themselves, e.g. `npm i -g pnpm@12`.
 
 See [§12 Tooling](../design/12-repository-structure.md#tooling) and [§15](../design/15-releases-and-compatibility.md).
+
+**Amended (2026-12-01):** minimum raised to 26.14.0 to include the Node.js 26.13.1 security fixes (CVE-2026-123828…126051).

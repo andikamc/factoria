@@ -1,5 +1,5 @@
 import type { Database } from '@factoria-js/database'
-import { snakeCase } from './columns.ts'
+import { snakeCase } from '@factoria-js/support'
 import type { ColumnMeta, ModelCtor, SchemaDiff } from './contracts.ts'
 
 type Named = ColumnMeta & { readonly name: string }

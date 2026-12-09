@@ -56,7 +56,7 @@ Behaviour:
 <!-- file: exports.test.ts -->
 ```ts
 import assert from 'node:assert/strict'
-import { mkdtempSync } from 'node:fs'
+import { mkdtempSync } from '@factoria-js/support/fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -341,6 +341,39 @@ test('a monthly chart, scoped to the tenant', async () => {
   assert.deepEqual(toSeries(result).labels, ['2026-01-01', '2026-02-01'])
   assert.deepEqual(result.rows.map((row) => [row.amount_sum, row.margin]), [[100, 0.4], [50, 0.2]])
   await db.close()
+})
+```
+
+### Writing split files without a tracked run
+
+`writeSplitFiles(directory, columns, rows, options)` streams rows into local part files with the same split rules as `splitWriter()` in `createExports()`. Each part's SHA-256 is computed while it is written. Use it when the files do not go to a Disk, for example a nightly CSV on a worker.
+
+- **Rotation.** A part rotates before a row when it already holds rows and either `maxRows` is reached, or its bytes plus that row plus the writer's footer would exceed `maxBytes`. The header starts every part when `repeatHeader` is true (the default).
+- **Naming.** Parts are `<prefix>_part001.<ext>`, `<prefix>_part002.<ext>`, … With `naming: 'single-when-one'` (the default), a lone part is `<prefix>.<ext>`. With `naming: 'numbered'`, it is numbered too.
+- **Rows.** Object rows are read by `column.key`, array rows by position. Zero rows write no file and return `parts: []`.
+- **Errors and abort.** Any error, and an abort via `signal`, deletes every part this call wrote and rejects. An abort rejects with `signal.reason`, as `createExports()` does.
+- **Refused.** Sink-based writers (`writer.open`) and an invalid `filenamePrefix`, `maxRows`, `maxBytes` or `naming` are refused with FCT_E082.
+
+<!-- no-test -->
+```ts
+// Semicolon-separated CSV, 50 000 rows per part: orders-part001.csv, orders-part002.csv, …
+import { csvWriter, writeSplitFiles } from '@factoria-js/reports'
+
+const result = await writeSplitFiles('/var/exports/orders', ['id', 'total'], orderRows(), {
+  writer: csvWriter({ delimiter: ';' }),
+  filenamePrefix: 'orders',
+  maxRows: 50_000,
+})
+for (const part of result.parts) console.log(part.filename, part.rows, part.sha256)
+```
+
+`csvWriter({ formatValue })` renders a value before it is quoted, for example a `Temporal` value in your own format. It is called for data values only, never for header labels, and receives the value's column:
+
+<!-- no-test -->
+```ts
+// Dates as DD/MM/YYYY; every other value is written as before.
+const writer = csvWriter({
+  formatValue: (value) => (value instanceof Temporal.PlainDate ? `${value.day}/${value.month}/${value.year}` : value),
 })
 ```
 
