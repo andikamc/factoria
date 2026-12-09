@@ -1,6 +1,6 @@
 # @factoria-js/ai
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/ai`
 - **Description**: Factoria AI: one interface for OpenAI, Anthropic and Gemini text, tool calls and embeddings, with fakes for tests
 

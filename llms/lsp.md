@@ -1,6 +1,6 @@
 # @factoria-js/lsp
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/lsp`
 - **Description**: Factoria template language server: completion, hover, diagnostics and go-to-file for .tpl.html
 

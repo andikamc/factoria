@@ -1,6 +1,6 @@
 # @factoria-js/http-client
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/http-client`
 - **Description**: Factoria HTTP client: retries, timeouts, concurrency pool, fakes and SSRF protection
 

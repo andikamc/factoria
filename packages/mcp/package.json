@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/mcp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria AI-agent server: an MCP server (stdio) exposing app info, routes, schema, config and the last error",
   "license": "MIT",
   "type": "module",

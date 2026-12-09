@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/session",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria sessions: server-side session store (database or memory), secure cookies, id regeneration, flash data",
   "license": "MIT",
   "type": "module",

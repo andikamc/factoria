@@ -1,6 +1,6 @@
 # @factoria-js/health
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/health`
 - **Description**: Factoria health: liveness and readiness endpoints with pluggable checks and shutdown-aware readiness
 

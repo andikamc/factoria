@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/support",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria support: the shared, dependency-free helper toolkit (fs, crypto, process, net, stream, JSON, async, data, string, URL, semver), plus HTML escaping, type guards, cookie reading, media type, snake case, route prefixes and abort reasons",
   "license": "MIT",
   "type": "module",

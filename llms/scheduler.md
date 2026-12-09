@@ -1,6 +1,6 @@
 # @factoria-js/scheduler
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/scheduler`
 - **Description**: Factoria scheduler: cron tasks, overlap and one-server locks, schedule:run
 

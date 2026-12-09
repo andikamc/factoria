@@ -1,6 +1,6 @@
 # @factoria-js/payment
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/payment`
 - **Description**: Factoria payments: one driver per gateway (Midtrans, Xendit) on @factoria-js/webhooks and @factoria-js/http-client
 

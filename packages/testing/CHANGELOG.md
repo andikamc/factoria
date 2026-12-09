@@ -1,5 +1,14 @@
 # @factoria-js/testing
 
+## 1.2.0
+
+### Patch Changes
+
+- Updated dependencies
+  - @factoria-js/core@1.2.0
+  - @factoria-js/http@1.2.0
+  - @factoria-js/support@1.2.0
+
 ## 1.1.0
 
 ### Patch Changes

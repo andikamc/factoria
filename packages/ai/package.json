@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/ai",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria AI: one interface for OpenAI, Anthropic and Gemini text, tool calls and embeddings, with fakes for tests",
   "license": "MIT",
   "type": "module",

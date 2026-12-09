@@ -1,6 +1,6 @@
 # @factoria-js/hono
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/hono`
 - **Description**: Factoria HTTP driver on Hono (via @hono/node-server): Hono carries the transport, the Factoria kernel owns every request
 

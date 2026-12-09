@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/spreadsheet",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria spreadsheet: streaming XLSX writer and reader with flat memory and no runtime dependency",
   "license": "MIT",
   "type": "module",

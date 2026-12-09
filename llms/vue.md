@@ -1,6 +1,6 @@
 # @factoria-js/vue
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/vue`
 - **Description**: Factoria Vue engine: server-side rendering of Vue components with state for hydration
 

@@ -1,6 +1,6 @@
 # @factoria-js/oracle
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/oracle`
 - **Description**: Factoria database driver for Oracle Database (node-oracledb thin mode)
 

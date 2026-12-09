@@ -1,6 +1,6 @@
 # @factoria-js/testing
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/testing`
 - **Description**: Factoria testing: createTestApp, in-process HTTP test client, fake time, events fake, hook recording
 

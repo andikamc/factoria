@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/image-optimizer",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria image optimizer: shrinks JPEG, PNG, GIF, WebP and SVG files with the external optimizer binaries installed on the machine, without a shell (inspired by spatie/image-optimizer)",
   "license": "MIT",
   "type": "module",

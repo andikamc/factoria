@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/env-crypt",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria env-crypt: fct env:encrypt and env:decrypt",
   "license": "MIT",
   "type": "module",

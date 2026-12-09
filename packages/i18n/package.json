@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/i18n",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria i18n: Intl formatting, locale negotiation and MessageFormat 2 translations",
   "license": "MIT",
   "type": "module",

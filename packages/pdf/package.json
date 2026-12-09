@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/pdf",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium",
   "license": "MIT",
   "type": "module",

@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/taggable",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria taggable: polymorphic, typed, slugged tags with optional translated names over the query builder (inspired by spatie/laravel-tags)",
   "license": "MIT",
   "type": "module",

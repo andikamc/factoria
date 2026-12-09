@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/broadcast",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria broadcast: relays SSE and WebSocket messages between instances through a database driver",
   "license": "MIT",
   "type": "module",

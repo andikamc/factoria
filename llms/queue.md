@@ -1,6 +1,6 @@
 # @factoria-js/queue
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/queue`
 - **Description**: Factoria queue: jobs, retries, database driver with SKIP LOCKED, transactional outbox, workers
 

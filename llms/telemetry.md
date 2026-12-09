@@ -1,6 +1,6 @@
 # @factoria-js/telemetry
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/telemetry`
 - **Description**: Factoria telemetry: OpenTelemetry traces over OTLP/HTTP and Prometheus metrics from the framework's tracing channels
 

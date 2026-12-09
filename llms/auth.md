@@ -1,6 +1,6 @@
 # @factoria-js/auth
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/auth`
 - **Description**: Factoria auth: session and API-token guards, OIDC sign-in (authorization code + PKCE), policies
 

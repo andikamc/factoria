@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/fastify",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria HTTP driver on Fastify: Fastify owns the server lifecycle, the Factoria kernel owns every request",
   "license": "MIT",
   "type": "module",

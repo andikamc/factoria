@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/compiler",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria AOT compiler: strips TypeScript, rewrites relative specifiers, optimizes compiled templates and writes a content-hash cached build with manifests",
   "license": "MIT",
   "type": "module",

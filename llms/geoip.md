@@ -1,6 +1,6 @@
 # @factoria-js/geoip
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/geoip`
 - **Description**: Factoria GeoIP: reads MaxMind DB (.mmdb) files to look up country and city by IP
 

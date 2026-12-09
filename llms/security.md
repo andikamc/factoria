@@ -1,6 +1,6 @@
 # @factoria-js/security
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/security`
 - **Description**: Factoria security: CSRF guard (Fetch Metadata + tokens), CORS, rate limiting
 

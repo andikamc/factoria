@@ -1,6 +1,6 @@
 # @factoria-js/tenancy
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/tenancy`
 - **Description**: Factoria multi-tenancy: tenant resolution, tenant-scoped ORM queries, prefixed cache keys, per-tenant databases, worker context and PostgreSQL row level security
 

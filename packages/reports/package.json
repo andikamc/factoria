@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/reports",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria reports: tracked exports, staged imports with resume and rollback, filter DSL, datatable protocol, datasets and widgets",
   "license": "MIT",
   "type": "module",

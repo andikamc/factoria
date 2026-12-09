@@ -1,6 +1,6 @@
 # @factoria-js/activity-log
 
-- **Version**: `1.1.0`
+- **Version**: `1.2.0`
 - **Directory**: `packages/activity-log`
 - **Description**: Factoria activity log: an explicit, human-readable log of business events with causer, subject and properties (inspired by spatie/laravel-activitylog)
 

@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/turbine",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria Turbine: serves a built Factoria app on several cluster workers with recycling, zero-downtime reload and crash-loop protection",
   "license": "MIT",
   "type": "module",

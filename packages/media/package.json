@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/media",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Factoria media library: files attached to ORM models in named collections, with conversions and URLs",
   "license": "MIT",
   "type": "module",
