@@ -3,7 +3,7 @@ import { FactoriaError } from '@factoria-js/core'
 import type { HttpContext } from '@factoria-js/core'
 import type { CacheStore } from '@factoria-js/cache/contracts'
 import type { RateLimitOptions } from './contracts.ts'
-import { problem, withHeaders } from './util.ts'
+import { withHeaders } from './util.ts'
 import type { Middleware } from './util.ts'
 
 /**
@@ -74,13 +74,16 @@ export function rateLimit(options: RateLimitOptions): Middleware {
     const policy = `"${name}";q=${limit};w=${Math.ceil(windowMs / 1000)}`
 
     if (count > limit) {
-      const error = new FactoriaError('FCT_E092', `Too many requests: ${limit} per ${windowMs} ms. Retry in ${resetSeconds} s.`, { meta: { limit, retryAfter: resetSeconds } })
       const headers: Record<string, string> = { 'retry-after': String(resetSeconds) }
       if (options.experimentalHeaders === true) {
         headers['ratelimit'] = `"${name}";r=0;t=${resetSeconds}`
         headers['ratelimit-policy'] = policy
       }
-      return problem(ctx, error, headers)
+      throw new FactoriaError('FCT_E092', `Too many requests: ${limit} per ${windowMs} ms. Retry in ${resetSeconds} s.`, {
+        status: 429,
+        expose: true,
+        meta: { limit, retryAfter: resetSeconds, headers },
+      })
     }
 
     const response = await next()

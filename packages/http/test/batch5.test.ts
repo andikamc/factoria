@@ -190,6 +190,7 @@ describe('maintenance mode', () => {
       const down = await server.request('/app')
       assert.equal(down.status, 503)
       assert.equal(((await down.json()) as { code: string }).code, 'FCT_E146')
+      assert.equal(down.headers.get('retry-after'), '30')
       await clearMaintenanceState(file)
       const gate = createMaintenanceGate(file)
       assert.equal(await gate.current(Date.now() + 5000), undefined)

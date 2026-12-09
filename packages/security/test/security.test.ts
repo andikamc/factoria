@@ -350,6 +350,21 @@ describe('rateLimit', () => {
     assert.ok(blocked.headers.get('ratelimit'))
   })
 
+  it('renders the 429 with the route group errorFormat and keeps Retry-After', async () => {
+    await using test = await createTestApp({
+      plugins: [http(), cache(store()), security({ rateLimit: { limit: 1, windowMs: 60_000 } })],
+      routes: (router) =>
+        router.group({ errorFormat: (problem) => ({ ...problem, title: 'Slow down', custom: true }) }, (group) =>
+          group.get('/limited', { use: ['rateLimit'] }, () => ({ ok: true })),
+        ),
+    })
+    ;(await test.http.get('/limited')).assertStatus(200)
+    const response = await test.http.get('/limited')
+    response.assertStatus(429)
+    assert.ok(Number(response.headers.get('retry-after')) >= 1)
+    assert.equal(((await response.json()) as { title: string }).title, 'Slow down')
+  })
+
   it('requires the cache plugin when rateLimit is used', async () => {
     await assert.rejects(createTestApp({ plugins: [http(), security({ rateLimit: { limit: 1, windowMs: 1000 } })] }), { code: 'FCT_E020' })
     await using ok = await createTestApp({ plugins: [http(), security({ cors: { origins: [] } })] })

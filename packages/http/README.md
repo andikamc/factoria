@@ -206,6 +206,8 @@ When `app.debug` is on (by default only in the `local` environment, which `fct s
 
 `errorFormat` in the `ServerConfig` (the `http()` options) runs for every error answer, after the 5xx is logged and before the development error page. Return a `Response` to send it as is, `ProblemDetails` to send that body as Problem Details (FCT_E041 keeps its `allow` header), or `undefined` to keep the default. A formatter that throws is logged with `errorFormat threw` and the default body is used. A deprecated route keeps its `Deprecation`, `Sunset` and `Link` headers on the formatted answer.
 
+A thrown `FactoriaError` can declare response headers in `meta.headers`, for example `new FactoriaError('FCT_E092', 'Too many requests.', { status: 429, expose: true, meta: { headers: { 'retry-after': '7' } } })`. They are set on the error answer on both paths: the default Problem Details and a body that `errorFormat` returns. When `errorFormat` returns its own `Response`, a header that Response already sets wins. Only string values with names matching `/^[a-z0-9-]+$/i` are sent, and `content-type`, `content-length`, `set-cookie`, `transfer-encoding` and `connection` are always skipped. The maintenance 503 (`FCT_E146`) sends `Retry-After` this way when the state sets `retry`.
+
 ```ts
 import { http } from '@factoria-js/http'
 import type { ServerConfig } from '@factoria-js/http'
@@ -441,7 +443,7 @@ export const events = (ctx: Parameters<typeof sse>[0]) =>
 Route options cover API lifecycle and metadata:
 
 - `deprecated: { at, sunset?, link? }` adds `Deprecation` (RFC 9745), `Sunset` (RFC 8594) and `Link: rel="deprecation"` to every response of the route, including error answers (4xx and 5xx), so clients see the notice even when the route fails.
-- `idempotent: true` (**experimental**) replays the stored response for a repeated `Idempotency-Key`. It returns 409 while the first request still runs, and 422 when the same key arrives with another body. A 5xx is not stored. It needs a `store`, or the `cache` binding from `@factoria-js/cache`. Pass `key: (ctx) => ...` to read the key from elsewhere (such as a form field). Outside HTTP handlers, `idempotency(store).run(key, fingerprint, work)` reuses the same claim, replay, and conflict rules.
+- `idempotent: true` (**experimental**) replays the stored response for a repeated `Idempotency-Key`. It runs after the route's middleware, so auth and rate limits run on every request and a replay never bypasses them; a 4xx or 5xx that middleware returns is never stored. It returns 409 while the first request still runs, and 422 when the same key arrives with another body. A 5xx is not stored. It needs a `store`, or the `cache` binding from `@factoria-js/cache`. Pass `key: (ctx) => ...` to read the key from elsewhere (such as a form field). Pass `scope: (ctx) => ...` to namespace keys; tie it to the authenticated principal, for example `scope: (ctx) => String(ctx.state.userId)` set by an auth middleware, so two users sharing a key never see each other's response. Outside HTTP handlers, `idempotency(store).run(key, fingerprint, work)` reuses the same claim, replay, and conflict rules.
 - `meta: { … }` attaches free-form data to the route. The kernel freezes a copy at boot, and middleware reads it as `ctx.route.meta`. A route without `meta` has no `ctx.route.meta`. An array or non-object is refused at boot with `FCT_E045`.
 
 ```ts

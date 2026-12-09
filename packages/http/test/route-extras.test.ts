@@ -3,7 +3,7 @@ import { describe, it } from 'node:test'
 import { FactoriaError, createApp, isFactoriaError } from '@factoria-js/core'
 import { createTestApp } from '@factoria-js/testing'
 import { schema } from '@factoria-js/validator'
-import type { IdempotencyStore } from '../src/index.ts'
+import type { IdempotencyStore, Middleware } from '../src/index.ts'
 import { createHttpKernel, http, idempotency, validateInput } from '../src/index.ts'
 
 /** A minimal in-memory store with the cache contract's add/get/put/forget semantics. */
@@ -283,5 +283,70 @@ describe('idempotency (@experimental)', () => {
     )
     const retried = await runner.run('inv-3', 'fp', async () => 'recovered')
     assert.equal(retried, 'recovered')
+  })
+})
+
+describe('idempotency runs after route middleware', () => {
+  // Identifies the caller by the x-user header; no header means the request is rejected.
+  const whoAmI: Middleware = (ctx, next) => {
+    const user = ctx.headers.get('x-user')
+    if (user === null) return Promise.resolve(Response.json({ denied: true }, { status: 401 }))
+    ctx.state.userId = user
+    return next()
+  }
+
+  it('never replays a stored response to a caller that the middleware rejects', async () => {
+    const counter = { runs: 0 }
+    await using test = await createTestApp({
+      plugins: [http()],
+      routes: (router) => router.post('/orders', { use: [whoAmI], idempotent: { store: memoryStore() } }, async ({ response }) => {
+        counter.runs++
+        return response.created({ id: counter.runs })
+      }),
+    })
+    const headers = { 'idempotency-key': 'ord-1', 'content-type': 'application/json' }
+    const body = '{"item":"book"}'
+    ;(await test.http.post('/orders', { headers: { ...headers, 'x-user': 'ana' }, body })).assertStatus(201)
+    ;(await test.http.post('/orders', { headers, body })).assertStatus(401)
+    assert.equal(counter.runs, 1)
+  })
+
+  it('scope tied to the authenticated user keeps two users apart', async () => {
+    const counter = { runs: 0 }
+    await using test = await createTestApp({
+      plugins: [http()],
+      routes: (router) => router.post('/orders', { use: [whoAmI], idempotent: { store: memoryStore(), scope: (ctx) => String(ctx.state.userId) } }, async ({ response }) => {
+        counter.runs++
+        return response.created({ id: counter.runs })
+      }),
+    })
+    const headers = { 'idempotency-key': 'shared', 'content-type': 'application/json' }
+    const body = '{"item":"book"}'
+    const one = await test.http.post('/orders', { headers: { ...headers, 'x-user': 'user-1' }, body })
+    const two = await test.http.post('/orders', { headers: { ...headers, 'x-user': 'user-2' }, body })
+    one.assertStatus(201)
+    two.assertStatus(201)
+    assert.deepEqual(one.json(), { id: 1 })
+    assert.deepEqual(two.json(), { id: 2 })
+    assert.equal(two.headers.get('idempotent-replayed'), null)
+    assert.equal(counter.runs, 2)
+  })
+
+  it('a 429 from middleware is not stored, so the same key runs once the limit clears', async () => {
+    const counter = { runs: 0 }
+    const limit = { on: true }
+    const limiter: Middleware = (_ctx, next) => (limit.on ? Promise.resolve(Response.json({ error: 'slow down' }, { status: 429 })) : next())
+    await using test = await createTestApp({
+      plugins: [http()],
+      routes: (router) => router.post('/charge', { use: [limiter], idempotent: { store: memoryStore() } }, async ({ response }) => {
+        counter.runs++
+        return response.created({ id: counter.runs })
+      }),
+    })
+    const headers = { 'idempotency-key': 'chg-1' }
+    ;(await test.http.post('/charge', { headers, body: 'x' })).assertStatus(429)
+    limit.on = false
+    ;(await test.http.post('/charge', { headers, body: 'x' })).assertStatus(201)
+    assert.equal(counter.runs, 1)
   })
 })

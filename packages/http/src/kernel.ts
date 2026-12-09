@@ -256,6 +256,18 @@ function describeError(error: unknown): Record<string, unknown> {
   return { message: String(error) }
 }
 
+/** Headers a thrown error declares in `meta.headers`, kept only when the name and value are safe to send. */
+const ERROR_HEADER_NAME = /^[a-z0-9-]+$/i
+const ERROR_HEADER_DENIED = new Set(['content-type', 'content-length', 'set-cookie', 'transfer-encoding', 'connection'])
+
+function headersFromMeta(declared: unknown): [string, string][] {
+  if (typeof declared !== 'object' || declared === null || Array.isArray(declared)) return []
+  return Object.entries(declared).filter((entry): entry is [string, string] => {
+    const [name, value] = entry
+    return typeof value === 'string' && ERROR_HEADER_NAME.test(name) && !ERROR_HEADER_DENIED.has(name.toLowerCase())
+  })
+}
+
 function isSafeHost(host: string): boolean {
   if (host === '' || host.length > 255) return false
   for (const char of host) {
@@ -646,18 +658,25 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       if (problem.status >= 500) {
         logger.error({ requestId: ctx.requestId, status: problem.status, code: problem.code, method: ctx.method, path: url.pathname, err: describeError(error) }, 'Request failed')
       }
+      const errorHeaders = isFactoriaError(error) ? headersFromMeta(error.meta.headers) : []
       const problemAnswer = (body: ProblemDetails): Response => {
         const answer = problemResponse(body)
         if (isFactoriaError(error) && error.code === 'FCT_E041' && Array.isArray(error.meta.allow)) {
           answer.headers.set('allow', error.meta.allow.join(', '))
         }
+        for (const [name, value] of errorHeaders) answer.headers.set(name, value)
         return answer
       }
       const formatter = routeErrorFormat ?? resolved.errorFormat
       if (formatter !== undefined) {
         try {
           const formatted = await formatter(problem, error, ctx)
-          if (formatted instanceof Response) return formatted
+          if (formatted instanceof Response) {
+            // The formatter's own headers win; the error's declared headers fill in the rest. applyHeaders rebuilds
+            // the Response, so a fetch() Response with immutable headers works too.
+            const missing = errorHeaders.filter(([name]) => !formatted.headers.has(name))
+            return missing.length === 0 ? formatted : applyHeaders(formatted, missing)
+          }
           if (formatted !== undefined) return problemAnswer(formatted)
         } catch (formatError) {
           logger.error({ requestId: ctx.requestId, err: describeError(formatError) }, 'errorFormat threw; the default error body is used')
@@ -799,8 +818,11 @@ export async function createHttpKernel(app: AppContext, config: ServerConfig = {
       // One capped stream feeds both the handler (`ctx.request`) and `parseBody`, so the limit also holds
       // for chunked bodies and for routes without a body schema.
       ctx.request = capRequestBody(request, route.bodyLimit)
-      const handled = (): Promise<Response> => dispatch([...resolved.middleware, ...route.middleware], 0, () => runRoute(route))
-      return route.idempotency === undefined ? await handled() : await runIdempotent(ctx, route.idempotency, handled)
+      // Idempotency wraps only the handler: middleware (auth, rate limits) runs first on every request, so a
+      // stored response is never replayed to a caller the middleware rejects.
+      return await dispatch([...resolved.middleware, ...route.middleware], 0, () =>
+        route.idempotency === undefined ? runRoute(route) : runIdempotent(ctx, route.idempotency, () => runRoute(route)),
+      )
     }
 
     const respond = async (): Promise<Response> => {

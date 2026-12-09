@@ -119,7 +119,7 @@ Then add `use: ['cors']` to the upload routes. The options work like this:
 ## Rate limiting
 
 `rateLimit: { limit, windowMs }` counts requests per key in fixed windows with the cache's atomic `increment`.
-Over the limit the answer is `429` with `FCT_E092` and `Retry-After` (seconds).
+Over the limit the 429 (`FCT_E092`) is thrown through the error pipeline, so a route or group `errorFormat` renders it in your own error shape. Without an `errorFormat` the answer is the default Problem Details body. Either way it carries `Retry-After` (seconds).
 
 - The key defaults to `ctx.clientIp`, so each client gets its own bucket. That is the socket peer, or the first `X-Forwarded-For` hop only when `http({ trustProxy })` trusts that peer, so clients cannot pick their own bucket. Pass `key: (ctx) => …` for a user id or API token, or `key: rateLimitKey.headerOrIp(['x-api-key', 'authorization'])` to key by a SHA-256 digest of the first present credential header (falling back to `ctx.clientIp ?? 'local'`) without ever storing the raw credential.
 - Use a `databaseStore()` (`store: 'name'`) to share counts between processes.

@@ -128,11 +128,11 @@ export function isMaintenanceExempt(
   return cookie !== undefined && safeEqual(cookie, bypassToken)
 }
 
-/** The error answered while down: 503 FCT_E146, with `retryAfter` in its meta when the state sets one. */
+/**
+ * The error answered while down: 503 FCT_E146. When the state sets `retry`, the answer carries `Retry-After`
+ * (through `meta.headers`) and the value stays in `meta.retryAfter` for the logs.
+ */
 export function maintenanceError(state: MaintenanceState): FactoriaError {
-  return new FactoriaError('FCT_E146', state.message ?? 'The application is down for maintenance.', {
-    status: 503,
-    expose: true,
-    meta: state.retry === undefined ? {} : { retryAfter: state.retry },
-  })
+  const meta = state.retry === undefined ? {} : { retryAfter: state.retry, headers: { 'retry-after': String(state.retry) } }
+  return new FactoriaError('FCT_E146', state.message ?? 'The application is down for maintenance.', { status: 503, expose: true, meta })
 }

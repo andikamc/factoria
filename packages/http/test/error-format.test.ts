@@ -95,6 +95,65 @@ describe('errorFormat', () => {
     assert.ok((response.headers.get('allow') ?? '').includes('GET'))
   })
 
+  it('sets the headers a thrown error declares in meta.headers on the Problem Details answer', async () => {
+    const server = await createTestServer({
+      register: (router) =>
+        router.get('/busy', () => {
+          throw new FactoriaError('FCT_E092', 'Too many requests.', { status: 429, expose: true, meta: { headers: { 'retry-after': '7' } } })
+        }),
+    })
+    const response = await server.request('/busy')
+    assert.equal(response.status, 429)
+    assert.equal(response.headers.get('retry-after'), '7')
+    assert.equal(response.headers.get('content-type'), 'application/problem+json')
+    assert.equal((await readJson(response)).code, 'FCT_E092')
+  })
+
+  it('adds meta.headers to a custom body that errorFormat returns as ProblemDetails', async () => {
+    const server = await createTestServer({
+      register: (router) =>
+        router.group({ errorFormat: (problem) => ({ ...problem, title: 'Slow down' }) }, (group) =>
+          group.get('/busy', () => {
+            throw new FactoriaError('FCT_E092', 'Too many requests.', { status: 429, expose: true, meta: { headers: { 'retry-after': '7' } } })
+          }),
+        ),
+    })
+    const response = await server.request('/busy')
+    assert.equal(response.status, 429)
+    assert.equal(response.headers.get('retry-after'), '7')
+    assert.equal((await readJson(response)).title, 'Slow down')
+  })
+
+  it('keeps a header that the errorFormat Response already sets', async () => {
+    const server = await createTestServer({
+      register: (router) =>
+        router.get('/busy', () => {
+          throw new FactoriaError('FCT_E092', 'Too many requests.', { status: 429, expose: true, meta: { headers: { 'retry-after': '7' } } })
+        }),
+      config: { errorFormat: () => new Response('wait', { status: 429, headers: { 'retry-after': '9' } }) },
+    })
+    const response = await server.request('/busy')
+    assert.equal(await response.text(), 'wait')
+    assert.equal(response.headers.get('retry-after'), '9')
+  })
+
+  it('never lets meta.headers set content-type, set-cookie, content-length, transfer-encoding or connection', async () => {
+    const server = await createTestServer({
+      register: (router) =>
+        router.get('/bad', () => {
+          throw new FactoriaError('FCT_E050', 'handler failed', {
+            status: 500,
+            meta: { headers: { 'set-cookie': 'x=1', 'content-type': 'text/plain', 'content-length': '1', 'transfer-encoding': 'chunked', connection: 'close', 'x-ok': 'yes' } },
+          })
+        }),
+    })
+    const response = await server.request('/bad')
+    assert.equal(response.headers.get('set-cookie'), null)
+    assert.equal(response.headers.get('content-type'), 'application/problem+json')
+    assert.equal(response.headers.get('transfer-encoding'), null)
+    assert.equal(response.headers.get('x-ok'), 'yes')
+  })
+
   it('inherits GroupOptions.errorFormat (inner group wins, route-level wins over group and server)', async () => {
     const server = await createTestServer({
       config: { errorFormat: () => new Response('server', { status: 500 }) },
