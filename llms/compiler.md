@@ -1,6 +1,6 @@
 # @factoria-js/compiler
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/compiler`
 - **Description**: Factoria AOT compiler: strips TypeScript, rewrites relative specifiers, optimizes compiled templates and writes a content-hash cached build with manifests
 

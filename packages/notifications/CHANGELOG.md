@@ -1,5 +1,14 @@
 # @factoria-js/notifications
 
+## 1.3.0
+
+### Patch Changes
+
+- @factoria-js/core@1.3.0
+  - @factoria-js/database@1.3.0
+  - @factoria-js/mail@1.3.0
+  - @factoria-js/queue@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

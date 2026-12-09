@@ -1,6 +1,6 @@
 # @factoria-js/inspector
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/inspector`
 - **Description**: Factoria inspector: records requests, queries, jobs, mail and exceptions in development, behind a gate elsewhere
 

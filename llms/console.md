@@ -1,6 +1,6 @@
 # @factoria-js/console
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/console`
 - **Description**: Factoria console: the fct CLI, defineCommand, inspection commands, fct check
 

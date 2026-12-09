@@ -1,6 +1,6 @@
 # @factoria-js/media
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/media`
 - **Description**: Factoria media library: files attached to ORM models in named collections, with conversions and URLs
 

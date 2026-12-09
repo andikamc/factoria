@@ -1,5 +1,15 @@
 # @factoria-js/health
 
+## 1.3.0
+
+### Patch Changes
+
+- Updated dependencies [19cb233]
+- Updated dependencies [19cb233]
+  - @factoria-js/http@1.3.0
+  - @factoria-js/core@1.3.0
+  - @factoria-js/support@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

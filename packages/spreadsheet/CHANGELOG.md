@@ -1,5 +1,14 @@
 # @factoria-js/spreadsheet
 
+## 1.3.0
+
+### Patch Changes
+
+- @factoria-js/reports@1.3.0
+  - @factoria-js/storage@1.3.0
+  - @factoria-js/core@1.3.0
+  - @factoria-js/support@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

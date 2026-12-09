@@ -1,5 +1,15 @@
 # @factoria-js/media
 
+## 1.3.0
+
+### Patch Changes
+
+- @factoria-js/storage@1.3.0
+  - @factoria-js/core@1.3.0
+  - @factoria-js/database@1.3.0
+  - @factoria-js/orm@1.3.0
+  - @factoria-js/support@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

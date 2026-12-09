@@ -1,5 +1,12 @@
 # @factoria-js/turbine
 
+## 1.3.0
+
+### Patch Changes
+
+- @factoria-js/core@1.3.0
+  - @factoria-js/support@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

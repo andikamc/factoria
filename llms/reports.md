@@ -1,6 +1,6 @@
 # @factoria-js/reports
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/reports`
 - **Description**: Factoria reports: tracked exports, staged imports with resume and rollback, filter DSL, datatable protocol, datasets and widgets
 

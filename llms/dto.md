@@ -1,6 +1,6 @@
 # @factoria-js/dto
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/dto`
 - **Description**: Factoria typed data objects: validated, mapped, hidden-field-aware DTOs that are route schemas (inspired by spatie/laravel-data)
 

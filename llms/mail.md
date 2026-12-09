@@ -1,6 +1,6 @@
 # @factoria-js/mail
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/mail`
 - **Description**: Factoria mail: mailables, SMTP (node:net/tls), log and fake transports
 

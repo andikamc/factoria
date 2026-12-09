@@ -1,6 +1,6 @@
 # @factoria-js/webhooks
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/webhooks`
 - **Description**: Factoria webhooks: verified incoming deliveries and signed outgoing events
 

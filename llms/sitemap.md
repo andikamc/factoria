@@ -1,6 +1,6 @@
 # @factoria-js/sitemap
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/sitemap`
 - **Description**: Factoria sitemap: sitemap XML from your data, sitemap index and splitting, routes and robots.txt helpers (inspired by spatie/laravel-sitemap)
 

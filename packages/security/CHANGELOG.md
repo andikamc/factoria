@@ -1,5 +1,13 @@
 # @factoria-js/security
 
+## 1.3.0
+
+### Patch Changes
+
+- 19cb233: `rateLimit` now throws its 429 (`FCT_E092`) through the kernel error pipeline instead of returning a Problem Details response, so a route or group `errorFormat` renders it. `Retry-After` is still sent, and the default Problem Details body is unchanged for apps without an `errorFormat`.
+- @factoria-js/core@1.3.0
+  - @factoria-js/support@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 # @factoria-js/access
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/access`
 - **Description**: Factoria access: database-backed roles and permissions with guards, route middleware and ctx.auth.can (inspired by spatie/laravel-permission)
 

@@ -1,5 +1,12 @@
 # @factoria-js/scheduler
 
+## 1.3.0
+
+### Patch Changes
+
+- @factoria-js/cache@1.3.0
+  - @factoria-js/core@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

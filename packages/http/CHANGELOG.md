@@ -1,5 +1,18 @@
 # @factoria-js/http
 
+## 1.3.0
+
+### Minor Changes
+
+- 19cb233: A thrown `FactoriaError` can now declare response headers in `meta.headers`, and they are set on the error answer, both for the default Problem Details and for a body returned by `errorFormat`. A header that a Response from `errorFormat` already sets is kept as it is. `content-type`, `content-length`, `set-cookie`, `transfer-encoding` and `connection` are never taken from `meta.headers`. The maintenance 503 (`FCT_E146`) now sends `Retry-After` when the maintenance state sets `retry`. The existing `allow` header on `FCT_E041` is unchanged.
+
+### Patch Changes
+
+- 19cb233: Route `idempotent:` now runs after the route's middleware, around the handler only. Before, the stored response was replayed before auth middleware ran, so a repeated `Idempotency-Key` could return a 201 to a caller that the middleware would have rejected with a 401. Now middleware always runs first, `scope(ctx)` sees the authenticated state, and a 4xx returned by middleware is never stored. Public API is unchanged; apps that set `scope` should key it on the authenticated principal, as the docs now recommend.
+- @factoria-js/testing@1.3.0
+  - @factoria-js/core@1.3.0
+  - @factoria-js/support@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

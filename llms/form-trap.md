@@ -1,6 +1,6 @@
 # @factoria-js/form-trap
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/form-trap`
 - **Description**: Factoria form trap: honeypot field and minimum fill time against form spam bots (inspired by spatie/laravel-honeypot)
 

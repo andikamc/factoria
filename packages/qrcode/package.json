@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/qrcode",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Factoria QR code and Code 128 barcodes as SVG, without dependencies",
   "license": "MIT",
   "type": "module",

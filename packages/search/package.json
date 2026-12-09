@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/search",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Factoria search: searchable ORM models with a built-in database driver (SQLite FTS5, PostgreSQL tsvector, MySQL FULLTEXT), an outbox for index updates, and a conformance suite",
   "license": "MIT",
   "type": "module",

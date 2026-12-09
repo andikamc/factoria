@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/inertia",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Factoria Inertia adapter (protocol v2): ctx.inertia, partial reloads, shared props, SSR hook",
   "license": "MIT",
   "type": "module",

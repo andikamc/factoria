@@ -1,6 +1,6 @@
 # @factoria-js/fastify
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/fastify`
 - **Description**: Factoria HTTP driver on Fastify: Fastify owns the server lifecycle, the Factoria kernel owns every request
 

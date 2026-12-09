@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/scheduler",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Factoria scheduler: cron tasks, overlap and one-server locks, schedule:run",
   "license": "MIT",
   "type": "module",

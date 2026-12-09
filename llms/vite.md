@@ -1,6 +1,6 @@
 # @factoria-js/vite
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/vite`
 - **Description**: Factoria Vite integration: @vite tags, manifest reader and hashed asset serving
 

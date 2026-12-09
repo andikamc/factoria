@@ -1,6 +1,6 @@
 # @factoria-js/turbine
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/turbine`
 - **Description**: Factoria Turbine: serves a built Factoria app on several cluster workers with recycling, zero-downtime reload and crash-loop protection
 

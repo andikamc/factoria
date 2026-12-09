@@ -1,6 +1,6 @@
 # @factoria-js/http
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/http`
 - **Description**: Factoria HTTP: kernel, router, controllers, middleware, Problem Details, security headers, node driver
 

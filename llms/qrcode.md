@@ -1,6 +1,6 @@
 # @factoria-js/qrcode
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/qrcode`
 - **Description**: Factoria QR code and Code 128 barcodes as SVG, without dependencies
 

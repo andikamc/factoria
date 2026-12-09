@@ -1,6 +1,6 @@
 # @factoria-js/support
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/support`
 - **Description**: Factoria support: the shared, dependency-free helper toolkit (fs, crypto, process, net, stream, JSON, async, data, string, URL, semver), plus HTML escaping, type guards, cookie reading, media type, snake case, route prefixes and abort reasons
 

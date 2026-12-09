@@ -1,6 +1,6 @@
 {
   "name": "@factoria-js/sentry",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Factoria Sentry: reports server faults (5xx and unexpected throws) with route, request id and path, never query strings, headers or bodies",
   "license": "MIT",
   "type": "module",

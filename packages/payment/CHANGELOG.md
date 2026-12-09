@@ -1,5 +1,13 @@
 # @factoria-js/payment
 
+## 1.3.0
+
+### Patch Changes
+
+- @factoria-js/webhooks@1.3.0
+  - @factoria-js/core@1.3.0
+  - @factoria-js/http-client@1.3.0
+
 ## 1.2.0
 
 ### Patch Changes

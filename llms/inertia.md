@@ -1,6 +1,6 @@
 # @factoria-js/inertia
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/inertia`
 - **Description**: Factoria Inertia adapter (protocol v2): ctx.inertia, partial reloads, shared props, SSR hook
 

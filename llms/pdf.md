@@ -1,6 +1,6 @@
 # @factoria-js/pdf
 
-- **Version**: `1.2.0`
+- **Version**: `1.3.0`
 - **Directory**: `packages/pdf`
 - **Description**: Factoria PDF: renders HTML or a URL to PDF with an installed headless Chromium
 
