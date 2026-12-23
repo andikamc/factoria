@@ -50,7 +50,7 @@
     "@factoria-js/testing": "workspace:*",
     "@factoria-js/validator": "workspace:*",
     "@hono/node-server": "2.1.11",
-    "hono": "4.13.23"
+    "hono": "4.13.26"
   },
   "repository": {
     "type": "git",
